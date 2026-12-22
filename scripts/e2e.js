@@ -26,7 +26,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);
   for (const [c, dir] of [['ar', 'rtl'], ['tr', 'ltr'], ['en', 'ltr']]) {
     await home.evaluate((c) => waqfa.home('language', c), c); await lock.waitForFunction((c) => document.documentElement.lang === c, c); assert.equal(await lock.evaluate(() => document.documentElement.dir), dir); if (c !== 'en') await shot(lock, `lock-${c}`);
-    await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=today]'); await shot(home, `today-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
+    await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=today]'); await shot(home, `today-${c}`); await home.click('[data-tab=adhkar]'); await home.waitForSelector('.d-tap'); await shot(home, `adhkar-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
     for (const p of [lock, home]) assert.ok(!/undefined|\{\w+\}/.test(await p.evaluate(() => document.body.innerText)), c);
   }
   for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); await jump(app, 5.1); }
@@ -37,8 +37,14 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await lock.fill('#pw', 'wrong'); await lock.click('text=Open the PC'); await lock.waitForSelector('text=not right'); await lock.fill('#pw', code); await lock.click('text=Open the PC'); await gone(app, 'lock.html');
   assert.ok((await data(app)).log['2026-12-23'].prayers.asr.password);
 
-  await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.click("text=I'm going to pray"); await lock.waitForSelector('#count:visible'); await shot(lock, '7-praying');
-  await jump(app, 10.1); await lock.waitForSelector('text=Did you pray Maghrib?'); await shot(lock, '8-ask'); await lock.click('text=Yes, I prayed'); await gone(app, 'lock.html');
+  await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.fill('#note', 'fixing the login test'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); assert.equal(await app.evaluate(() => global.waqfaTest.notes()), false);
+  await jump(app, 5.1); lock = await page(app, 'lock.html'); await lock.waitForFunction(() => document.getElementById('note').value === 'fixing the login test');
+  await lock.click("text=I'm going to pray"); await lock.waitForSelector('#count:visible'); await shot(lock, '7-praying');
+  await jump(app, 10.1); await lock.waitForSelector('text=Did you pray Maghrib?'); await shot(lock, '8-ask'); await lock.click('text=Yes, I prayed');
+  await lock.waitForSelector('.d-tap'); await shot(lock, '8b-adhkar'); for (let i = 0; i < 3; i++) await lock.click('.d-tap'); await lock.waitForSelector('text=2 of 4');
+  await lock.click('.d-next'); await lock.waitForSelector('text=3 of 4'); await lock.click('.d-next'); await lock.waitForSelector('text=4 of 4'); await lock.click('.d-tap').catch(() => {}); await gone(app, 'lock.html');
+  assert.equal((await data(app)).log['2026-12-23'].adhkar.after, 1);
+  const note = await page(app, 'note.html'); await note.waitForSelector('text=fixing the login test'); await shot(note, '8c-note'); await note.click('#ok').catch(() => {}); await gone(app, 'note.html'); assert.equal((await data(app)).state.note, '');
   assert.equal((await data(app)).log['2026-12-23'].prayers.maghrib.status, 'prayed');
 
   await app.evaluate(() => { const d = global.waqfaTest.data; d.state.workMs = 91 * 60000; global.waqfaTest.jump(1000); }); lock = await page(app, 'lock.html'); await shot(lock, '9-break');

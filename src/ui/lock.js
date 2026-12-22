@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id), main = new URLSearchParams(location.search).get('main') === '1';
 if (!main) document.body.classList.add('side');
-let v = null, drift = 0, shown = '', openPass = false, passAt = 0, played = false;
+let counting = false, v = null, drift = 0, shown = '', openPass = false, passAt = 0, played = false;
 const pad = (n) => String(n).padStart(2, '0');
 
 let L = I18N.lang('en');
@@ -31,7 +31,13 @@ function draw() {
     if (!openPass) a.push(button(L.t('usePw'), 'pass', 'quiet'));
     $('actions').replaceChildren(...a); $('pass').hidden = !openPass;
     $('ar').textContent = v.verse.ar; $('en').textContent = L.code === 'ar' ? '' : v.verse[L.code]; $('ref').textContent = L.t('quran', { ref: L.code === 'ar' ? v.verse.refAr : v.verse.ref });
+    $('noteBox').hidden = !!v.preview || v.stage === 'confirm' || v.marked; $('notel').textContent = L.t('noteL'); $('note').placeholder = L.t('noteP'); if (document.activeElement !== $('note')) $('note').value = v.note || '';
     $('pwl').textContent = L.t('password'); $('openb').textContent = L.t('open');
+  }
+  const dh = v.stage === 'adhkar'; $('adhkar').hidden = !dh; $('body').hidden = dh; $('verse').hidden = dh;
+  if (dh && !counting) {
+    counting = true; const h = document.createElement('h1'), box = document.createElement('div'), b = button(L.t('dLeave'), 'x', 'leave'); h.textContent = L.t('dAfter'); b.onclick = () => waqfa.lock('endAdhkar', false);
+    $('adhkar').replaceChildren(h, box, b); Adhkar.run(box, v.adhkar, L, () => waqfa.lock('endAdhkar', true));
   }
   tickView(); sky();
 }
@@ -65,6 +71,7 @@ function chime() {
     o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 2.2); o.connect(g).connect(x.destination); o.start(t); o.stop(t + 2.3); });
 }
 function take(n) { if (!n) return; v = n; if (L.code !== n.lang) { L = I18N.lang(n.lang); shown = ''; } document.documentElement.lang = L.code; document.documentElement.dir = L.dir; drift = n.now - Date.now(); draw(); sound(); }
+$('note').oninput = () => waqfa.lock('note', $('note').value);
 $('pass').onsubmit = async (e) => { e.preventDefault(); const i = $('pw'); if (i.disabled) return; if (!(await waqfa.lock('password', i.value))) { $('msg').textContent = L.t('wrongLock'); i.select(); } };
 waqfa.on('lock', take); waqfa.lock('view').then(take);
 setInterval(tickView, 500); setInterval(() => waqfa.lock('view').then(take), 15000);

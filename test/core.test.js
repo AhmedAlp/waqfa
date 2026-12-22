@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { Engine } = require('../src/core/engine'), { dayTimes, windows, PRAYERS } = require('../src/core/times');
 const defaults = require('../src/core/defaults'), pw = require('../src/core/password');
 const M = 60000, at = (s) => +new Date(s);
-const make = (over = {}, state = {}, log = {}) => new Engine({ settings: { ...structuredClone(defaults), ...over }, state, log });
+const make = (over = {}, state, log) => build({ adhkarAfter: false, ...over }, state, log), build = (over = {}, state = {}, log = {}) => new Engine({ settings: { ...structuredClone(defaults), ...over }, state, log });
 const asr = (e) => e.windows(at('2026-12-22T12:00')).find((w) => w.key === '2026-12-22:asr').start;
 
 test('Istanbul times stay within a minute of the published Diyanet timetable', () => {
@@ -82,4 +82,22 @@ test('all three languages have every string', () => {
   assert.deepEqual(flat(S.tr), flat(S.en)); assert.equal(lang('ar').dir, 'rtl');
   const noQ = (l) => flat(S[l]); assert.deepEqual(noQ('ar'), noQ('en'));
   for (const f of ['home.js', 'lock.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'/g)) assert.ok(S.en[m[1]], m[1]);
+});
+
+test('adhkar after prayer: offered, leaving early opens the PC, finishing is recorded', () => {
+  for (const finish of [true, false]) {
+    const e = build(), t = asr(e); e.tick(t); assert.ok(e.prayed(t + 6 * M)); const v = e.view(t + 6 * M); assert.equal(v.stage, 'adhkar'); assert.ok(!v.can.prayed && !v.can.snooze && !v.can.goPray);
+    assert.ok(e.endAdhkar(t + 7 * M, finish)); e.tick(t + 8 * M); assert.equal(e.view(t), null); assert.equal(e.log['2026-12-22'].adhkar?.after, finish ? 1 : undefined);
+  }
+});
+test('a call holds the lock, says so once, and never for more than an hour', () => {
+  const e = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(e); assert.equal(e.tick(t, { busy: true }).filter((x) => x.held).length, 1); assert.equal(e.view(t), null);
+  assert.equal(e.tick(t + M, { busy: true }).length, 0); e.tick(t + 20 * M); assert.ok(e.view(t + 20 * M), 'locks when the call ends');
+  const f = make({}, { activeFrom: at('2026-12-22T14:00') }); f.tick(t + 59 * M, { busy: true }); assert.equal(f.view(t), null); f.tick(t + 60 * M, { busy: true }); assert.ok(f.view(t + 60 * M));
+  const off = make({ waitForCalls: false }); off.tick(t, { busy: true }); assert.ok(off.view(t));
+  const g = make({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }), k = at('2026-12-22T10:00'); g.tick(k, { busy: true }); g.tick(k + 30 * M); assert.equal(g.view(k)?.label, 'Walk');
+});
+test('reads microphone use from the Windows registry output', () => {
+  const { inUse } = require('../src/meeting'), row = (v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\C:#zoom.exe\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\nEnd of search: 1 match(es) found.\r\n`;
+  assert.ok(inUse(row('0x0'))); assert.ok(!inUse(row('0x1db54a0f3c1d2e0'))); assert.ok(!inUse(''));
 });

@@ -21,7 +21,7 @@ function render() {
   if (tab !== 'today') $('hero').replaceChildren();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
-  ({ today, calendar, settings })[tab](); sky();
+  ({ today, calendar, adhkar, settings })[tab](); sky();
 }
 const ms = () => Object.fromEntries(Object.entries(info.times).map(([k, v]) => [k, v.ms ?? v]));
 function sky() {
@@ -35,7 +35,7 @@ function sky() {
 }
 addEventListener('resize', sky);
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if ((tab !== 'settings' || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('changed', (why) => { if ((!['settings', 'adhkar'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -57,6 +57,16 @@ function today() {
       el('div', { className: 'meter' }, el('i', { style: `width:${paused || !s.breakEnabled ? 0 : Math.min(100, (info.work / s.breakEvery) * 100)}%` })),
       el('div', { className: 'acts' }, el('button', { onclick: () => waqfa.home('preview') }, L.t('preview')), el('button', { onclick: askPause }, L.t(paused ? 'changePause' : 'pause'))))));
 }
+let dset = null;
+function adhkarLine(d) { const a = log[d]?.adhkar; return a ? [a.morning && L.t('dMorning'), a.evening && L.t('dEvening'), a.after && L.t('dAfterN', { n: a.after })].filter(Boolean).join(L.code === 'ar' ? '، ' : ', ') : ''; }
+async function adhkar() {
+  dset ??= info.now < info.times.asr.ms && info.now >= info.times.fajr.ms ? 'morning' : 'evening';
+  const all = await waqfa.home('adhkar'), box = el('div', { id: 'dbox' }), done = log[info.today]?.adhkar || {};
+  const begin = () => Adhkar.run(box, all[dset], L, async () => { if (dset !== 'after') await waqfa.home('adhkarDone', dset); box.replaceChildren(el('div', {}, el('h2', {}, L.t('dDone')), el('p', { className: 'soft' }, L.t('dDoneL')), el('button', { style: 'margin-top:14px', onclick: begin }, L.t('dAgain')))); });
+  if (tab !== 'adhkar') return;
+  $('view').replaceChildren(el('div', { className: 'sets' }, ...[['morning', 'dMorning'], ['evening', 'dEvening'], ['after', 'dAfter']].map(([k, t]) => { const b = el('button', { onclick: () => { dset = k; refresh(); } }, L.t(t) + (done[k] === true ? ' ✓' : '')); b.setAttribute('aria-pressed', k === dset); return b; })), box);
+  begin();
+}
 function calendar() {
   const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); day ??= info.today;
   const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(), lead = (month.getDay() + 6) % 7, go = (k) => () => { month = new Date(month.getFullYear(), month.getMonth() + k, 1); calendar(); };
@@ -71,7 +81,7 @@ function calendar() {
     el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, h2.startsWith(h1) ? h2 : L.t('range', { a: h1, b: h2 }))), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), el('button', { onclick: go(1), 'aria-label': L.t('nextM') }, L.dir === 'rtl' ? '‹' : '›')),
     el('div', { className: 'grid' }, ...[1, 2, 3, 4, 5, 6, 7].map((x) => el('span', {}, L.date(new Date(2024, 0, x), { weekday: 'short' }))), ...cells),
     el('div', { className: 'key soft' }, ...[...Object.entries(MARK), ['', L.notMarked]].map(([c, x]) => el('span', {}, el('span', { className: 'dots' }, el('i', { className: c })), x)))),
-    el('aside', { className: 'detail' }, el('h2', {}, L.date(sel, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', { className: 'soft' }, br && br.taken + br.skipped ? L.t('breaks', { a: br.taken, b: br.skipped }) : L.t('noBreaks')),
+    el('aside', { className: 'detail' }, el('h2', {}, L.date(sel, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', { className: 'soft' }, br && br.taken + br.skipped ? L.t('breaks', { a: br.taken, b: br.skipped }) : L.t('noBreaks')), adhkarLine(day) ? el('p', { className: 'soft' }, L.t('dDay', { t: adhkarLine(day) })) : null,
       ...open.map((p) => row(day, p)), open.some((p) => !log[day]?.prayers[p]?.status) ? el('button', { className: 'link', onclick: async () => { await waqfa.home('markAll', day); refresh(); } }, L.t('markAll')) : null,
       due ? el('p', { className: 'soft', style: 'margin-top:18px' }, L.t('monthSum', { a: done, b: due })) : null)));
 }
@@ -97,7 +107,7 @@ function settings() {
     times: ['sTimes', () => [f(L.t('cityL'), sel('city', [...info.cities, 'Custom'])), ...(s.city === 'Custom' ? [f(L.t('lat'), coord('lat', 65)), f(L.t('lon'), coord('lon', 180))] : []), f(L.t('method'), sel('method', info.methods)), f(L.t('hanafi'), chk(s, 'hanafiAsr')), f(L.t('friday'), chk(s, 'fridayPrayer')),
       el('details', {}, el('summary', {}, L.t('fine')), ...P.map((p) => f(L.t('adjust', { p: NAME[p] }), step(s.offsets, p, -30, 30, min))), f(L.t('hijri'), num('hijriOffset', -2, 2, L.t('uDay'))))]],
     lock: ['sLock', () => [el('div', { className: 'f' }, el('span', {}, L.t('lockAt')), el('div', { className: 'checks' }, ...P.map((p) => { const c = chk(s.lockPrayers, p); c.className = ''; return el('label', {}, c, el('span', {}, NAME[p])); }))),
-      f(L.t('warn'), num('warnMinutes', 0, 60, min, 5)), f(L.t('pray'), num('prayMinutes', 1, 60)), ...(s.fridayPrayer ? [f(L.t('fridayMin'), num('fridayMinutes', 5, 120, min, 5))] : []), f(L.t('snooze'), num('snoozeMinutes', 1, 30)), f(L.t('max'), num('maxSnoozes', 0, 5, L.t('uTimes'))), f(L.t('delay'), num('passwordDelaySeconds', 0, 60, L.t('uSec'), 5)),
+      f(L.t('calls'), chk(s, 'waitForCalls')), f(L.t('dOffer'), chk(s, 'adhkarAfter')), f(L.t('warn'), num('warnMinutes', 0, 60, min, 5)), f(L.t('pray'), num('prayMinutes', 1, 60)), ...(s.fridayPrayer ? [f(L.t('fridayMin'), num('fridayMinutes', 5, 120, min, 5))] : []), f(L.t('snooze'), num('snoozeMinutes', 1, 30)), f(L.t('max'), num('maxSnoozes', 0, 5, L.t('uTimes'))), f(L.t('delay'), num('passwordDelaySeconds', 0, 60, L.t('uSec'), 5)),
       el('div', { className: 'fx' }, el('button', { onclick: () => waqfa.home('preview') }, L.t('preview')))]],
     breaks: ['sBreak', () => [f(L.t('breakOn'), chk(s, 'breakEnabled')), f(L.t('every'), num('breakEvery', 15, 480, min, 15)), f(L.t('length'), num('breakMinutes', 1, 60)), el('div', { className: 'fx' }, el('p', {}, L.t('fixed')), fixed, el('button', { onclick: () => { s.fixedLocks.push({ time: '15:00', label: L.t('walk'), minutes: 10 }); drawFixed(); touch(); } }, L.t('addTime')))]],
   };

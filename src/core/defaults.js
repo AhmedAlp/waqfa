@@ -8,5 +8,6 @@ module.exports = {
   snoozeMinutes: 5, maxSnoozes: 2, passwordDelaySeconds: 10,
   breakEnabled: true, breakEvery: 90, breakMinutes: 10,
   fixedLocks: [], // { time: '15:00', label: 'Walk', minutes: 10 }
+  adhkarAfter: true, waitForCalls: true,
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };

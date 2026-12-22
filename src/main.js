@@ -3,7 +3,7 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, screen, powerMoni
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
-const updater = require('./updater');
+const updater = require('./updater'), meeting = require('./meeting'), adhkar = require('./content/adhkar.json');
 const defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), { S, lang } = require('./ui/i18n');
 
@@ -64,14 +64,25 @@ const skyTimes = () => Object.fromEntries(Object.entries(dayTimes(new Date(now()
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
+  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
+}
+// The note written on the lock screen, shown in the corner once the PC is really open again.
+let noteWin;
+const snoozing = () => { const w = engine.current(now()), p = w && engine.state.prayers[w.key]; return !!p && !p.released && p.until > now(); };
+function showNote() {
+  if (noteWin && !noteWin.isDestroyed()) return;
+  const a = screen.getPrimaryDisplay().workArea;
+  noteWin = new BrowserWindow({ width: 400, height: 190, x: a.x + a.width - 420, y: a.y + a.height - 210, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#1f2a66', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+  noteWin.once('ready-to-show', () => noteWin.showInactive());
+  noteWin.loadFile(path.join(__dirname, 'ui/note.html'));
 }
 function sync() {
   const x = engine.state.session, key = x ? x.key : null;
   if (key !== lockKey) {
     closeLocks(); lockKey = key; failures = 0;
+    if (!x && engine.state.note && !engine.state.waitingBreak && !snoozing()) showNote();
     if (x && preview && !preview.isDestroyed()) preview.close();
     if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
   }
@@ -83,15 +94,16 @@ function sync() {
 }
 
 // ---- the clock ----
-let last = 0;
+let last = 0, onCall = false;
+async function watchCalls() { onCall = data.settings.waitForCalls && (await meeting.busy()); setTimeout(watchCalls, 10000); }
 function beat() {
   if (!data.auth) return;
   const t = now(), gap = last ? t - last : 0; last = t;
   const idleMs = powerMonitor.getSystemIdleTime() * 1000;
   const before = engine.state.session?.key + (engine.state.session?.stage || '');
   // A long gap means the PC slept, which counts as time away.
-  const warnings = engine.tick(t, gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs });
-  for (const w of warnings) notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'));
+  const warnings = engine.tick(t, { busy: onCall, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
+  for (const w of warnings) if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'));
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
 }
 function notify(title, body) { if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
@@ -140,13 +152,17 @@ onLock('prayed', () => {
   if (ok && !engine.state.session) { const v = pick(verses.after); const c = L().code; notify(L().t('welcome'), c === 'ar' ? `${v.ar} (${v.refAr})` : `${v[c]} (${v.ref})`); }
   return ok;
 });
+onLock('endAdhkar', (finished) => engine.endAdhkar(now(), !!finished));
+ipcMain.handle('lock:note', (e, t) => { if (from(e, locks)) { engine.state.note = String(t).slice(0, 300); save(); } }); // no redraw while typing
+ipcMain.handle('note:view', (e) => (from(e, [noteWin]) ? { text: engine.state.note, lang: L().code } : null));
+ipcMain.handle('note:done', (e) => { if (from(e, [noteWin])) { engine.state.note = ''; save(); noteWin.close(); } });
 onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
 
 function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
   if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
@@ -179,6 +195,8 @@ onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PR
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
 onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
 onHome('log', () => data.log);
+onHome('adhkar', () => adhkar);
+onHome('adhkarDone', (set) => { if (['morning', 'evening'].includes(set)) { engine.adhkarDone(dateKey(new Date(now())), set); sync(); } });
 onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });
 onHome('setup', (s) => {
   if (data.auth || typeof s?.password !== 'string' || s.password.length < 4) return null;
@@ -213,7 +231,8 @@ app.whenReady().then(() => {
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
   if (data.auth) startup();
   updater.start(() => { updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'update'); });
+  watchCalls();
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, get data() { return data; }, get locks() { return locks.length; } };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };

@@ -12,4 +12,4 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 ## Release a version
 Run `npm version patch` (or `minor`), then `git push --follow-tags`. GitHub builds the installer and publishes it as a release, and installed apps pick it up by themselves. This needs the releases to be public.
 
-Sources: prayer times from `adhan` (MIT). Quran text, Saheeh International and Diyanet translations, unaltered, from `quran-json`. Amiri Quran and Readex Pro fonts (OFL).
+Sources: prayer times from `adhan` (MIT). Quran text, Saheeh International and Diyanet translations, unaltered, from `quran-json`. Adhkar and their English from `YousefAsalya/Islamic-Pro-azkar-API` (MIT), checked against `asellam/HisnElMuslim` (MIT) by `scripts/make-adhkar.py`. Amiri Quran and Readex Pro fonts (OFL).
