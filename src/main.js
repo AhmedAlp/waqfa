@@ -3,6 +3,7 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, screen, powerMoni
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
+const updater = require('./updater');
 const defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), { S, lang } = require('./ui/i18n');
 
@@ -97,6 +98,7 @@ function notify(title, body) { if (Notification.isSupported()) new Notification(
 
 // ---- tray and main window ----
 let tray, home, quitting = false;
+const trayIcon = () => nativeImage.createFromPath(path.join(__dirname, 'ui/tray.png'));
 const icon = () => nativeImage.createFromPath(path.join(__dirname, 'ui/icon.png'));
 function updateTray() {
   if (!tray || !data.auth) return;
@@ -106,6 +108,7 @@ function updateTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: line, enabled: false }, { type: 'separator' },
     { label: t('openApp'), click: () => openHome() },
+    ...(updater.state.status === 'ready' ? [{ label: t('updReady', { v: updater.state.version }), click: installUpdate }] : []),
     { label: t('breakNow'), click: () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } } },
     { label: t('pauseMenu'), click: () => openHome('pause') }, { type: 'separator' },
     { label: t('quitMenu'), click: () => openHome('quit') },
@@ -152,14 +155,17 @@ function clean(s) {
   if (s.soundFile === '') o.soundFile = '';
   return o;
 }
+// Never restarts over a lock. The lock state is saved, so a restart cannot be used to skip one either.
+function installUpdate() { if (engine.state.session) return false; save(); return updater.install(); }
+function startup() { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] }); }
 function apply(s) {
   Object.assign(data.settings, s); engine.settings = data.settings;
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] });
+  startup();
 }
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
@@ -170,6 +176,7 @@ onHome('preview', () => {
   preview.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: '1' } });
 });
 onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, 'prayed', now()); sync(); });
+onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
 onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
 onHome('log', () => data.log);
 onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });
@@ -200,10 +207,12 @@ app.on('before-quit', () => { quitting = true; closeLocks(); if (data) save(); }
 app.on('web-contents-created', (_, c) => { c.setWindowOpenHandler(() => ({ action: 'deny' })); c.on('will-navigate', (e) => e.preventDefault()); });
 app.whenReady().then(() => {
   load();
-  try { tray = new Tray(icon().resize({ width: 16, height: 16 })); tray.on('click', () => openHome()); } catch {}
+  try { tray = new Tray(trayIcon()); tray.on('click', () => openHome()); } catch {}
   const rebuild = () => { if (locks.length) { closeLocks(); sync(); } };
   screen.on('display-added', rebuild); screen.on('display-removed', rebuild); screen.on('display-metrics-changed', rebuild);
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
+  if (data.auth) startup();
+  updater.start(() => { updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'update'); });
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });

@@ -7,16 +7,24 @@
  "directories": {
   "output": "dist"
  },
- "publish": null,
+ "publish": {
+  "provider": "github",
+  "owner": "AhmedAlp",
+  "repo": "waqfa",
+  "releaseType": "release"
+ },
  "win": {
   "target": [
-   "zip"
+   "nsis"
   ],
-  "icon": "build/icon.ico",
-  "artifactName": "Waqfa-${version}-windows.${ext}"
+  "icon": "build/icon.ico"
  },
  "nsis": {
   "oneClick": false,
-  "perMachine": false
+  "perMachine": false,
+  "allowToChangeInstallationDirectory": true,
+  "artifactName": "Waqfa-Setup-${version}.${ext}",
+  "installerIcon": "build/icon.ico",
+  "uninstallerIcon": "build/icon.ico"
  }
 }

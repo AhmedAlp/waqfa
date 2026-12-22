@@ -1,0 +1,48 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - name: Drive the real app
+        shell: bash
+        run: |
+          tzutil //s "Turkey Standard Time"
+          mkdir -p shots && node scripts/e2e.js shots
+      - name: Build the installer
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npx electron-builder --win --x64 --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waqfa-windows
+          path: |
+            dist/*.exe
+            dist/latest.yml
+            shots/*.png
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Install an old version and let it update itself
+        run: node scripts/update-test.js

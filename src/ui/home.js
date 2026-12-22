@@ -19,6 +19,8 @@ function render() {
   $('nav').hidden = false; document.body.className = tab;
   document.querySelectorAll('nav button').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   if (tab !== 'today') $('hero').replaceChildren();
+  const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
+  if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
   ({ today, calendar, settings })[tab](); sky();
 }
 const ms = () => Object.fromEntries(Object.entries(info.times).map(([k, v]) => [k, v.ms ?? v]));
@@ -33,7 +35,7 @@ function sky() {
 }
 addEventListener('resize', sky);
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', () => { if (tab !== 'settings' && !info?.setup) refresh(); });
+waqfa.on('changed', (why) => { if ((tab !== 'settings' || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -90,7 +92,8 @@ function settings() {
   const parts = {
     general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('startup'), chk(s, 'startWithWindows')), f(L.t('sound'), chk(s, 'sound')),
       el('div', { className: 'f' }, el('span', {}, L.t('adhan'), el('bdi', { className: 'soft' }, file)), el('span', {}, el('button', { onclick: async () => { info.settings.soundFile = s.soundFile = await waqfa.home('sound'); settings(); } }, L.t('choose')), ' ', s.soundFile ? el('button', { onclick: () => { s.soundFile = ''; settings(); } }, L.t('useChime')) : null)),
-      el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw')))]],
+      el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw'))),
+      el('div', { className: 'f' }, el('span', {}, L.t('version', { v: info.version }), el('br'), el('small', { className: 'soft' }, info.update.status === 'idle' ? '' : L.t(`upd${info.update.status[0].toUpperCase()}${info.update.status.slice(1)}`, { v: info.update.version }))), ['off', 'checking', 'downloading', 'ready'].includes(info.update.status) ? null : el('button', { onclick: () => waqfa.home('update') }, L.t('updCheck')))]],
     times: ['sTimes', () => [f(L.t('cityL'), sel('city', [...info.cities, 'Custom'])), ...(s.city === 'Custom' ? [f(L.t('lat'), coord('lat', 65)), f(L.t('lon'), coord('lon', 180))] : []), f(L.t('method'), sel('method', info.methods)), f(L.t('hanafi'), chk(s, 'hanafiAsr')), f(L.t('friday'), chk(s, 'fridayPrayer')),
       el('details', {}, el('summary', {}, L.t('fine')), ...P.map((p) => f(L.t('adjust', { p: NAME[p] }), step(s.offsets, p, -30, 30, min))), f(L.t('hijri'), num('hijriOffset', -2, 2, L.t('uDay'))))]],
     lock: ['sLock', () => [el('div', { className: 'f' }, el('span', {}, L.t('lockAt')), el('div', { className: 'checks' }, ...P.map((p) => { const c = chk(s.lockPrayers, p); c.className = ''; return el('label', {}, c, el('span', {}, NAME[p])); }))),
@@ -117,7 +120,7 @@ function askPause() {
 }
 function changePw() { const n = el('input', { type: 'password', autocomplete: 'off' }); ask(L.t('changePw'), L.t('min4'), L.t('change'), (p) => waqfa.home('password', p, n.value), el('label', {}, L.t('newPw'), n)); }
 function setup() {
-  document.body.className = 'setup';
+  document.body.className = 'setup'; $('hero').replaceChildren();
   const a = el('input', { type: 'password' }), b = el('input', { type: 'password' }), c = el('select', {}, ...info.cities.map((x) => el('option', { selected: x === info.settings.city, value: x }, L.city[x] || x))), m = el('p', { role: 'alert' });
   $('view').replaceChildren(el('form', { className: 'form', onsubmit: async (e) => { e.preventDefault();
     if (a.value.length < 4) return (m.textContent = L.t('min4')); if (a.value !== b.value) return (m.textContent = L.t('differ'));
