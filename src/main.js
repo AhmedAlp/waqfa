@@ -5,7 +5,7 @@ const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const updater = require('./updater'), meeting = require('./meeting'), adhkar = require('./content/adhkar.json');
 const defaults = require('./core/defaults'), pw = require('./core/password');
-const verses = require('./content/verses.json'), { S, lang } = require('./ui/i18n');
+const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n');
 
 const dev = !app.isPackaged;
 if (dev && process.env.WAQFA_DATA) app.setPath('userData', process.env.WAQFA_DATA);
@@ -64,7 +64,7 @@ const skyTimes = () => Object.fromEntries(Object.entries(dayTimes(new Date(now()
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
+  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, volume: data.settings.volume, endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
@@ -78,11 +78,36 @@ function showNote() {
   noteWin.once('ready-to-show', () => noteWin.showInactive());
   noteWin.loadFile(path.join(__dirname, 'ui/note.html'));
 }
+// Dhikr, verses and the end of a break, as a small card in the corner. It never takes the keyboard.
+let card, cardView;
+const closeCard = () => { if (card && !card.isDestroyed()) card.destroy(); card = null; };
+function showCard(kind) {
+  if (engine.state.session) return;
+  closeCard(); const s = data.settings, c = L().code, t = L().t; let v;
+  if (kind === 'break') v = { sound: 'done', title: t('breakDoneT'), text: t('breakDoneL') };
+  else {
+    const kinds = ['dhikr', 'verses'].filter((k) => s[k]), use = kinds.length ? kinds : ['dhikr', 'verses'], n = engine.state.reminded++;
+    const k = use[n % use.length], list = k === 'dhikr' ? dhikr : verses.day, x = list[Math.floor(n / use.length) % list.length];
+    v = { sound: 'remind', title: t(k === 'dhikr' ? 'cardDhikr' : 'cardVerse'), ar: x.ar, text: c === 'ar' ? '' : x[c], ref: k === 'dhikr' ? { ar: x.refAr, tr: x.refTr, en: x.ref }[c] : t('quran', { ref: c === 'ar' ? x.refAr : x.ref }) };
+  }
+  cardView = { ...v, lang: c, volume: s.remindSound ? s.volume : 0 };
+  card = new BrowserWindow({ width: 440, height: 200, frame: false, resizable: false, minimizable: false, maximizable: false, skipTaskbar: true, alwaysOnTop: true, show: false, backgroundColor: '#1f2a66', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+  card.loadFile(path.join(__dirname, 'ui/card.html'));
+}
+ipcMain.handle('card:view', (e) => (from(e, [card]) ? cardView : null));
+ipcMain.handle('card:size', (e, h) => {
+  if (!from(e, [card]) || !Number.isFinite(h)) return;
+  const a = screen.getPrimaryDisplay().workArea, height = Math.ceil(Math.min(a.height - 40, Math.max(110, h))), floor = noteWin && !noteWin.isDestroyed() ? noteWin.getBounds().y : a.y + a.height;
+  card.setBounds({ width: 440, height, x: a.x + a.width - 460, y: Math.max(a.y, floor - height - 20) }); card.showInactive();
+});
+ipcMain.handle('card:close', (e) => { if (from(e, [card])) setImmediate(closeCard); });
+ipcMain.handle('card:settings', (e) => { if (from(e, [card])) { setImmediate(closeCard); openHome('reminders'); } });
 function sync() {
   const x = engine.state.session, key = x ? x.key : null;
   if (key !== lockKey) {
     closeLocks(); lockKey = key; failures = 0;
     if (!x && engine.state.note && !engine.state.waitingBreak && !snoozing()) showNote();
+    if (x) closeCard();
     if (x && preview && !preview.isDestroyed()) preview.close();
     if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
   }
@@ -100,11 +125,12 @@ function beat() {
   if (!data.auth) return;
   const t = now(), gap = last ? t - last : 0; last = t;
   const idleMs = powerMonitor.getSystemIdleTime() * 1000;
-  const before = engine.state.session?.key + (engine.state.session?.stage || '');
+  const before = engine.state.session?.key + (engine.state.session?.stage || ''), wasBreak = engine.state.session?.kind === 'break';
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
-  for (const w of warnings) if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'));
+  for (const w of warnings) if (w.remind) showCard(); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'));
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
+  if (wasBreak && !engine.state.session) showCard('break');
 }
 function notify(title, body) { if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
 
@@ -128,7 +154,8 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    home = new BrowserWindow({ width: 1120, height: 780, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    // Tall enough for the whole Today page. Smaller screens get a shorter sky instead of a scroll bar.
+    home = new BrowserWindow({ width: 1120, height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -160,9 +187,9 @@ onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
 
 function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
-  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'verses', 'remindSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
   if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
@@ -191,6 +218,7 @@ onHome('preview', () => {
   preview.webContents.on('before-input-event', (_, i) => { if (i.type === 'keyDown' && i.key === 'Escape') preview.close(); });
   preview.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: '1' } });
 });
+onHome('remind', () => showCard());
 onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, 'prayed', now()); sync(); });
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
 onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
@@ -235,4 +263,4 @@ app.whenReady().then(() => {
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };

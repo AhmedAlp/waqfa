@@ -10,6 +10,6 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 - Data lives in `%APPDATA%\waqfa\waqfa.json`. Deleting it resets the app, including the password.
 
 ## Release a version
-Run `npm version patch` (or `minor`), then `git push --follow-tags`. GitHub builds the installer and publishes it as a release, and installed apps pick it up by themselves. This needs the releases to be public.
+Raise the version in `package.json`, push `main`, then publish a GitHub release with the tag `vX.Y.Z`. GitHub builds the installer and adds it to that release, and installed apps pick it up by themselves. This needs the releases to be public.
 
-Sources: prayer times from `adhan` (MIT). Quran text, Saheeh International and Diyanet translations, unaltered, from `quran-json`. Adhkar and their English from `YousefAsalya/Islamic-Pro-azkar-API` (MIT), checked against `asellam/HisnElMuslim` (MIT) by `scripts/make-adhkar.py`. Amiri Quran and Readex Pro fonts (OFL).
+Sources: prayer times from `adhan` (MIT). Quran text, Saheeh International and Diyanet translations, unaltered, from `quran-json`. Adhkar and their English from `YousefAsalya/Islamic-Pro-azkar-API` (MIT), checked against `asellam/HisnElMuslim` (MIT) by `scripts/make-adhkar.py`. The short daytime dhikr come from the same two sources (`scripts/make-reminders.py`), with Turkish written for this app. All sounds are made by `src/ui/sound.js`. Amiri Quran and Readex Pro fonts (OFL).

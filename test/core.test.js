@@ -81,7 +81,7 @@ test('all three languages have every string', () => {
   const { S, lang } = require('../src/ui/i18n'), flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (k === 'city' ? [] : v && typeof v === 'object' ? flat(v, p + k + '.') : [p + k + (typeof v === 'string' ? ':' + (v.match(/\{\w+\}/g) || []).sort().join('') : '')])).sort();
   assert.deepEqual(flat(S.tr), flat(S.en)); assert.equal(lang('ar').dir, 'rtl');
   const noQ = (l) => flat(S[l]); assert.deepEqual(noQ('ar'), noQ('en'));
-  for (const f of ['home.js', 'lock.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'/g)) assert.ok(S.en[m[1]], m[1]);
+  for (const f of ['home.js', 'lock.js', 'card.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'/g)) assert.ok(S.en[m[1]], m[1]);
 });
 
 test('adhkar after prayer: offered, leaving early opens the PC, finishing is recorded', () => {
@@ -100,4 +100,17 @@ test('a call holds the lock, says so once, and never for more than an hour', () 
 test('reads microphone use from the Windows registry output', () => {
   const { inUse } = require('../src/meeting'), row = (v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\C:#zoom.exe\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\nEnd of search: 1 match(es) found.\r\n`;
   assert.ok(inUse(row('0x0'))); assert.ok(!inUse(row('0x1db54a0f3c1d2e0'))); assert.ok(!inUse(''));
+});
+
+test('reminders come after active time, and never idle, in a call, in extra time or just before a lock', () => {
+  const T = at('2026-12-22T10:00'), run = (e, t, o) => e.tick(t, o).filter((x) => x.remind).length, mk = (o = {}) => make({ breakEnabled: false, ...o }, { activeFrom: at('2026-12-22T09:00'), remindMs: 60 * M });
+  const e = mk(); assert.equal(run(e, T), 1); assert.equal(run(e, T + M), 0, 'starts counting again');
+  for (let i = 0; i < 59; i++) assert.equal(run(e, T + i * M, { activeMs: M }), 0); assert.equal(run(e, T + 60 * M, { activeMs: M }), 1);
+  assert.equal(run(mk(), T, { idleMs: 5 * M }), 0); assert.equal(run(mk(), T, { busy: true }), 0); assert.equal(run(mk({ dhikr: false }), T), 1); assert.equal(run(mk({ dhikr: false, verses: false }), T), 0);
+  const noon = e.windows(T).find((w) => w.key === '2026-12-22:dhuhr').start; assert.equal(run(mk(), noon - 5 * M), 0); assert.equal(run(mk(), noon), 0, 'locked');
+  const x = mk(); x.tick(noon); x.snooze(noon); assert.equal(run(x, noon + M), 0, 'extra time');
+});
+test('every reminder has its text, translations and source', () => {
+  for (const d of require('../src/content/reminders.json')) for (const k of ['ar', 'en', 'tr', 'ref', 'refAr', 'refTr']) assert.ok(d[k], d.en + ' ' + k);
+  assert.ok(require('../src/content/verses.json').day.length >= 10);
 });

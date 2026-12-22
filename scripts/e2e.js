@@ -21,6 +21,16 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await home.click('text=Prayer lock'); await home.click('text=Preview the lock'); const pre = await page(app, 'lock.html'); await pre.waitForSelector('text=This is a preview'); assert.equal(await app.evaluate(() => global.waqfaTest.locks), 0); await shot(pre, '4c-preview'); await pre.click("text=I'm going to pray").catch(() => {}); await gone(app, 'lock.html');
   await home.locator('.step button').nth(3).click(); await shot(home, '4b-settings'); await home.click('#save'); await home.fill('#askPw', 'nope'); await home.click('#askYes'); await home.waitForSelector('text=That did not work'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('text=Settings saved.'); assert.equal((await data(app)).settings.prayMinutes, 11); await home.evaluate(async () => { const i = await waqfa.home('info'); await waqfa.home('settings', 'walk1', { ...i.settings, prayMinutes: 10 }); });
 
+  // Today must fit without scrolling, at the normal size and on a small laptop.
+  const fits = () => home.evaluate(() => document.documentElement.scrollHeight - innerHeight), size = (h) => app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('home.html')).setContentSize(1120, h), h);
+  await home.click('[data-tab=today]'); await home.waitForSelector('.row'); const tall = await home.evaluate(() => innerHeight); console.log('window', tall, 'overflow', await fits()); assert.ok((await fits()) <= 0, 'today scrolls');
+  await size(680); await home.waitForFunction(() => innerHeight < 700); assert.ok((await fits()) <= 0, 'today scrolls when small'); await shot(home, '2b-today-small'); await size(tall);
+  for (const [i, c] of ['en', 'tr', 'ar', 'en'].entries()) {
+    await home.evaluate((c) => waqfa.home('language', c), c); await home.click('[data-tab=settings]'); await home.waitForFunction((c) => document.documentElement.lang === c, c); await home.click('.set>menu button:nth-child(2)'); if (i < 3) await shot(home, `reminders-${c}`); assert.ok((await fits()) <= 0, 'reminders scroll');
+    await home.click('.fx button'); const card = await page(app, 'card.html'); await card.waitForFunction(() => document.getElementById('ref').textContent && innerHeight !== 200); await shot(card, `card-${i}-${c}`); assert.ok(!/undefined|\{\w+\}/.test(await card.evaluate(() => document.body.innerText)));
+    assert.equal(await card.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0); await card.click('#x').catch(() => {}); await gone(app, 'card.html');
+  }
+  const seen = (await data(app)).state.reminded; await app.evaluate(() => { global.waqfaTest.data.state.remindMs = 61 * 60000; global.waqfaTest.jump(1000); }); const auto = await page(app, 'card.html'); assert.equal((await data(app)).state.reminded, seen + 1); await auto.waitForSelector('#set'); await auto.click('#set').catch(() => {}); await gone(app, 'card.html'); await home.waitForSelector('text=Show one now');
   await home.emulateMedia({ colorScheme: 'dark' }); await home.click('text=Prayer times'); await shot(home, 'dark-settings'); await home.click('text=Calendar'); await shot(home, 'dark-calendar'); await home.click('text=Today'); await shot(home, 'dark-today'); await home.emulateMedia({ colorScheme: 'light' });
   await to(app, '2026-12-23T15:26:30+03:00'); let lock = await page(app, 'lock.html'); await lock.waitForSelector("text=I'm going to pray"); await shot(lock, '5-lock');
   assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);
@@ -51,6 +61,6 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   const alt = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')); w.close(); return { open: !w.isDestroyed(), top: w.isAlwaysOnTop(), b: w.getBounds() }; }); assert.ok(alt.open && alt.top); console.log(alt.b);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')).webContents.forcefullyCrashRenderer());
   await new Promise((r) => setTimeout(r, 1500)); console.log('after a crash, lock windows:', await app.evaluate(() => global.waqfaTest.locks));
-  await jump(app, 10.1); await gone(app, 'lock.html'); assert.equal((await data(app)).log['2026-12-23'].breaks.taken, 1);
+  await jump(app, 10.1); await gone(app, 'lock.html'); assert.equal((await data(app)).log['2026-12-23'].breaks.taken, 1); await (await page(app, 'card.html')).waitForSelector('text=Your break is over'); await shot(await page(app, 'card.html'), '10-break-over');
   assert.deepEqual(errs, []); await app.evaluate(({ app }) => app.exit(0)); console.log('e2e passed'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

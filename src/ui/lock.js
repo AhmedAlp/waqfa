@@ -63,12 +63,8 @@ function tickView() {
 }
 function sound() {
   if (played || !main || !v.sound) return; played = true;
-  if (v.adhan) { new Audio(v.adhan).play().catch(chime); } else chime();
-}
-function chime() {
-  const x = new AudioContext();
-  [392, 523.25, 587.33].forEach((f, i) => { const o = x.createOscillator(), g = x.createGain(), t = x.currentTime + i * 0.55;
-    o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 2.2); o.connect(g).connect(x.destination); o.start(t); o.stop(t + 2.3); });
+  const chime = () => Sounds.play('lock', v.volume);
+  if (v.adhan) { const a = new Audio(v.adhan); a.volume = v.volume / 100; a.play().catch(chime); } else chime();
 }
 function take(n) { if (!n) return; v = n; if (L.code !== n.lang) { L = I18N.lang(n.lang); shown = ''; } document.documentElement.lang = L.code; document.documentElement.dir = L.dir; drift = n.now - Date.now(); draw(); sound(); }
 $('note').oninput = () => waqfa.lock('note', $('note').value);

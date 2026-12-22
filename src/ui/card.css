@@ -1,0 +1,4 @@
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{background:#1f2a66;color:#fff;font:350 15px/1.5 Readex,"Segoe UI",sans-serif;overflow:hidden}
+#box{padding:16px 24px 18px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:14px;font-weight:450;opacity:.85}
+#ar{font:26px/1.95 "Amiri Quran",serif;margin:4px 0 6px}#ar.long{font-size:21px}#text{font-size:15px}footer{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:10px;font-size:13px}#ref{opacity:.85}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:99px}#x{width:32px;height:32px;margin-inline-end:-10px;display:grid;place-items:center}#x:hover{background:#fff2}#set{flex:none;color:#ffe2a6;padding:0;text-decoration:underline;text-underline-offset:4px}:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
