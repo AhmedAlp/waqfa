@@ -5,7 +5,7 @@ const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const updater = require('./updater'), meeting = require('./meeting'), adhkar = require('./content/adhkar.json');
 const defaults = require('./core/defaults'), pw = require('./core/password');
-const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n');
+const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
 if (dev && process.env.WAQFA_DATA) app.setPath('userData', process.env.WAQFA_DATA);
@@ -61,10 +61,11 @@ function closeLocks() { const old = locks; locks = []; for (const w of old) if (
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const skyTimes = () => Object.fromEntries(Object.entries(dayTimes(new Date(now()), data.settings)).map(([k, t]) => [k, +t]));
+const sceneNow = () => Scenes.pick(data.settings.scene, engine.current(now())?.name);
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, volume: data.settings.volume, endsAt: v.end && hhmm(v.end),
+  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, scene: sceneNow(), sceneSound: data.settings.sceneSound, sound: data.settings.sound, volume: data.settings.volume, endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
@@ -102,12 +103,27 @@ ipcMain.handle('card:size', (e, h) => {
 });
 ipcMain.handle('card:close', (e) => { if (from(e, [card])) setImmediate(closeCard); });
 ipcMain.handle('card:settings', (e) => { if (from(e, [card])) { setImmediate(closeCard); openHome('reminders'); } });
+// A background played full screen, with dhikr and verses passing over it.
+let show, showName = 'sky';
+const closeShow = () => { if (show && !show.isDestroyed()) show.destroy(); show = null; };
+function openShow(name) {
+  if (engine.state.session || !Scenes.NAMES.includes(name)) return;
+  showName = name; closeShow();
+  show = new BrowserWindow({ ...screen.getDisplayMatching(home.getBounds()).bounds, fullscreen: true, frame: false, icon: icon(), backgroundColor: '#0b1230', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+  show.loadFile(path.join(__dirname, 'ui/show.html'));
+}
+ipcMain.handle('show:view', (e) => {
+  if (!from(e, [show])) return null; const n = engine.next(now()), c = L().code;
+  return { name: showName, lang: c, now: now(), times: skyTimes(), volume: data.settings.volume, next: n && L().t('nextAt', { p: label(n), at: hhmm(n.start) }),
+    words: dhikr.flatMap((x, i) => { const y = verses.day[i % verses.day.length]; return [{ ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] }, { ar: y.ar, text: c === 'ar' ? '' : y[c], ref: L().t('quran', { ref: c === 'ar' ? y.refAr : y.ref }) }]; }) };
+});
+ipcMain.handle('show:close', (e) => { if (from(e, [show])) setImmediate(closeShow); });
 function sync() {
   const x = engine.state.session, key = x ? x.key : null;
   if (key !== lockKey) {
     closeLocks(); lockKey = key; failures = 0;
     if (!x && engine.state.note && !engine.state.waitingBreak && !snoozing()) showNote();
-    if (x) closeCard();
+    if (x) { closeCard(); closeShow(); }
     if (x && preview && !preview.isDestroyed()) preview.close();
     if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
   }
@@ -119,12 +135,12 @@ function sync() {
 }
 
 // ---- the clock ----
-let last = 0, onCall = false;
+let last = 0, onCall = false, testIdle = null;
 async function watchCalls() { onCall = data.settings.waitForCalls && (await meeting.busy()); setTimeout(watchCalls, 10000); }
 function beat() {
   if (!data.auth) return;
   const t = now(), gap = last ? t - last : 0; last = t;
-  const idleMs = powerMonitor.getSystemIdleTime() * 1000;
+  const idleMs = testIdle ?? powerMonitor.getSystemIdleTime() * 1000;
   const before = engine.state.session?.key + (engine.state.session?.stage || ''), wasBreak = engine.state.session?.kind === 'break';
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
@@ -166,7 +182,7 @@ const from = (e, wins) => wins.some((w) => w && !w.isDestroyed() && w.webContent
 let preview; // a harmless copy of the lock screen: any button closes it
 function previewView() {
   const n = engine.next(now()), s = data.settings;
-  return { preview: true, kind: 'prayer', key: 'preview', name: n.name, title: label(n), stage: 'ask', start: n.start, now: n.start, endsAt: hhmm(n.end), times: skyTimes(), lang: L().code, verse: verses.prayer[0], sound: false, snoozesLeft: s.maxSnoozes, snoozeMinutes: s.snoozeMinutes, passwordDelay: 0, blocked: false, can: { goPray: true, snooze: s.maxSnoozes > 0 } };
+  return { preview: true, kind: 'prayer', key: 'preview', name: n.name, title: label(n), stage: 'ask', start: n.start, now: n.start, endsAt: hhmm(n.end), times: skyTimes(), lang: L().code, verse: verses.prayer[0], scene: sceneNow(), volume: 0, sound: false, snoozesLeft: s.maxSnoozes, snoozeMinutes: s.snoozeMinutes, passwordDelay: 0, blocked: false, can: { goPray: true, snooze: s.maxSnoozes > 0 } };
 }
 const onLock = (name, fn) => ipcMain.handle('lock:' + name, (e, ...a) => {
   if (from(e, [preview])) { if (name === 'view') return previewView(); setImmediate(() => preview && !preview.isDestroyed() && preview.close()); return true; }
@@ -189,7 +205,8 @@ function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'verses', 'remindSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'verses', 'remindSound', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  if (s.scene === 'auto' || Scenes.NAMES.includes(s.scene)) o.scene = s.scene;
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
   if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
@@ -208,7 +225,7 @@ function apply(s) {
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
@@ -218,6 +235,8 @@ onHome('preview', () => {
   preview.webContents.on('before-input-event', (_, i) => { if (i.type === 'keyDown' && i.key === 'Escape') preview.close(); });
   preview.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: '1' } });
 });
+onHome('scene', (n) => { if (n === 'auto' || Scenes.NAMES.includes(n)) { data.settings.scene = n; save(); } return data.settings.scene; });
+onHome('play', (n) => openShow(n));
 onHome('remind', () => showCard());
 onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, 'prayed', now()); sync(); });
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
@@ -263,4 +282,4 @@ app.whenReady().then(() => {
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };

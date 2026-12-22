@@ -21,21 +21,24 @@ function render() {
   if (tab !== 'today') $('hero').replaceChildren();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
-  ({ today, calendar, adhkar, settings })[tab](); sky();
+  if (tab !== 'scenes') thumbs(); ({ today, calendar, adhkar, scenes, settings })[tab](); sky();
 }
 const ms = () => Object.fromEntries(Object.entries(info.times).map(([k, v]) => [k, v.ms ?? v]));
 function sky() {
   if (!info) return; const { width: w, height: h } = $('top').getBoundingClientRect(), t = ms(), rtl = L.dir === 'rtl', full = tab === 'today' && !info.setup;
+  $('scene').hidden = !full;
   if (info.setup) return void Sky.paint($('sky'), info.now, t, { w, h, horizon: 0.72, area: [0.2, 0.8], rtl, r: 46, stars: 90 });
   if (!full) return void Sky.paint($('sky'), info.now, t, { w, h, horizon: 1.4, area: [2, 3], rtl, r: 1, stars: 30 });
   // The timetable is the sun's path: each prayer stands where it falls in the day.
   const edge = Math.max(32, (w - 1056) / 2) / w, from = t.fajr - 30 * 60000, to = t.isha + 30 * 60000, at = (x) => edge + (1 - 2 * edge) * ((x - from) / (to - from));
-  Sky.paint($('sky'), info.now, t, { w, h, horizon: 0.74, area: info.now >= t.sunrise && info.now <= t.maghrib ? [at(t.sunrise), at(t.maghrib)] : [0.6, 0.9], rtl, r: 24, stars: 90, path: info.now >= t.sunrise && info.now <= t.maghrib });
+  const p = Sky.paint($('sky'), info.now, t, { w, h, horizon: 0.74, area: info.now >= t.sunrise && info.now <= t.maghrib ? [at(t.sunrise), at(t.maghrib)] : [0.6, 0.9], rtl, r: 24, stars: 90, path: info.now >= t.sunrise && info.now <= t.maghrib });
+  layer.update(info.scene, p, { w, h, horizon: 0.74, rtl });
   document.querySelectorAll('.stop').forEach((n) => { const p = at(t[n.dataset.p]) * w; n.style.left = `${(rtl ? w - p : p) - $('hero').offsetLeft}px`; });
 }
+const layer = Scenes.attach($('scene'));
 addEventListener('resize', sky);
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if ((!['settings', 'adhkar'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('changed', (why) => { if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -66,6 +69,16 @@ async function adhkar() {
   if (tab !== 'adhkar') return;
   $('view').replaceChildren(el('div', { className: 'sets' }, ...[['morning', 'dMorning'], ['evening', 'dEvening'], ['after', 'dAfter']].map(([k, t]) => { const b = el('button', { onclick: () => { dset = k; refresh(); } }, L.t(t) + (done[k] === true ? ' ✓' : '')); b.setAttribute('aria-pressed', k === dset); return b; })), box);
   begin();
+}
+let live = []; const thumbs = () => { live.forEach((x) => x.stop()); live = []; };
+function scenes() {
+  thumbs(); const use = async (n) => { info.settings.scene = await waqfa.home('scene', n); info.scene = (await waqfa.home('info')).scene; scenes(); }, cur = info.settings.scene, auto = cur === 'auto', t = ms(), rtl = L.dir === 'rtl';
+  const cards = Scenes.NAMES.map((n) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cv = el('canvas'), on = cur === n;
+    const f = el('figure', { className: on ? 'on' : '' }, el('button', { className: 'view', 'aria-label': L.t('playIt', { s: L.t('s_' + n) }), onclick: () => waqfa.home('play', n) }, svg, cv, el('span', {}, L.t('play'))), el('figcaption', {}, L.t('s_' + n), on ? el('span', {}, L.t('inUse')) : el('button', { 'aria-label': `${L.t('useIt')}: ${L.t('s_' + n)}`, onclick: () => use(n) }, L.t('useIt'))));
+    f.dataset.s = n; const o = { w: 640, h: 360, horizon: 0.7, area: [0.62, 0.86], rtl, r: 27, stars: 70, frame: true }, a = Scenes.attach(cv, 15); a.update(n, Sky.paint(svg, info.now, t, o), o); live.push(a); return f; });
+  const b = el('button', { onclick: () => use(auto ? info.scene : 'auto') }, L.t('sceneAuto')); b.setAttribute('aria-pressed', auto);
+  $('view').replaceChildren(el('div', { className: 'sline' }, el('p', { className: 'soft' }, L.t(auto ? 'sceneAutoL' : 'sceneL', { s: L.t('s_' + info.scene) })), b), el('div', { className: 'gallery' }, ...cards));
 }
 function calendar() {
   const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); day ??= info.today;
@@ -103,7 +116,7 @@ function settings() {
     general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('startup'), chk(s, 'startWithWindows')),
       el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw'))),
       el('div', { className: 'f' }, el('span', {}, L.t('version', { v: info.version }), el('br'), el('small', { className: 'soft' }, info.update.status === 'idle' ? '' : L.t(`upd${info.update.status[0].toUpperCase()}${info.update.status.slice(1)}`, { v: info.update.version }))), ['off', 'checking', 'downloading', 'ready'].includes(info.update.status) ? null : el('button', { onclick: () => waqfa.home('update') }, L.t('updCheck')))]],
-    remind: ['sSound', () => [f(L.t('dhikrOn'), chk(s, 'dhikr')), f(L.t('versesOn'), chk(s, 'verses')), f(L.t('remindEvery'), num('remindEvery', 15, 240, min, 15)), f(L.t('remindSound'), chk(s, 'remindSound')), f(L.t('sound'), chk(s, 'sound')),
+    remind: ['sSound', () => [f(L.t('dhikrOn'), chk(s, 'dhikr')), f(L.t('versesOn'), chk(s, 'verses')), f(L.t('remindEvery'), num('remindEvery', 15, 240, min, 15)), f(L.t('remindSound'), chk(s, 'remindSound')), f(L.t('sound'), chk(s, 'sound')), f(L.t('sceneSound'), chk(s, 'sceneSound')),
       el('div', { className: 'f' }, el('span', {}, L.t('adhan'), el('bdi', { className: 'soft' }, file)), el('span', {}, el('button', { onclick: async () => { info.settings.soundFile = s.soundFile = await waqfa.home('sound'); settings(); } }, L.t('choose')), ' ', s.soundFile ? el('button', { onclick: () => { s.soundFile = ''; settings(); } }, L.t('useChime')) : null)),
       f(L.t('volume'), el('input', { type: 'range', min: 0, max: 100, step: 5, value: s.volume, onchange: (e) => { s.volume = +e.target.value; Sounds.play('remind', s.volume); touch(); } })),
       el('div', { className: 'fx' }, el('button', { onclick: () => waqfa.home('remind') }, L.t('showOne')))]],

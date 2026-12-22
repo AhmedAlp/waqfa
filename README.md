@@ -5,7 +5,7 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 
 - `npm install`, then `npm start` runs it. `npm test` runs the rule tests.
 - `scripts/e2e.js` drives the real app with a moved clock. `scripts/update-test.js` (Windows) checks that an old version updates itself.
-- `src/core` holds the rules with no Electron in them, `src/main.js` the windows and tray, `src/updater.js` the updates, `src/ui` the screens.
+- `src/core` holds the rules with no Electron in them, `src/main.js` the windows and tray, `src/updater.js` the updates, `src/ui` the screens. `src/ui/scenes.js` draws the moving backgrounds and depends on nothing but `sky.js`.
 - `scripts/logo.js` draws the logo files in `brand`.
 - Data lives in `%APPDATA%\waqfa\waqfa.json`. Deleting it resets the app, including the password.
 

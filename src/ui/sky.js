@@ -26,9 +26,9 @@
   const s = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
   let uid = 0;
   // Draws into an svg of w x h. horizon is where the ground starts; area is the span the sun travels.
-  function paint(svg, now, t, { w, h, horizon, area = [0, 1], rtl = false, r = 40, stars = 60, ring = null, path = false }) {
+  function paint(svg, now, t, { w, h, horizon, area = [0, 1], rtl = false, r = 40, stars = 60, ring = null, lift = 1.9, path = false }) {
     const st = state(now, t), id = 'g' + ++uid, H = h * horizon, x = (f) => { const p = area[0] + (area[1] - area[0]) * f; return (rtl ? 1 - p : p) * w; };
-    const cx = x(st.along), cy = Math.min(H + r * 0.15 - st.height * (H - r * 2.2), ring == null ? h : H - r * 1.9), [top, low, far, near] = st.colors;
+    const cx = x(st.along), cy = Math.min(H + r * 0.15 - st.height * (H - r * 2.2), ring == null ? h : H - r * lift), [top, low, far, near] = st.colors;
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('preserveAspectRatio', 'none');
     const grad = s('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, 'stop-color': top }), s('stop', { offset: horizon, 'stop-color': low }));
     const out = [s('defs', {}, grad), s('rect', { width: w, height: h, fill: `url(#${id})` })];

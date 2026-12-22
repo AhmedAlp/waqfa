@@ -11,7 +11,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   let app = await start(), home = await page(app, 'home.html'); const errs = []; const watch = (p) => p.on('pageerror', (e) => errs.push(e.message)); watch(home); home.setDefaultTimeout(8000); app.on('window', watch);
   const shot = async (p, n) => { await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/${n}.png` }); };
   await shot(home, '1-setup');
-  await app.evaluate(() => { global.waqfaTest.to(+new Date('2026-12-23T14:00:00+03:00')); });
+  await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-23T14:00:00+03:00')); }); // a build machine looks idle
   const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")');
   const code = await home.locator('.code').textContent(); await home.click('text=I wrote it down'); await home.waitForSelector('.row');
   for (const [d, a] of [['2026-12-21', ['prayed', 'prayed', 'madeup', 'prayed', 'prayed']], ['2026-12-22', ['missed', 'prayed', 'prayed', 'prayed', 'prayed']], ['2026-12-23', ['prayed', 'prayed']]])
@@ -31,12 +31,21 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
     assert.equal(await card.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0); await card.click('#x').catch(() => {}); await gone(app, 'card.html');
   }
   const seen = (await data(app)).state.reminded; await app.evaluate(() => { global.waqfaTest.data.state.remindMs = 61 * 60000; global.waqfaTest.jump(1000); }); const auto = await page(app, 'card.html'); assert.equal((await data(app)).state.reminded, seen + 1); await auto.waitForSelector('#set'); await auto.click('#set').catch(() => {}); await gone(app, 'card.html'); await home.waitForSelector('text=Show one now');
-  await home.emulateMedia({ colorScheme: 'dark' }); await home.click('text=Prayer times'); await shot(home, 'dark-settings'); await home.click('text=Calendar'); await shot(home, 'dark-calendar'); await home.click('text=Today'); await shot(home, 'dark-today'); await home.emulateMedia({ colorScheme: 'light' });
+  // Backgrounds: choose one, play it full screen with sound, and check that it moves.
+  assert.equal((await home.evaluate(() => waqfa.home('info'))).scene, 'pattern'); await home.click('[data-tab=scenes]'); await home.waitForSelector('.gallery figure'); await shot(home, 'scenes'); assert.ok((await fits()) <= 0, 'backgrounds scroll');
+  await home.click('[data-s=mosque] figcaption button'); await home.waitForSelector('[data-s=mosque].on'); assert.equal((await data(app)).settings.scene, 'mosque');
+  for (const n of ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern']) {
+    if (n === 'sky') { await home.click('[data-s=sky] .view'); } const show = await page(app, 'show.html'); if (n === 'sky') { await show.waitForSelector('#words.in'); } else await show.click('#fwd');
+    const r = await show.evaluate(async () => { const c = document.getElementById('scene'), grab = () => c.toDataURL(), a = grab(), x = amb.context.createAnalyser(); amb.out.connect(x); await new Promise((r) => setTimeout(r, 1500)); const d = new Float32Array(2048); let peak = 0; for (let i = 0; i < 20; i++) { x.getFloatTimeDomainData(d); peak = Math.max(peak, ...d.map(Math.abs)); await new Promise((r) => setTimeout(r, 50)); } return { name, moves: grab() !== a, peak: +peak.toFixed(3) }; }); console.log(r); assert.equal(r.name, n); assert.ok(r.moves || n === 'sky'); assert.ok(r.peak > 0.002 && r.peak < 0.9, 'sound'); await shot(show, `show-${n}`);
+    if (n === 'pattern') { await show.click('#snd'); await show.waitForSelector('text=Turn sound on'); await show.keyboard.press('Escape').catch(() => {}); await gone(app, 'show.html'); }
+  }
+
+  await home.emulateMedia({ colorScheme: 'dark' }); await home.click('[data-tab=settings]'); await home.click('text=Prayer times'); await shot(home, 'dark-settings'); await home.click('text=Calendar'); await shot(home, 'dark-calendar'); await home.click('text=Today'); await shot(home, 'dark-today'); await home.emulateMedia({ colorScheme: 'light' });
   await to(app, '2026-12-23T15:26:30+03:00'); let lock = await page(app, 'lock.html'); await lock.waitForSelector("text=I'm going to pray"); await shot(lock, '5-lock');
   assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);
   for (const [c, dir] of [['ar', 'rtl'], ['tr', 'ltr'], ['en', 'ltr']]) {
     await home.evaluate((c) => waqfa.home('language', c), c); await lock.waitForFunction((c) => document.documentElement.lang === c, c); assert.equal(await lock.evaluate(() => document.documentElement.dir), dir); if (c !== 'en') await shot(lock, `lock-${c}`);
-    await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=today]'); await shot(home, `today-${c}`); await home.click('[data-tab=adhkar]'); await home.waitForSelector('.d-tap'); await shot(home, `adhkar-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
+    await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=today]'); await shot(home, `today-${c}`); await home.click('[data-tab=adhkar]'); await home.waitForSelector('.d-tap'); await shot(home, `adhkar-${c}`); await home.click('[data-tab=scenes]'); await home.waitForSelector('.gallery figure'); await shot(home, `scenes-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
     for (const p of [lock, home]) assert.ok(!/undefined|\{\w+\}/.test(await p.evaluate(() => document.body.innerText)), c);
   }
   for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); await jump(app, 5.1); }
@@ -50,6 +59,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.fill('#note', 'fixing the login test'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); assert.equal(await app.evaluate(() => global.waqfaTest.notes()), false);
   await jump(app, 5.1); lock = await page(app, 'lock.html'); await lock.waitForFunction(() => document.getElementById('note').value === 'fixing the login test');
   await lock.click("text=I'm going to pray"); await lock.waitForSelector('#count:visible'); await shot(lock, '7-praying');
+  const home2 = await page(app, 'home.html'); for (const n of ['sea', 'lanterns', 'rain', 'pattern', 'mosque']) { await home2.evaluate((n) => waqfa.home('scene', n), n); await lock.evaluate(() => waqfa.lock('view').then(take)); await shot(lock, `7-praying-${n}`); }
   await jump(app, 10.1); await lock.waitForSelector('text=Did you pray Maghrib?'); await shot(lock, '8-ask'); await lock.click('text=Yes, I prayed');
   await lock.waitForSelector('.d-tap'); await shot(lock, '8b-adhkar'); for (let i = 0; i < 3; i++) await lock.click('.d-tap'); await lock.waitForSelector('text=2 of 4');
   await lock.click('.d-next'); await lock.waitForSelector('text=3 of 4'); await lock.click('.d-next'); await lock.waitForSelector('text=4 of 4'); await lock.click('.d-tap').catch(() => {}); await gone(app, 'lock.html');

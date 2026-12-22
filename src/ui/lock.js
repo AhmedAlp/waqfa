@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id), main = new URLSearchParams(location.search).get('main') === '1';
 if (!main) document.body.classList.add('side');
-let counting = false, v = null, drift = 0, shown = '', openPass = false, passAt = 0, played = false;
+let counting = false, v = null, drift = 0, shown = '', openPass = false, passAt = 0, played = false, adhanOn = false;
 const pad = (n) => String(n).padStart(2, '0');
 
 let L = I18N.lang('en');
@@ -41,9 +41,12 @@ function draw() {
   }
   tickView(); sky();
 }
+const scene = Scenes.attach($('scene')), amb = Sounds.ambience();
 function sky() {
   if (!v) return; const w = innerWidth, h = innerHeight, timed = v.stage === 'praying' || v.stage === 'resting', now = Date.now() + drift, from = v.prayingFrom || v.start;
-  const p = Sky.paint($('sky'), now, v.times, { w, h, horizon: 0.7, area: main ? [0.62, 0.86] : [0.1, 0.9], rtl: L.dir === 'rtl', r: Math.min(w, h) * 0.075, stars: 160, ring: timed ? Math.max(0, (v.until - now) / (v.until - from)) : null });
+  const p = Sky.paint($('sky'), now, v.times, { w, h, horizon: 0.7, area: main ? [0.62, 0.86] : [0.1, 0.9], rtl: L.dir === 'rtl', r: Math.min(w, h) * 0.075, stars: 160, lift: v.scene === 'mosque' ? 6.6 : 1.9, ring: timed ? Math.max(0, (v.until - now) / (v.until - from)) : null });
+  scene.update(v.scene, p, { w, h, horizon: 0.7, rtl: L.dir === 'rtl', frame: true });
+  amb.set(main && v.sceneSound && !v.preview && !adhanOn && now - v.start > 5000 ? v.scene : '', !p.day, v.volume * 0.7);
   document.body.style.setProperty('--on', p.ground);
 }
 addEventListener('resize', sky); setInterval(sky, 1000);
@@ -64,7 +67,7 @@ function tickView() {
 function sound() {
   if (played || !main || !v.sound) return; played = true;
   const chime = () => Sounds.play('lock', v.volume);
-  if (v.adhan) { const a = new Audio(v.adhan); a.volume = v.volume / 100; a.play().catch(chime); } else chime();
+  if (v.adhan) { const a = new Audio(v.adhan); a.volume = v.volume / 100; adhanOn = true; a.onended = a.onerror = () => (adhanOn = false); a.play().catch(() => { adhanOn = false; chime(); }); } else chime();
 }
 function take(n) { if (!n) return; v = n; if (L.code !== n.lang) { L = I18N.lang(n.lang); shown = ''; } document.documentElement.lang = L.code; document.documentElement.dir = L.dir; drift = n.now - Date.now(); draw(); sound(); }
 $('note').oninput = () => waqfa.lock('note', $('note').value);

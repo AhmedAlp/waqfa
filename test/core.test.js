@@ -80,8 +80,9 @@ test('verses match the source marks the bundled font can draw', () => {
 test('all three languages have every string', () => {
   const { S, lang } = require('../src/ui/i18n'), flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (k === 'city' ? [] : v && typeof v === 'object' ? flat(v, p + k + '.') : [p + k + (typeof v === 'string' ? ':' + (v.match(/\{\w+\}/g) || []).sort().join('') : '')])).sort();
   assert.deepEqual(flat(S.tr), flat(S.en)); assert.equal(lang('ar').dir, 'rtl');
+  const N = require('../src/ui/scenes'); for (const n of N.NAMES) assert.ok(S.en['s_' + n], n); for (const p of [undefined, ...PRAYERS]) assert.ok(N.NAMES.includes(N.pick('auto', p))); assert.equal(N.pick('rain', 'fajr'), 'rain');
   const noQ = (l) => flat(S[l]); assert.deepEqual(noQ('ar'), noQ('en'));
-  for (const f of ['home.js', 'lock.js', 'card.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'/g)) assert.ok(S.en[m[1]], m[1]);
+  for (const f of ['home.js', 'lock.js', 'card.js', 'show.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'[,)]/g)) assert.ok(S.en[m[1]], m[1]);
 });
 
 test('adhkar after prayer: offered, leaving early opens the PC, finishing is recorded', () => {

@@ -10,5 +10,6 @@ module.exports = {
   fixedLocks: [], // { time: '15:00', label: 'Walk', minutes: 10 }
   adhkarAfter: true, waitForCalls: true,
   dhikr: true, verses: true, remindEvery: 60, remindSound: true, volume: 70, // reminders in the corner, counted in active minutes
+  scene: 'auto', sceneSound: false, // the background, and whether the lock screen plays its sound
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };
