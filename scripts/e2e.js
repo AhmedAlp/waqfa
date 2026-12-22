@@ -1,0 +1,43 @@
+// Drives the real app with a moved clock. Run: xvfb-run -s "-screen 0 1920x1080x24" node scripts/e2e.js <screenshot dir>
+process.env.TZ = 'Europe/Istanbul';
+const { _electron } = require('playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa'));
+const start = () => _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: dir } });
+const page = async (app, name) => { for (let i = 0; i < 60; i++) { const p = app.windows().find((w) => w.url().includes(name)); if (p) return p; await new Promise((r) => setTimeout(r, 100)); } throw Error('no ' + name); };
+const gone = async (app, name) => { for (let i = 0; i < 60; i++) { if (!app.windows().some((w) => w.url().includes(name))) return; await new Promise((r) => setTimeout(r, 100)); } throw Error('still open ' + name); };
+const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(t)), jump = (app, m) => app.evaluate((_, m) => global.waqfaTest.jump(m * 60000), m);
+const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaTest.data)));
+(async () => {
+  let app = await start(), home = await page(app, 'home.html'); const errs = []; const watch = (p) => p.on('pageerror', (e) => errs.push(e.message)); watch(home); home.setDefaultTimeout(8000); app.on('window', watch);
+  const shot = async (p, n) => { await p.waitForTimeout(500); await p.screenshot({ path: `${shots}/${n}.png` }); };
+  await shot(home, '1-setup');
+  await app.evaluate(() => { global.waqfaTest.to(+new Date('2026-12-23T14:00:00+03:00')); });
+  const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")');
+  const code = await home.locator('.code').textContent(); await home.click('text=I wrote it down'); await home.waitForSelector('.row');
+  for (const [d, a] of [['2026-12-21', ['prayed', 'prayed', 'madeup', 'prayed', 'prayed']], ['2026-12-22', ['missed', 'prayed', 'prayed', 'prayed', 'prayed']], ['2026-12-23', ['prayed', 'prayed']]])
+    for (const [i, s] of a.entries()) await home.evaluate(([d, p, s]) => waqfa.home('mark', d, p, s), [d, ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'][i], s]);
+  await shot(home, '2-today'); await home.click('text=Calendar'); await shot(home, '3-calendar');
+  await home.click('nav >> text=Settings'); await shot(home, '4-settings');
+  await home.click('main >> text=Save settings'); await home.fill('#askPw', 'nope'); await home.click('#askYes'); await home.waitForSelector('text=That did not work'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('text=Settings saved.');
+
+  await to(app, '2026-12-23T15:26:30+03:00'); let lock = await page(app, 'lock.html'); await lock.waitForSelector("text=I'm going to pray"); await shot(lock, '5-lock');
+  assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);
+  for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); await jump(app, 5.1); }
+  lock = await page(app, 'lock.html'); await lock.waitForSelector('text=is waiting'); assert.equal(await lock.locator('text=more minutes').count(), 0); await shot(lock, '6-blocked');
+
+  await app.evaluate(({ app }) => app.exit(0)); app = await start(); app.on('window', watch); await to(app, '2026-12-23T15:40:00+03:00'); lock = await page(app, 'lock.html'); await lock.waitForSelector('text=is waiting'); // still locked after a restart
+  await lock.click('text=Use password'); assert.ok(await lock.locator('#pw').isDisabled()); await lock.waitForFunction(() => !document.getElementById('pw').disabled, null, { timeout: 15000 });
+  await lock.fill('#pw', 'wrong'); await lock.click('text=Open the PC'); await lock.waitForSelector('text=not right'); await lock.fill('#pw', code); await lock.click('text=Open the PC'); await gone(app, 'lock.html');
+  assert.ok((await data(app)).log['2026-12-23'].prayers.asr.password);
+
+  await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.click("text=I'm going to pray"); await lock.waitForSelector('#count:visible'); await shot(lock, '7-praying');
+  await jump(app, 10.1); await lock.waitForSelector('text=Did you pray Maghrib?'); await shot(lock, '8-ask'); await lock.click('text=Yes, I prayed'); await gone(app, 'lock.html');
+  assert.equal((await data(app)).log['2026-12-23'].prayers.maghrib.status, 'prayed');
+
+  await app.evaluate(() => { const d = global.waqfaTest.data; d.state.workMs = 91 * 60000; global.waqfaTest.jump(1000); }); lock = await page(app, 'lock.html'); await shot(lock, '9-break');
+  const alt = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')); w.close(); return { open: !w.isDestroyed(), top: w.isAlwaysOnTop(), b: w.getBounds() }; }); assert.ok(alt.open && alt.top); console.log(alt.b);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')).webContents.forcefullyCrashRenderer());
+  await new Promise((r) => setTimeout(r, 1500)); console.log('after a crash, lock windows:', await app.evaluate(() => global.waqfaTest.locks));
+  await jump(app, 10.1); await gone(app, 'lock.html'); assert.equal((await data(app)).log['2026-12-23'].breaks.taken, 1);
+  assert.deepEqual(errs, []); await app.evaluate(({ app }) => app.exit(0)); console.log('e2e passed'); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });

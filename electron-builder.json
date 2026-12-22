@@ -1,0 +1,22 @@
+{
+ "appId": "app.waqfa.desktop",
+ "productName": "Waqfa",
+ "files": [
+  "src/**/*"
+ ],
+ "directories": {
+  "output": "dist"
+ },
+ "publish": null,
+ "win": {
+  "target": [
+   "zip"
+  ],
+  "icon": "build/icon.ico",
+  "artifactName": "Waqfa-${version}-windows.${ext}"
+ },
+ "nsis": {
+  "oneClick": false,
+  "perMachine": false
+ }
+}

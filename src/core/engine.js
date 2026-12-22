@@ -1,0 +1,170 @@
+'use strict';
+// Decides when the PC is locked and what opens it. No Electron here, so it can be tested with a fake clock.
+const { windows, dateKey } = require('./times');
+const MIN = 60000;
+const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
+
+class Engine {
+  constructor({ settings, state, log }) {
+    this.settings = settings;
+    this.log = log;
+    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, activeFrom: 0, pausedUntil: 0 }, state);
+  }
+
+  day(key) { return (this.log[key] = this.log[key] || { prayers: {}, breaks: { taken: 0, skipped: 0 } }); }
+  entry(w) { const p = this.day(w.date).prayers; return (p[w.name] = p[w.name] || {}); }
+  prayerState(key) { return (this.state.prayers[key] = this.state.prayers[key] || { snoozes: 0, until: 0, released: false }); }
+
+  windows(now) { return windows(new Date(now), this.settings); }
+  current(now) { return this.windows(now).find((w) => w.start <= now && now < w.end); }
+  next(now) { return this.windows(now).find((w) => w.start > now); }
+
+  // Prayers that are usually postponed get an earlier warning.
+  usualSnoozes(name, now) {
+    let n = 0, sum = 0;
+    for (let i = 1; i <= 14; i++) {
+      const e = this.log[dateKey(new Date(now - i * 1440 * MIN))]?.prayers[name];
+      if (e && (e.status || e.password)) { n++; sum += e.snoozes || 0; }
+    }
+    return n >= 3 ? sum / n : 0;
+  }
+  warnMinutes(w, now) {
+    const base = this.settings.warnMinutes;
+    if (w.friday && this.settings.fridayPrayer) return Math.max(base, 30);
+    return base ? base + (this.usualSnoozes(w.name, now) >= 1 ? 10 : 0) : 0;
+  }
+
+  // Returns warnings to show. The lock itself is state.session.
+  tick(now, { activeMs = 0, idleMs = 0 } = {}) {
+    const s = this.settings, st = this.state, out = [];
+    const w = this.current(now);
+
+    if (st.session?.kind === 'prayer' && st.session.key !== w?.key) st.session = null; // that prayer's time is over
+    if (st.session?.stage === 'praying' && now >= st.session.until) st.session.stage = 'confirm';
+    if (st.session?.kind === 'break' && now >= st.session.until) {
+      this.day(dateKey(new Date(now))).breaks.taken++;
+      st.session = null; st.workMs = 0;
+    }
+    if (now < st.pausedUntil) { st.workMs = 0; return out; }
+
+    if (w && s.lockPrayers[w.name] && w.start >= st.activeFrom && st.session?.kind !== 'prayer') {
+      const p = this.prayerState(w.key);
+      if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until) {
+        st.session = { kind: 'prayer', key: w.key, name: w.name, date: w.date, friday: w.friday, start: w.start, end: w.end, stage: 'ask', marked: false };
+        st.waitingBreak = null; st.workMs = 0;
+      }
+    }
+
+    const next = this.next(now);
+    if (next && s.lockPrayers[next.name] && !st.warned[next.key]) {
+      const m = this.warnMinutes(next, now);
+      if (m && next.start - now <= m * MIN) {
+        st.warned[next.key] = true;
+        out.push({ name: next.name, friday: next.friday, minutes: Math.ceil((next.start - now) / MIN), usual: this.usualSnoozes(next.name, now) >= 1 });
+      }
+    }
+
+    if (st.session) return this.tidy(now), out;
+
+    if (idleMs >= s.breakMinutes * MIN) st.workMs = 0; // already away long enough
+    else if (idleMs < MIN) st.workMs += activeMs;
+
+    // A prayer about to start is the break.
+    const prayerSoon = next && s.lockPrayers[next.name] && next.start - now < 10 * MIN;
+    const b = st.waitingBreak;
+    if (b) { if (now >= b.at && !prayerSoon) this.startBreak(now, b); }
+    else {
+      const today = dateKey(new Date(now));
+      for (const f of s.fixedLocks) {
+        const at = +new Date(`${today}T${f.time}:00`), id = `${today} ${f.time}`;
+        if (now >= at && now < at + 5 * MIN && at >= st.activeFrom && !st.fixedDone[id]) {
+          st.fixedDone[id] = now; this.startBreak(now, { label: f.label, minutes: f.minutes, snoozes: 0 });
+          return this.tidy(now), out;
+        }
+      }
+      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
+    }
+    return this.tidy(now), out;
+  }
+
+  startBreak(now, b) {
+    this.state.waitingBreak = null;
+    this.state.session = { kind: 'break', key: `break:${now}`, stage: 'resting', label: b.label, minutes: b.minutes, snoozes: b.snoozes, start: now, until: now + b.minutes * MIN };
+  }
+  tidy(now) {
+    const old = dateKey(new Date(now - 3 * 1440 * MIN));
+    for (const m of [this.state.prayers, this.state.warned, this.state.fixedDone]) for (const k in m) if (k < old) delete m[k];
+  }
+
+  snoozesLeft() {
+    const x = this.state.session; if (!x) return 0;
+    const used = x.kind === 'prayer' ? this.prayerState(x.key).snoozes : x.snoozes;
+    return Math.max(0, this.settings.maxSnoozes - used);
+  }
+
+  // What the lock screen may offer right now.
+  view(now) {
+    const x = this.state.session; if (!x) return null;
+    const left = this.snoozesLeft(), prayer = x.kind === 'prayer';
+    const started = x.prayingFrom || x.start;
+    return { ...x, snoozesLeft: left, snoozeMinutes: this.settings.snoozeMinutes, passwordDelay: this.settings.passwordDelaySeconds,
+      blocked: prayer && left === 0,
+      can: {
+        snooze: left > 0 && !x.marked && x.stage !== 'praying',
+        goPray: prayer && x.stage === 'ask' && !x.marked,
+        prayed: prayer && !x.marked && (x.stage === 'confirm' || now - started >= EARLIEST_PRAYED * MIN),
+        notYet: prayer && x.stage === 'confirm',
+      } };
+  }
+
+  goPray(now) {
+    const x = this.state.session; if (!this.view(now)?.can.goPray) return false;
+    const s = this.settings;
+    x.stage = 'praying'; x.prayingFrom = now;
+    x.until = now + (x.friday && s.fridayPrayer ? s.fridayMinutes : s.prayMinutes) * MIN;
+    return true;
+  }
+  notYet(now) {
+    if (!this.view(now)?.can.notYet) return false;
+    const x = this.state.session; x.stage = 'ask'; delete x.prayingFrom; delete x.until;
+    return true;
+  }
+  prayed(now) {
+    const v = this.view(now); if (!v?.can.prayed) return false;
+    const x = this.state.session;
+    Object.assign(this.entry(x), { status: 'prayed', at: now, snoozes: this.prayerState(x.key).snoozes });
+    if (v.blocked) { x.marked = true; x.stage = 'ask'; } // out of extra time: the password still opens the PC
+    else this.release(x.key);
+    return true;
+  }
+  snooze(now) {
+    const v = this.view(now); if (!v?.can.snooze) return false;
+    const x = this.state.session, at = now + this.settings.snoozeMinutes * MIN;
+    if (x.kind === 'prayer') { const p = this.prayerState(x.key); p.snoozes++; p.until = at; this.entry(x).snoozes = p.snoozes; }
+    else this.state.waitingBreak = { label: x.label, minutes: x.minutes, snoozes: x.snoozes + 1, at };
+    this.state.session = null;
+    return true;
+  }
+  // Call only after the password has been checked.
+  openWithPassword(now) {
+    const x = this.state.session; if (!x) return false;
+    if (x.kind === 'prayer') { if (!x.marked) this.entry(x).password = true; this.release(x.key); }
+    else { this.day(dateKey(new Date(now))).breaks.skipped++; this.state.session = null; this.state.workMs = 0; }
+    return true;
+  }
+  release(key) { this.prayerState(key).released = true; this.state.session = null; }
+
+  // Calendar edits. Only prayers whose time has started can be marked.
+  mark(date, name, status, now) {
+    const start = this.startOf(date, name);
+    if (!start || start > now || ![null, 'prayed', 'madeup', 'missed'].includes(status)) return false;
+    const e = this.entry({ date, name });
+    if (status) { e.status = status; e.at = now; } else { delete e.status; delete e.at; }
+    return true;
+  }
+  startOf(date, name) {
+    const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date); if (!m) return 0;
+    return this.windows(+new Date(+m[1], m[2] - 1, +m[3], 12)).find((w) => w.key === `${date}:${name}`)?.start || 0;
+  }
+}
+module.exports = { Engine };

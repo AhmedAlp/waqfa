@@ -1,0 +1,20 @@
+@font-face{font-family:"Amiri Quran";src:url(amiri-quran.woff2)}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+/* the sky at each prayer */
+body{--a:#16324a;--b:#0d1c2b;--ink:#f3f7f8;--act:#f3f7f8;--on:#12293a;height:100vh;overflow:hidden;color:var(--ink);background:linear-gradient(var(--b),var(--a));font:400 18px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;user-select:none}
+body.fajr{--b:#101d3a;--a:#7a5a78}body.dhuhr{--b:#0f4a73;--a:#2b6d86}body.asr{--b:#1d4a60;--a:#80602f}body.maghrib{--b:#2a1f47;--a:#9c4a3a}body.isha{--b:#080f1f;--a:#1b2d4e}body.break{--b:#0f3d3a;--a:#2f6a4d}
+main{height:100%;padding:clamp(24px,5vh,56px) clamp(28px,6vw,96px);display:grid;grid-template-rows:auto 1fr auto;gap:3vh}
+header{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;opacity:.9}
+#body{align-self:center;max-width:46rem}
+h1{font-size:clamp(40px,7vw,92px);line-height:1.02;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+#line{font-size:clamp(19px,1.7vw,25px);margin-top:.7em;max-width:34em}
+#count{font-size:clamp(44px,6vw,80px);font-weight:300;font-variant-numeric:tabular-nums;margin-top:.2em;line-height:1.1}
+#actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+button{font-family:inherit;font-weight:600;font-size:18px;line-height:1;padding:16px 24px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}button.main{background:var(--act);color:var(--on);border-color:var(--act)}button.main:hover{background:#dbe7ea}
+button:disabled{opacity:.6;cursor:default}button.quiet{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:12px}
+:focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
+form{margin-top:24px}form div{display:flex;gap:10px;margin-top:6px}input{font:inherit;padding:12px 14px;width:min(320px,50vw);border-radius:10px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);background:#0005;color:var(--ink)}#msg{min-height:1.5em;margin-top:6px}
+figure{max-width:56rem}#ar{font:clamp(24px,2.5vw,38px)/2.1 "Amiri Quran",serif;text-align:right}blockquote{margin-top:.5em;font-size:clamp(16px,1.25vw,19px)}figcaption{margin-top:.4em;font-size:15px;opacity:.85}
+body.side header,body.side #body{visibility:hidden}
+@media(max-height:700px){#ar{font-size:22px}blockquote{font-size:15px}h1{font-size:48px}}

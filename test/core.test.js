@@ -1,0 +1,79 @@
+'use strict';
+process.env.TZ = 'Europe/Istanbul';
+const test = require('node:test'), assert = require('node:assert');
+const { Engine } = require('../src/core/engine'), { dayTimes, windows, PRAYERS } = require('../src/core/times');
+const defaults = require('../src/core/defaults'), pw = require('../src/core/password');
+const M = 60000, at = (s) => +new Date(s);
+const make = (over = {}, state = {}, log = {}) => new Engine({ settings: { ...structuredClone(defaults), ...over }, state, log });
+const asr = (e) => e.windows(at('2026-12-22T12:00')).find((w) => w.key === '2026-12-22:asr').start;
+
+test('Istanbul times stay within a minute of the published Diyanet timetable', () => {
+  // diyanethaber.com.tr, Istanbul, read 2026-12-22
+  const table = { '2026-12-07': '06:37 08:08 13:00 15:22 17:43 19:09', '2026-12-15': '06:42 08:15 13:04 15:23 17:43 19:10',
+    '2026-12-22': '06:47 08:19 13:07 15:26 17:46 19:13', '2026-12-31': '06:50 08:22 13:12 15:31 17:52 19:18', '2027-01-07': '06:51 08:22 13:15 15:37 17:58 19:24' };
+  for (const [d, row] of Object.entries(table)) {
+    const t = dayTimes(new Date(d + 'T12:00'), defaults);
+    row.split(' ').forEach((x, i) => { const k = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'][i];
+      assert.ok(Math.abs(t[k] - at(`${d}T${x}`)) <= M, `${d} ${k} ${t[k]} vs ${x}`); });
+  }
+});
+test('locks at the adhan, allows two extra times, then only the password opens it', () => {
+  const e = make({}, { activeFrom: at('2026-12-22T14:00') }); let t = asr(e); // Dhuhr is not part of this test
+  e.tick(t - 1000); assert.equal(e.state.session, null);
+  e.tick(t); assert.equal(e.view(t).name, 'asr'); assert.equal(e.view(t).can.prayed, false, 'too early to have prayed');
+  for (const left of [2, 1]) {
+    assert.equal(e.view(t).snoozesLeft, left); assert.ok(e.snooze(t)); assert.equal(e.view(t), null);
+    e.tick(t + 4 * M); assert.equal(e.view(t), null); t += 5 * M; e.tick(t); assert.ok(e.view(t));
+  }
+  assert.ok(e.view(t).blocked); assert.equal(e.snooze(t), false);
+  assert.ok(e.prayed(t)); assert.ok(e.view(t).marked, 'recorded, still locked');
+  assert.ok(e.openWithPassword(t)); e.tick(t + M); assert.equal(e.view(t), null);
+  assert.equal(e.log['2026-12-22'].prayers.asr.status, 'prayed'); assert.equal(e.log['2026-12-22'].prayers.asr.password, undefined);
+});
+test('praying: waits, asks, "not yet" goes back, "yes" opens and stays open', () => {
+  const e = make(), t = asr(e); e.tick(t); assert.ok(e.goPray(t)); assert.equal(e.prayed(t + M), false);
+  e.tick(t + 10 * M); assert.equal(e.view(t + 10 * M).stage, 'confirm'); assert.ok(e.notYet(t + 10 * M)); assert.equal(e.view(t + 10 * M).stage, 'ask');
+  e.goPray(t + 11 * M); e.tick(t + 21 * M); assert.ok(e.prayed(t + 21 * M)); e.tick(t + 22 * M); assert.equal(e.view(t), null);
+});
+test('password opens early and is recorded; the next prayer starts fresh', () => {
+  const e = make(), t = asr(e); e.tick(t); e.openWithPassword(t); assert.ok(e.log['2026-12-22'].prayers.asr.password);
+  const n = e.next(t); e.tick(n.start); assert.equal(e.view(n.start).name, 'maghrib'); assert.equal(e.view(n.start).snoozesLeft, 2);
+});
+test('a lock ends with its prayer time, and Isha runs past midnight', () => {
+  const e = make({ breakEnabled: false }), f = e.windows(at('2026-12-22T12:00')).find((w) => w.key === '2026-12-22:fajr');
+  e.tick(f.start); assert.ok(e.view(f.start)); e.tick(f.end); assert.equal(e.view(f.end), null);
+  assert.equal(e.current(at('2026-12-23T01:00')).key, '2026-12-22:isha');
+});
+test('restart keeps the lock; prayers before setup and paused days do not lock', () => {
+  const e = make(), t = asr(e); e.tick(t); e.snooze(t); e.tick(t + 5 * M);
+  const r = make({}, JSON.parse(JSON.stringify(e.state)), e.log); assert.equal(r.view(t + 5 * M).snoozesLeft, 1);
+  const f = make({}, { activeFrom: t + M }); f.tick(t + 2 * M); assert.equal(f.view(t), null);
+  const p = make({}, { pausedUntil: t + 60 * M }); p.tick(t); assert.equal(p.view(t), null);
+});
+test('breaks: active work only, ends by itself, gives way to a close prayer', () => {
+  const e = make({ breakEvery: 30 }); let t = at('2026-12-22T09:00');
+  for (let i = 0; i < 29; i++) e.tick(t += M, { activeMs: M }); assert.equal(e.view(t), null);
+  e.tick(t += M, { activeMs: M }); assert.equal(e.view(t).kind, 'break'); e.tick(t + 10 * M); assert.equal(e.view(t), null);
+  assert.equal(e.log['2026-12-22'].breaks.taken, 1);
+  const i = make({ breakEvery: 30 }); t = at('2026-12-22T09:00');
+  for (let k = 0; k < 60; k++) i.tick(t += M, { activeMs: M, idleMs: k === 25 ? 11 * M : 0 }); 
+  assert.equal(i.log['2026-12-22']?.breaks.taken ?? 0, 0);
+  const q = make({ breakEvery: 30 }, { workMs: 31 * M, activeFrom: at('2026-12-22T14:00') }), a = asr(q); q.tick(a - 5 * M, { activeMs: M }); assert.equal(q.view(a), null);
+});
+test('fixed-time lock runs once', () => {
+  const e = make({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }), t = at('2026-12-22T10:00');
+  e.tick(t); assert.equal(e.view(t).label, 'Walk'); e.openWithPassword(t); e.tick(t + M); assert.equal(e.view(t), null);
+});
+test('warns once, and earlier for a prayer that is usually postponed', () => {
+  const log = {}; for (const d of ['19', '20', '21']) log[`2026-12-${d}`] = { prayers: { asr: { status: 'prayed', snoozes: 2 } }, breaks: { taken: 0, skipped: 0 } };
+  const e = make({}, {}, log), t = asr(e); assert.equal(e.tick(t - 19 * M).length, 1); assert.equal(e.tick(t - 18 * M).length, 0);
+  const n = make(); assert.equal(n.tick(t - 19 * M).length, 0); assert.equal(n.tick(t - 10 * M).length, 1);
+});
+test('calendar marks past prayers only', () => {
+  const e = make(), now = at('2026-12-22T16:00'); assert.ok(e.mark('2026-12-22', 'fajr', 'madeup', now)); assert.equal(e.mark('2026-12-22', 'isha', 'prayed', now), false);
+  assert.ok(e.mark('2026-12-22', 'fajr', null, now)); assert.equal(e.log['2026-12-22'].prayers.fajr.status, undefined);
+});
+test('password hashing', () => { const h = pw.hash('abc1'); assert.ok(pw.check('abc1', h)); assert.ok(!pw.check('abc2', h)); assert.ok(!pw.check('', '')); });
+test('verses match the source marks the bundled font can draw', () => {
+  for (const list of Object.values(require('../src/content/verses.json'))) for (const v of list) { assert.ok(v.ar && v.en && v.ref); assert.ok(!/[\u0656\u0657\u065e]/.test(v.ar), v.ref); }
+});

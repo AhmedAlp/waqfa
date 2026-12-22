@@ -1,0 +1,191 @@
+'use strict';
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, screen, powerMonitor, nativeImage, dialog } = require('electron');
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
+const { Engine } = require('./core/engine');
+const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
+const defaults = require('./core/defaults'), pw = require('./core/password');
+const verses = require('./content/verses.json');
+
+const dev = !app.isPackaged;
+if (dev && process.env.WAQFA_DATA) app.setPath('userData', process.env.WAQFA_DATA);
+if (!app.requestSingleInstanceLock()) app.quit();
+app.setAppUserModelId('app.waqfa.desktop');
+
+let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
+const now = () => Date.now() + shift;
+const LABEL = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
+const label = (w) => (w.friday && data.settings.fridayPrayer ? 'Friday prayer' : LABEL[w.name]);
+const hhmm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+// ---- storage: one JSON file on this PC ----
+const file = () => path.join(app.getPath('userData'), 'waqfa.json');
+let data, engine, saved = '';
+function load() {
+  let d = {};
+  try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
+  catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
+  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, auth: d.auth || null };
+  engine = new Engine(data); data.state = engine.state;
+}
+function save() {
+  const text = JSON.stringify(data); if (text === saved) return;
+  fs.mkdirSync(path.dirname(file()), { recursive: true });
+  fs.writeFileSync(file() + '.tmp', text); fs.renameSync(file() + '.tmp', file()); saved = text;
+}
+const passwordOk = (t) => !!data.auth && (pw.check(t, data.auth.password) || pw.check(String(t).trim().toUpperCase(), data.auth.recovery));
+
+// ---- lock windows: one per monitor ----
+let locks = [], lockKey = null, verse = null, failures = 0;
+function openLocks() {
+  const main = screen.getPrimaryDisplay().id;
+  locks = screen.getAllDisplays().map((d) => {
+    const w = new BrowserWindow({ ...d.bounds, frame: false, resizable: false, movable: false, minimizable: false, closable: false, skipTaskbar: true,
+      show: false, backgroundColor: '#0f2230', kiosk: true, alwaysOnTop: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    w.isMain = d.id === main;
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.on('close', (e) => { if (locks.includes(w)) e.preventDefault(); });
+    w.on('blur', () => setTimeout(() => { if (locks.length && !locks.some((l) => !l.isDestroyed() && l.isFocused())) locks.find((l) => l.isMain)?.focus(); }, 150));
+    // A screen that cannot draw its buttons must never hold the PC.
+    const failed = () => { if (locks.includes(w)) { failures++; closeLocks(); } };
+    w.webContents.on('render-process-gone', failed);
+    w.webContents.on('did-fail-load', failed);
+    w.webContents.on('unresponsive', failed);
+    w.once('ready-to-show', () => { w.show(); if (w.isMain) w.focus(); });
+    w.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: w.isMain ? '1' : '0' } });
+    return w;
+  });
+}
+function closeLocks() { const old = locks; locks = []; for (const w of old) if (!w.isDestroyed()) w.destroy(); }
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+function lockView() {
+  const v = engine.view(now()); if (!v) return null;
+  const next = engine.next(now());
+  return { ...v, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
+    adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
+    next: next && { name: label(next), at: hhmm(next.start) } };
+}
+function sync() {
+  const x = engine.state.session, key = x ? x.key : null;
+  if (key !== lockKey) {
+    closeLocks(); lockKey = key; failures = 0;
+    if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
+  }
+  if (x && !locks.length && failures < 3) openLocks();
+  const v = lockView();
+  if (v) for (const w of locks) if (!w.isDestroyed()) w.webContents.send('lock', v);
+  if (home && !home.isDestroyed()) home.webContents.send('changed');
+  updateTray(); save();
+}
+
+// ---- the clock ----
+let last = 0;
+function beat() {
+  if (!data.auth) return;
+  const t = now(), gap = last ? t - last : 0; last = t;
+  const idleMs = powerMonitor.getSystemIdleTime() * 1000;
+  const before = engine.state.session?.key + (engine.state.session?.stage || '');
+  // A long gap means the PC slept, which counts as time away.
+  const warnings = engine.tick(t, gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs });
+  for (const w of warnings) notify(`${label(w)} in ${w.minutes} minutes`, w.usual ? 'You often need extra time for this one, so here is an earlier heads-up. Find a stopping point.' : 'Finish your thought and save your work.');
+  if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
+}
+function notify(title, body) { if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
+
+// ---- tray and main window ----
+let tray, home, quitting = false;
+const icon = () => nativeImage.createFromPath(path.join(__dirname, 'ui/icon.png'));
+function updateTray() {
+  if (!tray || !data.auth) return;
+  const n = engine.next(now()); if (!n) return;
+  const m = Math.ceil((n.start - now()) / 60000), left = m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  tray.setToolTip(`${label(n)} at ${hhmm(n.start)}, in ${left}`);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: `${label(n)} at ${hhmm(n.start)}, in ${left}`, enabled: false }, { type: 'separator' },
+    { label: 'Open Waqfa', click: () => openHome() },
+    { label: 'Take a break now', click: () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } } },
+    { label: 'Pause locks…', click: () => openHome('pause') }, { type: 'separator' },
+    { label: 'Quit…', click: () => openHome('quit') },
+  ]));
+}
+function openHome(ask) {
+  if (!home || home.isDestroyed()) {
+    home = new BrowserWindow({ width: 1080, height: 760, minWidth: 720, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    home.loadFile(path.join(__dirname, 'ui/home.html'));
+    if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
+  } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
+}
+
+// ---- requests from the screens ----
+const from = (e, wins) => wins.some((w) => w && !w.isDestroyed() && w.webContents === e.sender);
+const onLock = (name, fn) => ipcMain.handle('lock:' + name, (e, ...a) => { if (!from(e, locks)) return; const r = fn(...a); sync(); return r; });
+const onHome = (name, fn) => ipcMain.handle('home:' + name, (e, ...a) => (from(e, [home]) ? fn(...a) : undefined));
+onLock('view', () => lockView());
+for (const a of ['goPray', 'notYet', 'snooze']) onLock(a, () => engine[a](now()));
+onLock('prayed', () => {
+  const ok = engine.prayed(now());
+  if (ok && !engine.state.session) { const v = pick(verses.after); notify('Recorded. Welcome back.', `${v.en} (${v.ref})`); }
+  return ok;
+});
+onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
+
+function clean(s) {
+  const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
+  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
+  if (METHODS.includes(s.method)) o.method = s.method;
+  for (const p of PRAYERS) { if (s.lockPrayers && p in s.lockPrayers) o.lockPrayers[p] = !!s.lockPrayers[p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
+  if (Array.isArray(s.fixedLocks)) o.fixedLocks = s.fixedLocks.filter((f) => /^([01]\d|2[0-3]):[0-5]\d$/.test(f.time)).slice(0, 12).map((f) => ({ time: f.time, label: String(f.label || '').slice(0, 60), minutes: num(f.minutes, 1, 60, 10) }));
+  if (s.soundFile === '') o.soundFile = '';
+  return o;
+}
+function apply(s) {
+  Object.assign(data.settings, s); engine.settings = data.settings;
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] });
+}
+onHome('info', () => {
+  if (!data.auth) return { setup: true, cities: Object.keys(CITIES), settings: data.settings };
+  const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
+  return { now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+    current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
+    times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
+});
+onHome('log', () => data.log);
+onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });
+onHome('setup', (s) => {
+  if (data.auth || typeof s?.password !== 'string' || s.password.length < 4) return null;
+  const code = pw.recoveryCode();
+  data.auth = { password: pw.hash(s.password), recovery: pw.hash(code) };
+  apply(clean(s)); engine.state.activeFrom = now(); sync(); return code;
+});
+onHome('settings', (password, s) => { if (!passwordOk(password)) return false; apply(clean(s)); engine.state.warned = {}; sync(); return true; });
+onHome('password', (old, next) => { if (!passwordOk(old) || typeof next !== 'string' || next.length < 4) return false; data.auth.password = pw.hash(next); save(); return true; });
+onHome('pause', (password, hours) => {
+  if (!passwordOk(password)) return false;
+  const t = new Date(now());
+  engine.state.pausedUntil = hours === 'today' ? +new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) : Math.max(0, +t + Math.min(24, +hours || 0) * 3600000);
+  sync(); return true;
+});
+onHome('quit', (password) => { if (!passwordOk(password)) return false; quitting = true; app.quit(); return true; });
+onHome('sound', async () => {
+  const r = await dialog.showOpenDialog(home, { title: 'Choose an adhan recording', filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }], properties: ['openFile'] });
+  if (r.canceled) return data.settings.soundFile;
+  data.settings.soundFile = r.filePaths[0]; save(); return data.settings.soundFile;
+});
+
+app.on('second-instance', () => openHome());
+app.on('window-all-closed', () => { if (quitting) app.quit(); }); // stays in the tray
+app.on('before-quit', () => { quitting = true; closeLocks(); if (data) save(); });
+app.on('web-contents-created', (_, c) => { c.setWindowOpenHandler(() => ({ action: 'deny' })); c.on('will-navigate', (e) => e.preventDefault()); });
+app.whenReady().then(() => {
+  load();
+  try { tray = new Tray(icon().resize({ width: 16, height: 16 })); tray.on('click', () => openHome()); } catch {}
+  const rebuild = () => { if (locks.length) { closeLocks(); sync(); } };
+  screen.on('display-added', rebuild); screen.on('display-removed', rebuild); screen.on('display-metrics-changed', rebuild);
+  if (!data.auth || !process.argv.includes('--hidden')) openHome();
+  updateTray(); beat(); if (data.auth) sync();
+  setInterval(beat, 1000);
+});
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, get data() { return data; }, get locks() { return locks.length; } };
