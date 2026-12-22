@@ -7,7 +7,7 @@
   // Real photos, for the desktop and the full-screen player. Files are in photos/, credits in photos/credits.json. 'own' is the user's picture.
   const PHOTOS = ['kaaba', 'madinah', 'quds', 'sultanahmet', 'suleymaniye', 'istanbul', 'lake'], WALLS = [...PHOTOS, 'own'], ALL = [...WALLS, ...NAMES];
   const WALL = { fajr: 'lake', morning: 'sultanahmet', dhuhr: 'kaaba', asr: 'quds', maghrib: 'madinah', isha: 'suleymaniye' };
-  const pickWall = (name, prayer) => (name === 'auto' ? WALL[prayer || 'morning'] : ALL.includes(name) ? name : 'suleymaniye');
+  const pickWall = (name, prayer, now = 0) => (name === 'mix' ? PHOTOS[Math.floor(now / 600000) % PHOTOS.length] : name === 'auto' ? WALL[prayer || 'morning'] : ALL.includes(name) ? name : 'suleymaniye');
   const pick = (name, prayer) => (name === 'auto' ? AUTO[prayer || 'morning'] : NAMES.includes(name) ? name : 'sky');
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; };

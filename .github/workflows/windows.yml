@@ -58,6 +58,9 @@ jobs:
       - run: node node_modules/electron/install.js
       - name: Put the wallpaper behind the desktop icons
         run: node scripts/desktop-test.js .
+      - name: Keep the wallpaper moving in the background
+        if: always()
+        run: node scripts/desktop-motion.js
       - name: Drive the wallpaper and the 3D backgrounds
         if: always()
         shell: bash

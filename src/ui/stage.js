@@ -3,7 +3,7 @@
 const Stage = (svg, flat, photo, { fps = 30, still = false } = {}) => {
   let a, shown = '', url = '', paused = false; const moving = !still && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Two ends of a slow move: closer and to one side, then back. Each photo starts somewhere else.
-  const drift = (img, n) => { const x = n % 2 ? 1 : -1, m = img.animate([{ transform: `scale(1.04) translate(${x * 1.5}%, .8%)` }, { transform: `scale(1.15) translate(${-x * 3}%, -1.2%)` }], { duration: 70000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); if (paused) m.pause(); };
+  const drift = (img, n) => { const x = n % 2 ? 1 : -1, m = img.animate([{ transform: `scale(1.04) translate(${x * 1.5}%, .8%)` }, { transform: `scale(1.15) translate(${-x * 3}%, -1.2%)` }], { duration: 40000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); if (paused) m.pause(); };
   function put(name, src) {
     if (url === src) return; url = src; const img = new Image(), old = [...photo.children]; img.alt = ''; img.className = name === 'own' ? '' : 'p-' + name;
     img.onload = () => { if (url !== src) return; photo.append(img); if (moving) drift(img, Scenes.WALLS.indexOf(name)); img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old.length ? 2500 : 400 }).onfinish = () => old.forEach((o) => o.remove()); };

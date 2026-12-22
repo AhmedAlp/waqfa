@@ -11,6 +11,8 @@ const dev = !app.isPackaged;
 if (dev && process.env.WAQFA_DATA) app.setPath('userData', process.env.WAQFA_DATA);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('app.waqfa.desktop');
+// The wallpaper is never the active window, so Chromium must not slow it down for that.
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); for (const s of ['disable-backgrounding-occluded-windows', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 
 let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
@@ -27,7 +29,7 @@ function load() {
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
   data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, auth: d.auth || null };
-  if (data.settings.wallScene !== 'auto' && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // 0.6.0 had other pictures
+  if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // 0.6.0 had other pictures
   engine = new Engine(data); data.state = engine.state;
 }
 function save() {
@@ -124,11 +126,11 @@ function panelView() {
   return { hijri: data.settings.hijriOffset, next: n ? L().t('inTime', { p: label(n), t: span(n.start - now()) }) : '', note: notice && { title: notice.title, text: notice.text },
     list: PRAYERS.map((p) => ({ name: L().prayer(p), at: hhmm(t[p]), prayed: ['prayed', 'madeup'].includes(day[p]?.status), state: cur?.name === p && t[p] <= now() ? 'now' : t[p] < now() ? 'past' : '' })) };
 }
-const wallView = () => { const s = data.settings; return { name: Scenes.pickWall(s.wallScene, engine.current(now())?.name), motion: s.wallMotion, sound: s.wallSound && !onCall && !engine.state.session && !show, showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: s.wallPanel ? panelView() : null, own: ownUrl() }; };
+const wallView = () => { const s = data.settings; return { name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: s.wallSound && !onCall && !engine.state.session && !show, showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: s.wallPanel ? panelView() : null, own: ownUrl() }; };
 const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel'];
 function setWall(p) {
   const s = data.settings; for (const k of WALL) if (typeof p[k] === 'boolean') s[k] = p[k];
-  if (p.wallScene === 'auto' || (Scenes.PHOTOS.includes(p.wallScene) || (p.wallScene === 'own' && ownUrl()))) s.wallScene = p.wallScene;
+  if (['auto', 'mix'].includes(p.wallScene) || (Scenes.PHOTOS.includes(p.wallScene) || (p.wallScene === 'own' && ownUrl()))) s.wallScene = p.wallScene;
   wallpaper.set(s.wall); updateTray(); save(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'wall');
 }
 ipcMain.handle('wall:view', (e) => wallpaper.view(e.sender));
@@ -247,7 +249,7 @@ function apply(s) {
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { own: ownUrl(), wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { own: ownUrl(), wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
