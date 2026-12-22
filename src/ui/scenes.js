@@ -4,6 +4,10 @@
 (function (root) {
   const NAMES = ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern'], TAU = Math.PI * 2;
   const AUTO = { fajr: 'mosque', morning: 'sea', dhuhr: 'pattern', asr: 'rain', maghrib: 'mosque', isha: 'lanterns' };
+  // The 3D places live in world.js. They are only for the desktop and the full-screen player.
+  const WORLDS = ['haram', 'bosphorus', 'courtyard', 'quds', 'desert'], ALL = [...WORLDS, ...NAMES], FLAT = { haram: 'mosque', bosphorus: 'sea', courtyard: 'lanterns', quds: 'mosque', desert: 'sky' };
+  const WALL = { fajr: 'haram', morning: 'bosphorus', dhuhr: 'quds', asr: 'desert', maghrib: 'bosphorus', isha: 'courtyard' };
+  const pickWall = (name, prayer) => (name === 'auto' ? WALL[prayer || 'morning'] : ALL.includes(name) ? name : 'bosphorus');
   const pick = (name, prayer) => (name === 'auto' ? AUTO[prayer || 'morning'] : NAMES.includes(name) ? name : 'sky');
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; };
@@ -114,18 +118,18 @@
 
   // Runs until stop(). Draws one still picture when the person has asked Windows for less motion.
   function attach(canvas, fps = 30) {
-    const c = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'); let e = null, name = 'sky', last = 0, alive = true;
+    const c = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)'); let e = null, name = 'sky', last = 0, alive = true, paused = false;
     const frame = (now) => { if (!e) return; const k = canvas.width / e.w; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, e.w, e.h); c.save(); draw[name](c, e, now / 1000 + 40); c.restore(); };
-    const loop = (now) => { if (!alive) return; if (!still.matches && !document.hidden && now - last >= 1000 / fps - 4) { last = now; frame(now); } requestAnimationFrame(loop); };
+    const loop = (now) => { if (!alive) return; if (!paused && !still.matches && !document.hidden && now - last >= 1000 / fps - 4) { last = now; frame(now); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
-    return { stop() { alive = false; },
+    return { stop() { alive = false; }, pause(on) { paused = on; },
       // sky is what Sky.paint returned for the same size
       update(n, sky, { w, h, horizon, rtl = false, frame: f = false }) {
         const [top, low, far, near] = sky.colors, sum = rgb(top).reduce((a, b) => a + b), k = Math.min(1.5, devicePixelRatio || 1), W = Math.round(w * k), H = Math.round(h * k), first = !e || name !== n || canvas.width !== W || canvas.height !== H;
         if (canvas.width !== W) canvas.width = W; if (canvas.height !== H) canvas.height = H;
         name = n; e = { w, h, H: h * horizon, top, low, far, near, rtl, frame: f, day: sky.day, dark: sky.day ? 0 : Math.max(0, 1 - sum / 260), cx: sky.cx, cy: sky.cy, tone: sky.day ? '#ffe3a6' : '#e9edf7' };
-        if (first || still.matches) frame(performance.now());
+        if (first || paused || still.matches) frame(performance.now());
       } };
   }
-  const api = { NAMES, pick, attach }; if (typeof module === 'object' && module.exports) module.exports = api; else root.Scenes = api;
+  const api = { NAMES, WORLDS, ALL, FLAT, pick, pickWall, attach }; if (typeof module === 'object' && module.exports) module.exports = api; else root.Scenes = api;
 })(globalThis);

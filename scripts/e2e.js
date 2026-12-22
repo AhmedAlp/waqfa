@@ -1,8 +1,9 @@
-// Drives the real app with a moved clock. Run: xvfb-run -s "-screen 0 1920x1080x24" node scripts/e2e.js <screenshot dir>
+// Drives the real app with a moved clock. Run: xvfb-run -s "-screen 0 1920x1080x24" node scripts/e2e.js <screenshot dir> [desk]
+// With 'desk' it drives only the desktop wallpaper and the 3D backgrounds. Both parts can run at the same time.
 process.env.TZ = 'Europe/Istanbul';
 const { _electron } = require('playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
-const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa'));
-const start = () => _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: dir } });
+const desk = process.argv[3] === 'desk', shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa'));
+const start = () => _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--enable-unsafe-swiftshader', path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: dir } });
 const page = async (app, name) => { for (let i = 0; i < 60; i++) { const p = app.windows().find((w) => w.url().includes(name)); if (p) return p; await new Promise((r) => setTimeout(r, 100)); } throw Error('no ' + name); };
 const gone = async (app, name) => { for (let i = 0; i < 60; i++) { if (!app.windows().some((w) => w.url().includes(name))) return; await new Promise((r) => setTimeout(r, 100)); } throw Error('still open ' + name); };
 const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(t)), jump = (app, m) => app.evaluate((_, m) => global.waqfaTest.jump(m * 60000), m);
@@ -14,6 +15,8 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-23T14:00:00+03:00')); }); // a build machine looks idle
   const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")');
   const code = await home.locator('.code').textContent(); await home.click('text=I wrote it down'); await home.waitForSelector('.row');
+  const fits = () => home.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  if (!desk) {
   for (const [d, a] of [['2026-12-21', ['prayed', 'prayed', 'madeup', 'prayed', 'prayed']], ['2026-12-22', ['missed', 'prayed', 'prayed', 'prayed', 'prayed']], ['2026-12-23', ['prayed', 'prayed']]])
     for (const [i, s] of a.entries()) await home.evaluate(([d, p, s]) => waqfa.home('mark', d, p, s), [d, ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'][i], s]);
   await shot(home, '2-today'); await home.click('text=Calendar'); await shot(home, '3-calendar');
@@ -22,7 +25,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await home.locator('.step button').nth(3).click(); await shot(home, '4b-settings'); await home.click('#save'); await home.fill('#askPw', 'nope'); await home.click('#askYes'); await home.waitForSelector('text=That did not work'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('text=Settings saved.'); assert.equal((await data(app)).settings.prayMinutes, 11); await home.evaluate(async () => { const i = await waqfa.home('info'); await waqfa.home('settings', 'walk1', { ...i.settings, prayMinutes: 10 }); });
 
   // Today must fit without scrolling, at the normal size and on a small laptop.
-  const fits = () => home.evaluate(() => document.documentElement.scrollHeight - innerHeight), size = (h) => app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('home.html')).setContentSize(1120, h), h);
+  const size = (h) => app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('home.html')).setContentSize(1120, h), h);
   await home.click('[data-tab=today]'); await home.waitForSelector('.row'); const tall = await home.evaluate(() => innerHeight); console.log('window', tall, 'overflow', await fits()); assert.ok((await fits()) <= 0, 'today scrolls');
   await size(680); await home.waitForFunction(() => innerHeight < 700); assert.ok((await fits()) <= 0, 'today scrolls when small'); await shot(home, '2b-today-small'); await size(tall);
   for (const [i, c] of ['en', 'tr', 'ar', 'en'].entries()) {
@@ -31,15 +34,29 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
     assert.equal(await card.evaluate(() => document.documentElement.scrollHeight - innerHeight), 0); await card.click('#x').catch(() => {}); await gone(app, 'card.html');
   }
   const seen = (await data(app)).state.reminded; await app.evaluate(() => { global.waqfaTest.data.state.remindMs = 61 * 60000; global.waqfaTest.jump(1000); }); const auto = await page(app, 'card.html'); assert.equal((await data(app)).state.reminded, seen + 1); await auto.waitForSelector('#set'); await auto.click('#set').catch(() => {}); await gone(app, 'card.html'); await home.waitForSelector('text=Show one now');
+  }
+  const looks = async (p) => (await p.screenshot()).toString('base64'), moves = async (p, ms = 1500) => { const a = await looks(p); await p.waitForTimeout(ms); return a !== (await looks(p)); };
   // Backgrounds: choose one, play it full screen with sound, and check that it moves.
-  assert.equal((await home.evaluate(() => waqfa.home('info'))).scene, 'pattern'); await home.click('[data-tab=scenes]'); await home.waitForSelector('.gallery figure'); await shot(home, 'scenes'); assert.ok((await fits()) <= 0, 'backgrounds scroll');
+  assert.equal((await home.evaluate(() => waqfa.home('info'))).scene, 'pattern'); await home.click('[data-tab=scenes]'); await home.waitForSelector('.gallery img'); await shot(home, 'desk-off'); assert.ok((await fits()) <= 0, 'desktop tab scrolls');
+  if (desk) {
+  await home.evaluate(() => { localStorage.soft = '1'; });
+  // The desktop wallpaper: choose a 3D scene, stop its motion, change it with the prayer, switch it off.
+  await home.click('[data-s=quds] figcaption button'); let wall = await page(app, 'wall.html'); await wall.waitForSelector('#words.in'); await home.waitForSelector('[data-s=quds].on'); await shot(home, 'desk-on'); assert.ok((await fits()) <= 0, 'desktop choices scroll');
+  const about = () => wall.evaluate(() => ({ name: v.name, deep: stage.deep, broken: stage.broken, still, sound: !!v.sound, words: $('words').className, h: innerHeight })); await shot(wall, 'wall-quds'); let a = await about(); console.log(a, await app.evaluate(() => global.waqfaTest.wall())); assert.ok(a.name === 'quds' && a.deep && !a.broken && !a.still && !a.sound && a.words); assert.ok(await moves(wall), 'wallpaper stands still');
+  await home.click('#wallMotion'); await wall.waitForFunction(() => still); await home.click('#wallWords'); await wall.waitForFunction(() => $('words').className === ''); await wall.waitForTimeout(2500); assert.ok(!(await moves(wall)), 'still wallpaper moves'); await home.click('#wallSound'); await wall.waitForFunction(() => v.sound && amb.context);
+  await home.click('#auto'); await wall.waitForFunction(() => v.name === 'quds'); assert.equal((await data(app)).settings.wallScene, 'auto'); await home.click('#wallMotion'); await home.click('#wallWords'); await home.click('#wallSound'); await home.click('#wall'); await gone(app, 'wall.html'); assert.equal((await data(app)).settings.wall, false);
+  }
+  await home.click('#placeApp'); await home.waitForSelector('.gallery figure'); await shot(home, 'scenes'); assert.ok((await fits()) <= 0, 'backgrounds scroll');
   await home.click('[data-s=mosque] figcaption button'); await home.waitForSelector('[data-s=mosque].on'); assert.equal((await data(app)).settings.scene, 'mosque');
-  for (const n of ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern']) {
-    if (n === 'sky') { await home.click('[data-s=sky] .view'); } const show = await page(app, 'show.html'); if (n === 'sky') { await show.waitForSelector('#words.in'); } else await show.click('#fwd');
-    const r = await show.evaluate(async () => { const c = document.getElementById('scene'), grab = () => c.toDataURL(), a = grab(), x = amb.context.createAnalyser(); amb.out.connect(x); await new Promise((r) => setTimeout(r, 1500)); const d = new Float32Array(2048); let peak = 0; for (let i = 0; i < 20; i++) { x.getFloatTimeDomainData(d); peak = Math.max(peak, ...d.map(Math.abs)); await new Promise((r) => setTimeout(r, 50)); } return { name, moves: grab() !== a, peak: +peak.toFixed(3) }; }); console.log(r); assert.equal(r.name, n); assert.ok(r.moves || n === 'sky'); assert.ok(r.peak > 0.002 && r.peak < 0.9, 'sound'); await shot(show, `show-${n}`);
-    if (n === 'pattern') { await show.click('#snd'); await show.waitForSelector('text=Turn sound on'); await show.keyboard.press('Escape').catch(() => {}); await gone(app, 'show.html'); }
+  const list = desk ? ['haram', 'bosphorus', 'courtyard', 'quds', 'desert'] : ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern'];
+  if (desk) await home.click('#placeDesk');
+  for (const n of list) {
+    if (n === list[0]) await home.click(`[data-s=${n}] .view`); const show = await page(app, 'show.html'); if (n === list[0]) { await show.waitForSelector('#words.in'); } else await show.click('#fwd');
+    const before = await looks(show), r = await show.evaluate(async () => { const x = amb.context.createAnalyser(); amb.out.connect(x); await new Promise((r) => setTimeout(r, 1500)); const d = new Float32Array(2048); let peak = 0; for (let i = 0; i < 20; i++) { x.getFloatTimeDomainData(d); peak = Math.max(peak, ...d.map(Math.abs)); await new Promise((r) => setTimeout(r, 50)); } return { name, deep: stage.deep, peak: +peak.toFixed(3) }; }); r.moves = before !== (await looks(show)); console.log(r); assert.equal(r.deep, desk); assert.equal(r.name, n); assert.ok(r.moves || n === 'sky'); assert.ok(r.peak > 0.002 && r.peak < 0.9, 'sound'); await shot(show, `show-${n}`);
+    if (n === list.at(-1)) { await show.click('#snd'); await show.waitForSelector('text=Turn sound on'); await show.keyboard.press('Escape').catch(() => {}); await gone(app, 'show.html'); }
   }
 
+  if (desk) { assert.deepEqual(errs, []); await app.close(); return console.log('e2e passed: desk'); }
   await home.emulateMedia({ colorScheme: 'dark' }); await home.click('[data-tab=settings]'); await home.click('text=Prayer times'); await shot(home, 'dark-settings'); await home.click('text=Calendar'); await shot(home, 'dark-calendar'); await home.click('text=Today'); await shot(home, 'dark-today'); await home.emulateMedia({ colorScheme: 'light' });
   await to(app, '2026-12-23T15:26:30+03:00'); let lock = await page(app, 'lock.html'); await lock.waitForSelector("text=I'm going to pray"); await shot(lock, '5-lock');
   assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);

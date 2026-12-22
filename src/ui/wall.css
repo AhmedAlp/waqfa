@@ -1,0 +1,5 @@
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{height:100vh;overflow:hidden;background:#0b1230;color:#fff;font:350 17px/1.5 Readex,"Segoe UI",sans-serif;user-select:none;cursor:default}
+#sky,#scene,#deep{position:fixed;inset:0;width:100%;height:100%}
+/* low in the middle, clear of the icons on the left and of the taskbar */
+#words{position:absolute;inset-inline:0;bottom:0;padding:16vh 12vw 84px;text-align:center;opacity:0;transition:opacity 2s;background:linear-gradient(transparent,#060b1ccc 70%)}#words.in{opacity:1}
+#ar{font:clamp(24px,2vw,42px)/1.9 "Amiri Quran",serif}#ar.long{font-size:clamp(20px,1.5vw,30px)}blockquote{font-size:clamp(14px,.95vw,19px);max-width:60em;margin:.1em auto 0;text-wrap:balance}figcaption{display:flex;justify-content:center;gap:28px;margin-top:.5em;font-size:clamp(12px,.75vw,15px);opacity:.85}#next{font-weight:550}

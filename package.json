@@ -1,6 +1,6 @@
 {
   "name": "waqfa",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Prayer times and a smart screen lock",
   "main": "src/main.js",
   "scripts": {
@@ -10,6 +10,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "adhan": "^4.4.6",
+    "electron-as-wallpaper": "3.0.0",
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
@@ -18,7 +19,9 @@
     "@fontsource/amiri-quran": "^5.3.1",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "playwright-core": "^1.66.1"
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "0.188.0"
   },
   "repository": {
     "type": "git",

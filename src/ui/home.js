@@ -38,7 +38,7 @@ function sky() {
 const layer = Scenes.attach($('scene'));
 addEventListener('resize', sky);
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('changed', (why) => { if (why === 'wall' && tab === 'scenes') return; if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -70,15 +70,21 @@ async function adhkar() {
   $('view').replaceChildren(el('div', { className: 'sets' }, ...[['morning', 'dMorning'], ['evening', 'dEvening'], ['after', 'dAfter']].map(([k, t]) => { const b = el('button', { onclick: () => { dset = k; refresh(); } }, L.t(t) + (done[k] === true ? ' ✓' : '')); b.setAttribute('aria-pressed', k === dset); return b; })), box);
   begin();
 }
-let live = []; const thumbs = () => { live.forEach((x) => x.stop()); live = []; };
+let live = [], place = 'desk'; const thumbs = () => { live.forEach((x) => x.stop()); live = []; };
+// One gallery, two homes for it: the Windows desktop, and the app with its lock screen.
 function scenes() {
-  thumbs(); const use = async (n) => { info.settings.scene = await waqfa.home('scene', n); info.scene = (await waqfa.home('info')).scene; scenes(); }, cur = info.settings.scene, auto = cur === 'auto', t = ms(), rtl = L.dir === 'rtl';
-  const cards = Scenes.NAMES.map((n) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cv = el('canvas'), on = cur === n;
-    const f = el('figure', { className: on ? 'on' : '' }, el('button', { className: 'view', 'aria-label': L.t('playIt', { s: L.t('s_' + n) }), onclick: () => waqfa.home('play', n) }, svg, cv, el('span', {}, L.t('play'))), el('figcaption', {}, L.t('s_' + n), on ? el('span', {}, L.t('inUse')) : el('button', { 'aria-label': `${L.t('useIt')}: ${L.t('s_' + n)}`, onclick: () => use(n) }, L.t('useIt'))));
-    f.dataset.s = n; const o = { w: 640, h: 360, horizon: 0.7, area: [0.62, 0.86], rtl, r: 27, stars: 70, frame: true }, a = Scenes.attach(cv, 15); a.update(n, Sky.paint(svg, info.now, t, o), o); live.push(a); return f; });
-  const b = el('button', { onclick: () => use(auto ? info.scene : 'auto') }, L.t('sceneAuto')); b.setAttribute('aria-pressed', auto);
-  $('view').replaceChildren(el('div', { className: 'sline' }, el('p', { className: 'soft' }, L.t(auto ? 'sceneAutoL' : 'sceneL', { s: L.t('s_' + info.scene) })), b), el('div', { className: 'gallery' }, ...cards));
+  thumbs(); const desk = place === 'desk', s = info.settings, w = info.wall, cur = desk ? s.wallScene : s.scene, shown = desk ? w.name : info.scene, auto = cur === 'auto', t = ms(), rtl = L.dir === 'rtl', night = !Sky.state(info.now, t).day;
+  const again = async () => { info = await waqfa.home('info'); scenes(); };
+  const wall = async (p) => { await waqfa.home('wall', p); await again(); }, use = async (n) => (desk ? wall({ wall: true, wallScene: n }) : (await waqfa.home('scene', n), again()));
+  const cards = (desk ? Scenes.WORLDS : Scenes.NAMES).map((n) => {
+    const on = cur === n && (!desk || s.wall), kids = []; if (Scenes.WORLDS.includes(n)) kids.push(el('img', { src: `world/${n}-${night ? 'night' : 'day'}.jpg`, alt: '' })); else { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cv = el('canvas'); kids.push(svg, cv); const o = { w: 640, h: 360, horizon: 0.7, area: [0.62, 0.86], rtl, r: 27, stars: 70, frame: true }, a = Scenes.attach(cv, 15); a.update(n, Sky.paint(svg, info.now, t, o), o); live.push(a); }
+    const f = el('figure', { className: on ? 'on' : '' }, el('button', { className: 'view', 'aria-label': L.t('playIt', { s: L.t('s_' + n) }), onclick: () => waqfa.home('play', n) }, ...kids, el('span', {}, L.t('play'))), el('figcaption', {}, L.t('s_' + n), on ? el('span', {}, L.t('inUse')) : el('button', { 'aria-label': `${L.t('useIt')}: ${L.t('s_' + n)}`, onclick: () => use(n) }, L.t('useIt'))));
+    f.dataset.s = n; return f; });
+  const press = (text, on, fn, id) => { const b = el('button', { onclick: fn }, text); b.setAttribute('aria-pressed', on); if (id) b.id = id; return b; };
+  const flip = (k, text) => el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', checked: s[k], id: k, onchange: (e) => wall({ [k]: e.target.checked }) }), el('span', {}, L.t(text)));
+  $('view').replaceChildren(...[el('div', { className: 'sets' }, press(L.t('placeDesk'), desk, () => { place = 'desk'; scenes(); }, 'placeDesk'), press(L.t('placeApp'), !desk, () => { place = 'app'; scenes(); }, 'placeApp')),
+    el('div', { className: 'sline' }, el('p', { className: 'soft' }, desk && w.failed ? L.t('wallFail') : desk && !s.wall ? L.t('wallOffL') : L.t(desk ? (auto ? 'wallAutoL' : 'wallL') : auto ? 'sceneAutoL' : 'sceneL', { s: L.t('s_' + shown) })), press(L.t('sceneAuto'), auto && (!desk || s.wall), () => use(auto && (!desk || s.wall) ? shown : 'auto'), 'auto')),
+    el('div', { className: 'gallery' }, ...cards, ...(desk ? [el('div', { className: 'opts' }, flip('wall', 'wallOn'), ...(s.wall ? [flip('wallMotion', 'wallMotion'), flip('wallSound', 'wallSound'), flip('wallWords', 'wallWords')] : []))] : []))].filter(Boolean));
 }
 function calendar() {
   const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); day ??= info.today;

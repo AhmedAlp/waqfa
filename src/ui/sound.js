@@ -15,7 +15,7 @@ const Sounds = (() => {
   // The sound of a background, made from noise and small tones, so it never repeats exactly. No music.
   const rnd = (a, b) => a + Math.random() * (b - a);
   function ambience() {
-    let c, out, stops = [], now = '', timer;
+    let c, out, stops = [], now = '', timers = [];
     const noise = (brown) => { const n = c.sampleRate * 6, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l = (l + 0.02 * w) / 1.02; d[i] = brown ? l * 3.5 : w; } for (let i = 0; i < 4000; i++) { const f = i / 4000; d[i] = d[i] * f + d[n - 4000 + i] * (1 - f); } const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / c.sampleRate; s.start(0, rnd(0, 4)); stops.push(s); return s; };
     const chain = (src, level, ...filters) => { let n = src; for (const [type, f, q = 0.5] of filters) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; n.connect(b); n = b; } const g = c.createGain(); g.gain.value = level; n.connect(g).connect(out); return { g: g.gain, f: n.frequency }; };
     const sway = (param, hz, depth) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g).connect(param); o.start(); stops.push(o); };
@@ -23,7 +23,7 @@ const Sounds = (() => {
     const wind = (level) => { const w = chain(noise(true), level, ['bandpass', 420, 0.7]); sway(w.g, 0.07, level * 0.5); sway(w.f, 0.05, 160); };
     const crickets = () => { const f = rnd(3900, 4500), l = rnd(0.006, 0.018), n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) pip(f, f * 1.01, 0.035, l, i * 0.06); };
     const bird = () => { const f = rnd(2300, 3600), l = rnd(0.008, 0.025), n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) pip(f * rnd(0.95, 1.1), f * rnd(1.15, 1.5), rnd(0.05, 0.11), l, i * 0.14); };
-    const every = (fn, a, b) => { const go = () => { fn(); timer = setTimeout(go, rnd(a, b)); }; timer = setTimeout(go, rnd(a, b) / 2); };
+    const every = (fn, a, b) => { const live = { on: true }, go = () => { if (!live.on) return; fn(); setTimeout(go, rnd(a, b)); }; setTimeout(go, rnd(a, b) / 2); timers.push(live); };
     const make = {
       sky: (night) => { wind(0.5); if (night) every(crickets, 500, 1400); },
       mosque: (night) => { wind(0.35); every(night ? crickets : bird, night ? 500 : 1500, night ? 1400 : 5000); },
@@ -32,7 +32,14 @@ const Sounds = (() => {
       rain: () => { chain(noise(false), 0.05, ['highpass', 900], ['lowpass', 7500]); chain(noise(true), 0.3, ['lowpass', 380]); every(() => pip(rnd(900, 1900), rnd(500, 800), 0.03, rnd(0.004, 0.014)), 40, 220); },
       pattern: () => { const w = chain(noise(false), 0.075, ['bandpass', 1400, 0.6]); sway(w.g, 0.23, 0.02); every(() => { const f = rnd(420, 1100); pip(f, f * rnd(1.3, 1.9), rnd(0.04, 0.09), rnd(0.03, 0.08)); }, 45, 190); }, // a courtyard fountain
     };
-    const quiet = () => { clearTimeout(timer); if (!out) return; const g = out, s = stops; stops = []; out = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => { s.forEach((n) => { try { n.stop(); } catch {} }); g.disconnect(); }, 1500); };
+    Object.assign(make, {
+      haram: (night) => { wind(0.3); const m = chain(noise(true), 0.22, ['bandpass', 330, 1.1]); sway(m.g, 0.13, 0.07); if (!night) every(bird, 2500, 8000); },
+      bosphorus: (night) => { make.sea(); every(night ? crickets : bird, night ? 900 : 2500, night ? 2600 : 7000); },
+      courtyard: (night) => { make.pattern(); every(night ? crickets : bird, night ? 700 : 2000, night ? 1800 : 6000); },
+      quds: (night) => make.mosque(night),
+      desert: (night) => { wind(0.75); if (night) every(() => pip(rnd(300, 2600), rnd(150, 500), rnd(0.008, 0.03), rnd(0.01, 0.05)), 40, 400); }, // the fire
+    });
+    const quiet = () => { timers.forEach((x) => (x.on = false)); timers = []; if (!out) return; const g = out, s = stops; stops = []; out = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => { s.forEach((n) => { try { n.stop(); } catch {} }); g.disconnect(); }, 1500); };
     return {
       // An empty name is silence.
       set(name, night, volume) {

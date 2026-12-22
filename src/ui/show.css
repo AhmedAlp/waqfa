@@ -1,5 +1,5 @@
 *{box-sizing:border-box;margin:0}body{height:100vh;overflow:hidden;background:#0b1230;color:#fff;font:350 18px/1.55 Readex,"Segoe UI",sans-serif;user-select:none}body.calm{cursor:none}
-#sky,#scene{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}#shade{position:fixed;inset:0;opacity:0;background:linear-gradient(90deg,#060b1cb8,#060b1c66 38%,transparent 62%),linear-gradient(#060b1c80,transparent 16%)}[dir=rtl] #shade{background:linear-gradient(-90deg,#060b1cb8,#060b1c66 38%,transparent 62%),linear-gradient(#060b1c80,transparent 16%)}#shade.on{opacity:1}#sky,#scene,#deep{position:fixed;inset:0;width:100%;height:100%}
 header{position:absolute;inset-inline:clamp(28px,6vw,104px);top:clamp(20px,4.5vh,48px);display:flex;justify-content:space-between}#clock{font-weight:600}
 #words{position:absolute;inset-inline-start:clamp(28px,6vw,104px);top:14vh;height:52vh;width:min(46vw,50rem);display:flex;flex-direction:column;justify-content:center;transition:opacity 1.6s;opacity:0}#words.in{opacity:1}
 #ar{font:clamp(30px,3.1vw,58px)/1.9 "Amiri Quran",serif;text-align:start}[lang=en] #ar,[lang=tr] #ar{text-align:end;width:fit-content;max-width:100%}#ar.long{font-size:clamp(22px,2vw,36px)}blockquote{margin-top:.5em;font-size:clamp(17px,1.35vw,24px);text-wrap:pretty}figcaption{margin-top:.7em;font-size:15px;opacity:.85}

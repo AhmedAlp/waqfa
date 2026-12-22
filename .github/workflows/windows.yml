@@ -46,3 +46,20 @@ jobs:
       - run: npm ci
       - name: Install an old version and let it update itself
         run: node scripts/update-test.js
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - name: Put the wallpaper behind the desktop icons
+        run: node scripts/desktop-test.js .
+      - name: Drive the wallpaper and the 3D backgrounds
+        if: always()
+        shell: bash
+        run: |
+          tzutil //s "Turkey Standard Time"
+          mkdir -p shots && node scripts/e2e.js shots desk
