@@ -4,10 +4,10 @@
 (function (root) {
   const NAMES = ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern'], TAU = Math.PI * 2;
   const AUTO = { fajr: 'mosque', morning: 'sea', dhuhr: 'pattern', asr: 'rain', maghrib: 'mosque', isha: 'lanterns' };
-  // The 3D places live in world.js. They are only for the desktop and the full-screen player.
-  const WORLDS = ['haram', 'bosphorus', 'courtyard', 'quds', 'desert'], ALL = [...WORLDS, ...NAMES], FLAT = { haram: 'mosque', bosphorus: 'sea', courtyard: 'lanterns', quds: 'mosque', desert: 'sky' };
-  const WALL = { fajr: 'haram', morning: 'bosphorus', dhuhr: 'quds', asr: 'desert', maghrib: 'bosphorus', isha: 'courtyard' };
-  const pickWall = (name, prayer) => (name === 'auto' ? WALL[prayer || 'morning'] : ALL.includes(name) ? name : 'bosphorus');
+  // Real photos, for the desktop and the full-screen player. Files are in photos/, credits in photos/credits.json. 'own' is the user's picture.
+  const PHOTOS = ['kaaba', 'madinah', 'quds', 'sultanahmet', 'suleymaniye', 'istanbul', 'lake'], WALLS = [...PHOTOS, 'own'], ALL = [...WALLS, ...NAMES];
+  const WALL = { fajr: 'lake', morning: 'sultanahmet', dhuhr: 'kaaba', asr: 'quds', maghrib: 'madinah', isha: 'suleymaniye' };
+  const pickWall = (name, prayer) => (name === 'auto' ? WALL[prayer || 'morning'] : ALL.includes(name) ? name : 'suleymaniye');
   const pick = (name, prayer) => (name === 'auto' ? AUTO[prayer || 'morning'] : NAMES.includes(name) ? name : 'sky');
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join()})`; };
@@ -131,5 +131,5 @@
         if (first || paused || still.matches) frame(performance.now());
       } };
   }
-  const api = { NAMES, WORLDS, ALL, FLAT, pick, pickWall, attach }; if (typeof module === 'object' && module.exports) module.exports = api; else root.Scenes = api;
+  const api = { NAMES, PHOTOS, WALLS, ALL, pick, pickWall, attach }; if (typeof module === 'object' && module.exports) module.exports = api; else root.Scenes = api;
 })(globalThis);

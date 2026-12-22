@@ -27,6 +27,7 @@ function load() {
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
   data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, auth: d.auth || null };
+  if (data.settings.wallScene !== 'auto' && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // 0.6.0 had other pictures
   engine = new Engine(data); data.state = engine.state;
 }
 function save() {
@@ -85,7 +86,7 @@ const closeCard = () => { if (card && !card.isDestroyed()) card.destroy(); card 
 function showCard(kind) {
   if (engine.state.session) return;
   closeCard(); const s = data.settings, c = L().code, t = L().t; let v;
-  if (kind === 'break') v = { sound: 'done', title: t('breakDoneT'), text: t('breakDoneL') };
+  if (kind === 'break') tell(t('breakDoneT'), t('breakDoneL')), v = { sound: 'done', title: t('breakDoneT'), text: t('breakDoneL') };
   else {
     const kinds = ['dhikr', 'verses'].filter((k) => s[k]), use = kinds.length ? kinds : ['dhikr', 'verses'], n = engine.state.reminded++;
     const k = use[n % use.length], list = k === 'dhikr' ? dhikr : verses.day, x = list[Math.floor(n / use.length) % list.length];
@@ -113,18 +114,28 @@ function openShow(name) {
   show.loadFile(path.join(__dirname, 'ui/show.html')); show.on('closed', () => { show = null; wallpaper.push(); }); wallpaper.push();
 }
 const words = () => { const c = L().code; return dhikr.flatMap((x, i) => { const y = verses.day[i % verses.day.length]; return [{ ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] }, { ar: y.ar, text: c === 'ar' ? '' : y[c], ref: L().t('quran', { ref: c === 'ar' ? y.refAr : y.ref }) }]; }); };
-const wallView = () => { const s = data.settings, n = engine.next(now()); return { name: Scenes.pickWall(s.wallScene, engine.current(now())?.name), motion: s.wallMotion, sound: s.wallSound && !onCall && !engine.state.session && !show, showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), next: n ? L().t('nextAt', { p: label(n), at: hhmm(n.start) }) : '' }; };
-const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords'];
+// The user's own picture is copied next to the settings, so moving the original does not break the wallpaper.
+const ownFile = () => { const n = data.settings.wallOwn, f = n && path.join(app.getPath('userData'), path.basename(n)); return f && fs.existsSync(f) ? f : ''; }, ownUrl = () => (ownFile() ? pathToFileURL(ownFile()).href : '');
+// The last notice also stays on the wallpaper for a while, for someone who was away from the screen.
+let notice = null;
+const tell = (title, text) => { notice = { title, text, until: now() + 15 * 60000 }; wallpaper.push(); };
+function panelView() {
+  const n = engine.next(now()), cur = engine.current(now()), t = skyTimes(), day = data.log[dateKey(new Date(now()))]?.prayers || {}; if (notice && now() > notice.until) notice = null;
+  return { hijri: data.settings.hijriOffset, next: n ? L().t('inTime', { p: label(n), t: span(n.start - now()) }) : '', note: notice && { title: notice.title, text: notice.text },
+    list: PRAYERS.map((p) => ({ name: L().prayer(p), at: hhmm(t[p]), prayed: ['prayed', 'madeup'].includes(day[p]?.status), state: cur?.name === p && t[p] <= now() ? 'now' : t[p] < now() ? 'past' : '' })) };
+}
+const wallView = () => { const s = data.settings; return { name: Scenes.pickWall(s.wallScene, engine.current(now())?.name), motion: s.wallMotion, sound: s.wallSound && !onCall && !engine.state.session && !show, showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: s.wallPanel ? panelView() : null, own: ownUrl() }; };
+const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel'];
 function setWall(p) {
   const s = data.settings; for (const k of WALL) if (typeof p[k] === 'boolean') s[k] = p[k];
-  if (p.wallScene === 'auto' || Scenes.WORLDS.includes(p.wallScene)) s.wallScene = p.wallScene;
+  if (p.wallScene === 'auto' || (Scenes.PHOTOS.includes(p.wallScene) || (p.wallScene === 'own' && ownUrl()))) s.wallScene = p.wallScene;
   wallpaper.set(s.wall); updateTray(); save(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'wall');
 }
 ipcMain.handle('wall:view', (e) => wallpaper.view(e.sender));
 ipcMain.handle('show:view', (e) => {
   if (!from(e, [show])) return null; const n = engine.next(now()), c = L().code;
   return { name: showName, lang: c, now: now(), times: skyTimes(), volume: data.settings.volume, next: n && L().t('nextAt', { p: label(n), at: hhmm(n.start) }),
-    words: words() };
+    words: words(), own: ownUrl() };
 });
 ipcMain.handle('show:close', (e) => { if (from(e, [show])) setImmediate(closeShow); });
 function sync() {
@@ -157,7 +168,7 @@ function beat() {
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
   if (wasBreak && !engine.state.session) showCard('break');
 }
-function notify(title, body) { if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
+function notify(title, body) { tell(title, body); if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
 
 // ---- tray and main window ----
 let tray, home, quitting = false;
@@ -236,7 +247,7 @@ function apply(s) {
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { own: ownUrl(), wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
@@ -248,6 +259,11 @@ onHome('preview', () => {
 });
 onHome('scene', (n) => { if (n === 'auto' || Scenes.NAMES.includes(n)) { data.settings.scene = n; save(); } return data.settings.scene; });
 onHome('wall', (p) => { setWall(p || {}); return data.settings; });
+onHome('ownPhoto', async () => {
+  const r = await dialog.showOpenDialog(home, { properties: ['openFile'], filters: [{ name: L().t('s_own'), extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif'] }] }), from = r.filePaths[0]; if (r.canceled || !from) return false;
+  const old = ownFile(), name = `wallpaper-${Date.now()}${path.extname(from).toLowerCase()}`; try { fs.copyFileSync(from, path.join(app.getPath('userData'), name)); } catch { return false; }
+  data.settings.wallOwn = name; if (old) fs.rmSync(old, { force: true }); setWall({ wall: true, wallScene: 'own' }); return true;
+});
 onHome('play', (n) => openShow(n));
 onHome('remind', () => showCard());
 onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, 'prayed', now()); sync(); });
@@ -294,4 +310,4 @@ app.whenReady().then(() => {
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };

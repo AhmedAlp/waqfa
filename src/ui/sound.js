@@ -32,13 +32,9 @@ const Sounds = (() => {
       rain: () => { chain(noise(false), 0.05, ['highpass', 900], ['lowpass', 7500]); chain(noise(true), 0.3, ['lowpass', 380]); every(() => pip(rnd(900, 1900), rnd(500, 800), 0.03, rnd(0.004, 0.014)), 40, 220); },
       pattern: () => { const w = chain(noise(false), 0.075, ['bandpass', 1400, 0.6]); sway(w.g, 0.23, 0.02); every(() => { const f = rnd(420, 1100); pip(f, f * rnd(1.3, 1.9), rnd(0.04, 0.09), rnd(0.03, 0.08)); }, 45, 190); }, // a courtyard fountain
     };
-    Object.assign(make, {
-      haram: (night) => { wind(0.3); const m = chain(noise(true), 0.22, ['bandpass', 330, 1.1]); sway(m.g, 0.13, 0.07); if (!night) every(bird, 2500, 8000); },
-      bosphorus: (night) => { make.sea(); every(night ? crickets : bird, night ? 900 : 2500, night ? 2600 : 7000); },
-      courtyard: (night) => { make.pattern(); every(night ? crickets : bird, night ? 700 : 2000, night ? 1800 : 6000); },
-      quds: (night) => make.mosque(night),
-      desert: (night) => { wind(0.75); if (night) every(() => pip(rnd(300, 2600), rnd(150, 500), rnd(0.008, 0.03), rnd(0.01, 0.05)), 40, 400); }, // the fire
-    });
+    const people = (night) => { wind(0.3); const m = chain(noise(true), 0.22, ['bandpass', 330, 1.1]); sway(m.g, 0.13, 0.07); if (!night) every(bird, 2500, 8000); }; // a large, calm crowd far away
+    const shore = (night) => { make.sea(); every(night ? crickets : bird, night ? 900 : 2500, night ? 2600 : 7000); };
+    Object.assign(make, { kaaba: people, madinah: people, istanbul: shore, lake: shore, quds: make.mosque, sultanahmet: make.mosque, own: make.sky, suleymaniye: (night) => { make.pattern(); every(night ? crickets : bird, night ? 700 : 2000, night ? 1800 : 6000); } });
     const quiet = () => { timers.forEach((x) => (x.on = false)); timers = []; if (!out) return; const g = out, s = stops; stops = []; out = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => { s.forEach((n) => { try { n.stop(); } catch {} }); g.disconnect(); }, 1500); };
     return {
       // An empty name is silence.

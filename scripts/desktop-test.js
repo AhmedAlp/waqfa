@@ -9,10 +9,10 @@ function photo(name) {
 }
 const differ = (a, b) => a.reduce((n, x, i) => n + Math.abs(x - b[i]), 0) / a.length;
 (async () => {
-  const app = await _electron.launch({ executablePath: require('electron'), args: ['--enable-unsafe-swiftshader', ...process.argv.slice(3), path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')) } }), home = await app.firstWindow();
+  const app = await _electron.launch({ executablePath: require('electron'), args: [...process.argv.slice(3), path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')) } }), home = await app.firstWindow();
   await home.waitForSelector('input[type=password]'); const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down');
   execFileSync('powershell', ['-NoProfile', '-Command', '(New-Object -ComObject Shell.Application).MinimizeAll()']); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide()); await wait(2500);
-  const before = photo('before'); await home.evaluate(() => waqfa.home('wall', { wall: true, wallScene: 'desert' })); await wait(12000);
+  const before = photo('before'); await home.evaluate(() => waqfa.home('wall', { wall: true, wallScene: 'suleymaniye' })); await wait(12000);
   const info = await app.evaluate(() => global.waqfaTest.wall()), s = await home.evaluate(() => waqfa.home('info')); console.log(JSON.stringify(info), JSON.stringify(s.wall)); console.log('gpu', JSON.stringify(await app.evaluate(({ app }) => app.getGPUFeatureStatus())));
   const during = photo('during'); await home.evaluate(() => waqfa.home('wall', { wall: false })); await wait(3000); const after = photo('after');
   console.log('changed', differ(before, during).toFixed(1), 'left over', differ(before, after).toFixed(1));

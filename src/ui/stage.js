@@ -1,25 +1,25 @@
 'use strict';
-// Puts any background, flat or 3D, into an svg and two canvases. Falls back to a flat one when 3D is not possible.
-const Stage = (svg, flat, deep, { fps = 30, still = false } = {}) => {
-  // Without a graphics chip the processor would draw every 3D frame, so such a PC gets a still picture. The test sets localStorage.soft to see motion anyway, in a small picture.
-  const soft = Stage.soft ??= (() => { try { const g = document.createElement('canvas').getContext('webgl2'), r = String(g.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)); g.getExtension('WEBGL_lose_context').loseContext(); return /swiftshader|llvmpipe|basic render/i.test(r); } catch { return false; } })(), trial = soft && localStorage.soft === '1';
-  let a, b, broken = false, name = '', paused = false, clear;
-  const world = (n) => typeof World === 'object' && Scenes.WORLDS.includes(n) && !broken;
-  const part = (which) => { flat.hidden = which !== 'flat'; svg.style.visibility = which === 'flat' ? 'visible' : 'hidden'; deep.hidden = which !== 'deep'; };
+// Shows any background: a drawn one in an svg and a canvas, or a photo that drifts slowly like a camera.
+const Stage = (svg, flat, photo, { fps = 30, still = false } = {}) => {
+  let a, shown = '', url = '', paused = false; const moving = !still && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Two ends of a slow move: closer and to one side, then back. Each photo starts somewhere else.
+  const drift = (img, n) => { const x = n % 2 ? 1 : -1, m = img.animate([{ transform: `scale(1.04) translate(${x * 1.5}%, .8%)` }, { transform: `scale(1.15) translate(${-x * 3}%, -1.2%)` }], { duration: 70000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); if (paused) m.pause(); };
+  function put(name, src) {
+    if (url === src) return; url = src; const img = new Image(), old = [...photo.children]; img.alt = ''; img.className = name === 'own' ? '' : 'p-' + name;
+    img.onload = () => { if (url !== src) return; photo.append(img); if (moving) drift(img, Scenes.WALLS.indexOf(name)); img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: old.length ? 2500 : 400 }).onfinish = () => old.forEach((o) => o.remove()); };
+    img.onerror = () => { if (url === src) { url = ''; photo.replaceChildren(); } }; img.src = src;
+  }
   return {
-    pause(on) { paused = on; a?.pause(on); b?.pause(on); },
-    get deep() { return !deep.hidden; }, get broken() { return broken; },
-    // px is the most pixels to draw, so a 4K screen does not need a gaming card.
-    update(n, now, times, { w, h, rtl = false, px = 2.1e6 }) {
-      if (trial) px = 1e5; else if (soft) px = Math.min(px, 2.1e6);
-      const st = Sky.state(now, times);
-      if (world(n)) try {
-        if (!b) { const c = deep.cloneNode(); deep.replaceWith(c); deep = c; b = World.attach(deep, { fps, still: still || (soft && !trial), quality: soft ? 1 : 2 }); b.pause(paused); }
-        b.update(n, st, { w, h, scale: Math.min(devicePixelRatio || 1, Math.sqrt(px / (w * h))) }); part('deep'); if (a) { a.stop(); a = null; } name = n; return { night: !st.day };
-      } catch (e) { console.warn('3D is not available:', e.message); broken = true; b?.stop?.(); b = null; }
-      const m = Scenes.WORLDS.includes(n) ? Scenes.FLAT[n] : n, o = { w, h, horizon: 0.7, area: [0.62, 0.86], rtl, r: Math.min(w, h) * 0.075, stars: 160, frame: true };
-      a ??= Scenes.attach(flat, still ? 0.02 : fps); a.pause(paused || still); a.update(m, Sky.paint(svg, now, times, o), o); part('flat'); if (b) { b.stop(); b = null; } name = n; return { night: !st.day };
+    pause(on) { paused = on; a?.pause(on); for (const m of photo.getAnimations({ subtree: true })) if (m.effect.getTiming().iterations === Infinity) on ? m.pause() : m.play(); },
+    get photo() { return !photo.hidden; }, get loaded() { return !photo.hidden && !!photo.lastElementChild?.naturalWidth; },
+    update(n, now, times, { w, h, rtl = false, own = '' }) {
+      const st = Sky.state(now, times), night = !st.day; if (n === 'own' && !own) n = 'suleymaniye'; const real = Scenes.WALLS.includes(n);
+      photo.hidden = !real; flat.hidden = real; svg.style.visibility = real ? 'hidden' : 'visible';
+      // After dark a daylight photo is dimmed a little, so it is not the brightest thing in the room.
+      if (real) { a?.stop(); a = null; photo.className = night ? 'night' : ''; put(n, n === 'own' ? own : `photos/${n}.jpg`); shown = n; return { night }; }
+      url = ''; photo.replaceChildren(); const o = { w, h, horizon: 0.7, area: [0.62, 0.86], rtl, r: Math.min(w, h) * 0.075, stars: 160, frame: true };
+      a ??= Scenes.attach(flat, fps); a.pause(paused || !moving); a.update(n, Sky.paint(svg, now, times, o), o); shown = n; return { night };
     },
-    stop() { a?.stop(); b?.stop(); },
+    stop() { a?.stop(); photo.replaceChildren(); url = ''; },
   };
 };
