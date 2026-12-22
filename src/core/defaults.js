@@ -1,5 +1,6 @@
 'use strict';
 module.exports = {
+  language: '', // '' follows Windows
   city: 'Istanbul', lat: 41.0082, lon: 28.9784, method: 'Turkey', hanafiAsr: false,
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   lockPrayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },

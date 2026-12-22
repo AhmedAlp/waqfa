@@ -2,6 +2,7 @@
 import json,sys,os
 d=sys.argv[1]
 en={c['id']:c for c in json.load(open(d+'/quran_en.json'))}
+tr={c['id']:c for c in json.load(open(d+'/quran_tr.json'))}
 # The bundled font cannot draw the open tanween marks U+0656, U+0657 and U+065E as this source uses them,
 # so verses that contain them are left out. The text is never altered to fit.
 pick={
@@ -9,5 +10,5 @@ pick={
  'after':[(13,28),(2,152),(2,186),(94,7),(94,8)],
  'break':[(94,5),(13,28),(2,152),(93,5)],
 }
-out={k:[{'ref':f"{en[s]['transliteration']} {s}:{a}",'ar':en[s]['verses'][a-1]['text'],'en':en[s]['verses'][a-1]['translation']} for s,a in v] for k,v in pick.items()}
+out={k:[{'ref':f"{en[s]['transliteration']} {s}:{a}",'ar':en[s]['verses'][a-1]['text'],'refAr':f"{en[s]['name']} {s}:{a}",'en':en[s]['verses'][a-1]['translation'],'tr':tr[s]['verses'][a-1]['translation']} for s,a in v] for k,v in pick.items()}
 json.dump(out,open(os.path.join(os.path.dirname(__file__),'../src/content/verses.json'),'w'),ensure_ascii=False,indent=1)

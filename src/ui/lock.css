@@ -15,6 +15,6 @@ button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}button.mai
 button:disabled{opacity:.6;cursor:default}button.quiet{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding-inline:12px}
 :focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
 form{margin-top:24px}form div{display:flex;gap:10px;margin-top:6px}input{font:inherit;padding:12px 14px;width:min(320px,50vw);border-radius:10px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);background:#0005;color:var(--ink)}#msg{min-height:1.5em;margin-top:6px}
-figure{max-width:56rem}#ar{font:clamp(24px,2.5vw,38px)/2.1 "Amiri Quran",serif;text-align:right}blockquote{margin-top:.5em;font-size:clamp(16px,1.25vw,19px)}figcaption{margin-top:.4em;font-size:15px;opacity:.85}
+figure{max-width:56rem}#ar{font:clamp(24px,2.5vw,38px)/2.1 "Amiri Quran",serif;text-align:start}[dir=ltr] #ar{text-align:end;direction:rtl;text-align:right}[lang=ar] h1{letter-spacing:0;line-height:1.35}#count{direction:ltr;width:max-content}blockquote{margin-top:.5em;font-size:clamp(16px,1.25vw,19px)}figcaption{margin-top:.4em;font-size:15px;opacity:.85}
 body.side header,body.side #body{visibility:hidden}
 @media(max-height:700px){#ar{font-size:22px}blockquote{font-size:15px}h1{font-size:48px}}

@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const defaults = require('./core/defaults'), pw = require('./core/password');
-const verses = require('./content/verses.json');
+const verses = require('./content/verses.json'), { S, lang } = require('./ui/i18n');
 
 const dev = !app.isPackaged;
 if (dev && process.env.WAQFA_DATA) app.setPath('userData', process.env.WAQFA_DATA);
@@ -13,8 +13,9 @@ app.setAppUserModelId('app.waqfa.desktop');
 
 let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
-const LABEL = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
-const label = (w) => (w.friday && data.settings.fridayPrayer ? 'Friday prayer' : LABEL[w.name]);
+const L = () => lang(data.settings.language || (S[app.getLocale().slice(0, 2)] ? app.getLocale().slice(0, 2) : 'en'));
+const label = (w) => L().prayer(w.name, w.friday && data.settings.fridayPrayer);
+const span = (ms) => { const m = Math.max(0, Math.ceil(ms / 60000)); return L().dur(Math.floor(m / 60), m % 60); };
 const hhmm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 // ---- storage: one JSON file on this PC ----
@@ -61,7 +62,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
+  return { ...v, lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
@@ -87,7 +88,7 @@ function beat() {
   const before = engine.state.session?.key + (engine.state.session?.stage || '');
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs });
-  for (const w of warnings) notify(`${label(w)} in ${w.minutes} minutes`, w.usual ? 'You often need extra time for this one, so here is an earlier heads-up. Find a stopping point.' : 'Finish your thought and save your work.');
+  for (const w of warnings) notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'));
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
 }
 function notify(title, body) { if (Notification.isSupported()) new Notification({ title, body, silent: false }).show(); }
@@ -98,14 +99,14 @@ const icon = () => nativeImage.createFromPath(path.join(__dirname, 'ui/icon.png'
 function updateTray() {
   if (!tray || !data.auth) return;
   const n = engine.next(now()); if (!n) return;
-  const m = Math.ceil((n.start - now()) / 60000), left = m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
-  tray.setToolTip(`${label(n)} at ${hhmm(n.start)}, in ${left}`);
+  const t = L().t, line = `${t('nextAt', { p: label(n), at: hhmm(n.start) })} (${span(n.start - now())})`;
+  tray.setToolTip(line);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: `${label(n)} at ${hhmm(n.start)}, in ${left}`, enabled: false }, { type: 'separator' },
-    { label: 'Open Waqfa', click: () => openHome() },
-    { label: 'Take a break now', click: () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } } },
-    { label: 'Pause locks…', click: () => openHome('pause') }, { type: 'separator' },
-    { label: 'Quit…', click: () => openHome('quit') },
+    { label: line, enabled: false }, { type: 'separator' },
+    { label: t('openApp'), click: () => openHome() },
+    { label: t('breakNow'), click: () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } } },
+    { label: t('pauseMenu'), click: () => openHome('pause') }, { type: 'separator' },
+    { label: t('quitMenu'), click: () => openHome('quit') },
   ]));
 }
 function openHome(ask) {
@@ -124,7 +125,7 @@ onLock('view', () => lockView());
 for (const a of ['goPray', 'notYet', 'snooze']) onLock(a, () => engine[a](now()));
 onLock('prayed', () => {
   const ok = engine.prayed(now());
-  if (ok && !engine.state.session) { const v = pick(verses.after); notify('Recorded. Welcome back.', `${v.en} (${v.ref})`); }
+  if (ok && !engine.state.session) { const v = pick(verses.after); const c = L().code; notify(L().t('welcome'), c === 'ar' ? `${v.ar} (${v.refAr})` : `${v[c]} (${v.ref})`); }
   return ok;
 });
 onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
@@ -135,6 +136,7 @@ function clean(s) {
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
   for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
+  if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
   for (const p of PRAYERS) { if (s.lockPrayers && p in s.lockPrayers) o.lockPrayers[p] = !!s.lockPrayers[p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
   if (Array.isArray(s.fixedLocks)) o.fixedLocks = s.fixedLocks.filter((f) => /^([01]\d|2[0-3]):[0-5]\d$/.test(f.time)).slice(0, 12).map((f) => ({ time: f.time, label: String(f.label || '').slice(0, 60), minutes: num(f.minutes, 1, 60, 10) }));
@@ -146,12 +148,13 @@ function apply(s) {
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] });
 }
 onHome('info', () => {
-  if (!data.auth) return { setup: true, cities: Object.keys(CITIES), settings: data.settings };
+  if (!data.auth) return { setup: true, lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
+onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
 onHome('log', () => data.log);
 onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });
 onHome('setup', (s) => {
@@ -170,7 +173,7 @@ onHome('pause', (password, hours) => {
 });
 onHome('quit', (password) => { if (!passwordOk(password)) return false; quitting = true; app.quit(); return true; });
 onHome('sound', async () => {
-  const r = await dialog.showOpenDialog(home, { title: 'Choose an adhan recording', filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a'] }], properties: ['openFile'] });
+  const r = await dialog.showOpenDialog(home, { title: L().t('chooseAdhan'), filters: [{ name: L().t('audio'), extensions: ['mp3', 'wav', 'ogg', 'm4a'] }], properties: ['openFile'] });
   if (r.canceled) return data.settings.soundFile;
   data.settings.soundFile = r.filePaths[0]; save(); return data.settings.soundFile;
 });

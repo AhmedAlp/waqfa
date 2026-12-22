@@ -77,3 +77,9 @@ test('password hashing', () => { const h = pw.hash('abc1'); assert.ok(pw.check('
 test('verses match the source marks the bundled font can draw', () => {
   for (const list of Object.values(require('../src/content/verses.json'))) for (const v of list) { assert.ok(v.ar && v.en && v.ref); assert.ok(!/[\u0656\u0657\u065e]/.test(v.ar), v.ref); }
 });
+test('all three languages have every string', () => {
+  const { S, lang } = require('../src/ui/i18n'), flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (k === 'city' ? [] : v && typeof v === 'object' ? flat(v, p + k + '.') : [p + k + (typeof v === 'string' ? ':' + (v.match(/\{\w+\}/g) || []).sort().join('') : '')])).sort();
+  assert.deepEqual(flat(S.tr), flat(S.en)); assert.equal(lang('ar').dir, 'rtl');
+  const noQ = (l) => flat(S[l]); assert.deepEqual(noQ('ar'), noQ('en'));
+  for (const f of ['home.js', 'lock.js']) for (const m of require('fs').readFileSync(__dirname + '/../src/ui/' + f, 'utf8').matchAll(/L\.t\('(\w+)'/g)) assert.ok(S.en[m[1]], m[1]);
+});

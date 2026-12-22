@@ -22,6 +22,11 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
 
   await to(app, '2026-12-23T15:26:30+03:00'); let lock = await page(app, 'lock.html'); await lock.waitForSelector("text=I'm going to pray"); await shot(lock, '5-lock');
   assert.equal(await lock.locator('text=Yes, I prayed').count(), 0);
+  for (const [c, dir] of [['ar', 'rtl'], ['tr', 'ltr'], ['en', 'ltr']]) {
+    await home.evaluate((c) => waqfa.home('language', c), c); await lock.waitForFunction((c) => document.documentElement.lang === c, c); assert.equal(await lock.evaluate(() => document.documentElement.dir), dir); if (c !== 'en') await shot(lock, `lock-${c}`);
+    await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
+    for (const p of [lock, home]) assert.ok(!/undefined|\{\w+\}/.test(await p.evaluate(() => document.body.innerText)), c);
+  }
   for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); await jump(app, 5.1); }
   lock = await page(app, 'lock.html'); await lock.waitForSelector('text=is waiting'); assert.equal(await lock.locator('text=more minutes').count(), 0); await shot(lock, '6-blocked');
 
