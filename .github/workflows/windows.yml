@@ -34,6 +34,7 @@ jobs:
           name: waqfa-windows
           path: |
             dist/*.exe
+            dist/*.exe.blockmap
             dist/latest.yml
             shots/*.png
   update:
@@ -63,3 +64,20 @@ jobs:
         run: |
           tzutil //s "Turkey Standard Time"
           mkdir -p shots && node scripts/e2e.js shots desk
+  # A new version number on main is published once every test has passed.
+  release:
+    needs: [build, update, desktop]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: waqfa-windows, path: out }
+      - run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already published"; exit 0; fi
+          gh release create "v$v" --target "$GITHUB_SHA" --title "Waqfa $v" --latest --notes "Install Waqfa-Setup-$v.exe, or choose Check for updates in the app." out/dist/Waqfa-Setup-$v.exe out/dist/Waqfa-Setup-$v.exe.blockmap out/dist/latest.yml
