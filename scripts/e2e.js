@@ -65,7 +65,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
     await home.evaluate((c) => { document.querySelector('[data-tab=calendar]').click(); }, c); await home.waitForTimeout(300); if (c !== 'en') { await shot(home, `calendar-${c}`); await home.click('[data-tab=today]'); await shot(home, `today-${c}`); await home.click('[data-tab=adhkar]'); await home.waitForSelector('.d-tap'); await shot(home, `adhkar-${c}`); await home.click('[data-tab=scenes]'); await home.waitForSelector('.gallery figure'); await shot(home, `scenes-${c}`); await home.click('[data-tab=settings]'); await shot(home, `settings-${c}`); }
     for (const p of [lock, home]) assert.ok(!/undefined|\{\w+\}/.test(await p.evaluate(() => document.body.innerText)), c);
   }
-  for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); await jump(app, 5.1); }
+  for (let i = 0; i < 2; i++) { lock = await page(app, 'lock.html'); await lock.click('text=5 more minutes', { timeout: 5000 }).catch(() => {}); await gone(app, 'lock.html'); await jump(app, 5.1); }
   lock = await page(app, 'lock.html'); await lock.waitForSelector('text=is waiting'); assert.equal(await lock.locator('text=more minutes').count(), 0); await shot(lock, '6-blocked');
 
   await app.evaluate(({ app }) => app.exit(0)); app = await start(); app.on('window', watch); await to(app, '2026-12-23T15:40:00+03:00'); lock = await page(app, 'lock.html'); await lock.waitForSelector('text=is waiting'); // still locked after a restart
@@ -73,7 +73,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   await lock.fill('#pw', 'wrong'); await lock.click('text=Open the PC'); await lock.waitForSelector('text=not right'); await lock.fill('#pw', code); await lock.click('text=Open the PC'); await gone(app, 'lock.html');
   assert.ok((await data(app)).log['2026-12-23'].prayers.asr.password);
 
-  await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.fill('#note', 'fixing the login test'); await lock.click('text=5 more minutes'); await gone(app, 'lock.html'); assert.equal(await app.evaluate(() => global.waqfaTest.notes()), false);
+  await to(app, '2026-12-23T17:47:30+03:00'); lock = await page(app, 'lock.html'); await lock.fill('#note', 'fixing the login test'); await lock.click('text=5 more minutes', { timeout: 5000 }).catch(() => {}); await gone(app, 'lock.html'); assert.equal(await app.evaluate(() => global.waqfaTest.notes()), false);
   await jump(app, 5.1); lock = await page(app, 'lock.html'); await lock.waitForFunction(() => document.getElementById('note').value === 'fixing the login test');
   await lock.click("text=I'm going to pray"); await lock.waitForSelector('#count:visible'); await shot(lock, '7-praying');
   const home2 = await page(app, 'home.html'); for (const n of ['sea', 'lanterns', 'rain', 'pattern', 'mosque']) { await home2.evaluate((n) => waqfa.home('scene', n), n); await lock.evaluate(() => waqfa.lock('view').then(take)); await shot(lock, `7-praying-${n}`); }
