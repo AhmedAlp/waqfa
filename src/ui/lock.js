@@ -21,7 +21,7 @@ function draw() {
   if (!v) return;
   const id = JSON.stringify([v.key, v.stage, v.marked, v.can, openPass, v.snoozesLeft]);
   if (id !== shown) {
-    shown = id; document.body.classList.remove('fajr', 'dhuhr', 'asr', 'maghrib', 'isha', 'break'); document.body.classList.add(v.kind === 'break' ? 'break' : v.name);
+    shown = id;     $('preview').hidden = !v.preview; $('preview').textContent = v.preview ? L.t('previewL') : '';
     [$('title').textContent, $('line').textContent] = words();
     const a = [], c = v.can;
     if (c.prayed) a.push(button(L.t(v.stage === 'praying' ? 'done' : 'yes'), 'prayed', v.stage === 'confirm' || !c.goPray ? 'main' : ''));
@@ -33,8 +33,14 @@ function draw() {
     $('ar').textContent = v.verse.ar; $('en').textContent = L.code === 'ar' ? '' : v.verse[L.code]; $('ref').textContent = L.t('quran', { ref: L.code === 'ar' ? v.verse.refAr : v.verse.ref });
     $('pwl').textContent = L.t('password'); $('openb').textContent = L.t('open');
   }
-  tickView();
+  tickView(); sky();
 }
+function sky() {
+  if (!v) return; const w = innerWidth, h = innerHeight, timed = v.stage === 'praying' || v.stage === 'resting', now = Date.now() + drift, from = v.prayingFrom || v.start;
+  const p = Sky.paint($('sky'), now, v.times, { w, h, horizon: 0.7, area: main ? [0.62, 0.86] : [0.1, 0.9], rtl: L.dir === 'rtl', r: Math.min(w, h) * 0.075, stars: 160, ring: timed ? Math.max(0, (v.until - now) / (v.until - from)) : null });
+  document.body.style.setProperty('--on', p.ground);
+}
+addEventListener('resize', sky); setInterval(sky, 1000);
 function tickView() {
   if (!v) return;
   const now = Date.now() + drift, d = new Date(now);
@@ -42,6 +48,7 @@ function tickView() {
   $('until').textContent = v.kind === 'prayer' ? L.t('endsAt', { p: v.title, at: v.endsAt }) : v.next ? L.t('nextAt', { p: v.next.name, at: v.next.at }) : '';
   const timed = v.stage === 'praying' || v.stage === 'resting', s = Math.max(0, Math.ceil((v.until - now) / 1000));
   $('count').hidden = !timed; $('count').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  document.body.classList.add('ready');
   if (openPass) {
     const wait = Math.ceil((passAt - Date.now()) / 1000), i = $('pw');
     if (wait > 0) { i.disabled = true; $('msg').textContent = L.t('breathe', { n: wait }); }

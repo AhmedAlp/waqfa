@@ -59,10 +59,11 @@ function openLocks() {
 function closeLocks() { const old = locks; locks = []; for (const w of old) if (!w.isDestroyed()) w.destroy(); }
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+const skyTimes = () => Object.fromEntries(Object.entries(dayTimes(new Date(now()), data.settings)).map(([k, t]) => [k, +t]));
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
+  return { ...v, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, sound: data.settings.sound, endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
@@ -70,6 +71,7 @@ function sync() {
   const x = engine.state.session, key = x ? x.key : null;
   if (key !== lockKey) {
     closeLocks(); lockKey = key; failures = 0;
+    if (x && preview && !preview.isDestroyed()) preview.close();
     if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
   }
   if (x && !locks.length && failures < 3) openLocks();
@@ -111,7 +113,7 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    home = new BrowserWindow({ width: 1080, height: 760, minWidth: 720, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    home = new BrowserWindow({ width: 1120, height: 780, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -119,7 +121,14 @@ function openHome(ask) {
 
 // ---- requests from the screens ----
 const from = (e, wins) => wins.some((w) => w && !w.isDestroyed() && w.webContents === e.sender);
-const onLock = (name, fn) => ipcMain.handle('lock:' + name, (e, ...a) => { if (!from(e, locks)) return; const r = fn(...a); sync(); return r; });
+let preview; // a harmless copy of the lock screen: any button closes it
+function previewView() {
+  const n = engine.next(now()), s = data.settings;
+  return { preview: true, kind: 'prayer', key: 'preview', name: n.name, title: label(n), stage: 'ask', start: n.start, now: n.start, endsAt: hhmm(n.end), times: skyTimes(), lang: L().code, verse: verses.prayer[0], sound: false, snoozesLeft: s.maxSnoozes, snoozeMinutes: s.snoozeMinutes, passwordDelay: 0, blocked: false, can: { goPray: true, snooze: s.maxSnoozes > 0 } };
+}
+const onLock = (name, fn) => ipcMain.handle('lock:' + name, (e, ...a) => {
+  if (from(e, [preview])) { if (name === 'view') return previewView(); setImmediate(() => preview && !preview.isDestroyed() && preview.close()); return true; }
+  if (!from(e, locks)) return; const r = fn(...a); sync(); return r; });
 const onHome = (name, fn) => ipcMain.handle('home:' + name, (e, ...a) => (from(e, [home]) ? fn(...a) : undefined));
 onLock('view', () => lockView());
 for (const a of ['goPray', 'notYet', 'snooze']) onLock(a, () => engine[a](now()));
@@ -148,12 +157,19 @@ function apply(s) {
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] });
 }
 onHome('info', () => {
-  if (!data.auth) return { setup: true, lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
+  if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
   return { lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
+onHome('preview', () => {
+  if (preview && !preview.isDestroyed()) return preview.focus();
+  preview = new BrowserWindow({ fullscreen: true, frame: false, backgroundColor: '#0f2230', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+  preview.webContents.on('before-input-event', (_, i) => { if (i.type === 'keyDown' && i.key === 'Escape') preview.close(); });
+  preview.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: '1' } });
+});
+onHome('markAll', (d) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, 'prayed', now()); sync(); });
 onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
 onHome('log', () => data.log);
 onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });

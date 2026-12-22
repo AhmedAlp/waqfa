@@ -1,0 +1,4 @@
+@font-face{font-family:Readex;font-weight:160 700;src:url(readex-latin.woff2);unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Readex;font-weight:160 700;src:url(readex-latin-ext.woff2);unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:Readex;font-weight:160 700;src:url(readex-arabic.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Amiri Quran";src:url(amiri-quran.woff2)}
