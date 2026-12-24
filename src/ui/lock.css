@@ -5,6 +5,7 @@ body{--ink:#fff;--on:#101a33;--gold:#ffd98a;height:100vh;overflow:hidden;color:v
 #shade{background:linear-gradient(to right,#050a18e0,#050a1899 34%,#050a1800 66%),linear-gradient(to top,#050a18e6,#050a1866 24%,#050a1800 44%),linear-gradient(#050a1880,#050a1800 16%)}[dir=rtl] #shade{background:linear-gradient(to left,#050a18e0,#050a1899 34%,#050a1800 66%),linear-gradient(to top,#050a18e6,#050a1866 24%,#050a1800 44%),linear-gradient(#050a1880,#050a1800 16%)}
 main{--edge:clamp(28px,5.4vw,104px);position:relative;height:100%;padding:clamp(20px,4.5vh,48px) var(--edge) clamp(20px,4.6vh,52px);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;column-gap:48px}
 header{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline}#clock{font-size:clamp(28px,2.4vw,46px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+header .quiet{font-size:16px;padding:6px 0;margin-inline-start:28px}#until{margin-inline-start:auto}#verse{transition:opacity .6s}#verse.turn{opacity:0}
 #body{align-self:center;display:flex;align-items:center;gap:clamp(28px,3.4vw,64px)}#body>div:last-child{max-width:46rem}
 h1{font-size:clamp(40px,5vw,92px);line-height:1.1;font-weight:600;letter-spacing:-.03em;text-wrap:balance}[lang=ar] h1{letter-spacing:0;line-height:1.3}
 #line{margin-top:.6em;font-size:clamp(18px,1.35vw,24px);max-width:32em;text-wrap:pretty}
@@ -22,7 +23,7 @@ form{margin-top:22px}form div{display:flex;gap:10px;margin-top:6px}input{font:in
 #adhkar{grid-area:1/1/4/3;align-self:center;--dface:#0b1230;--dhover:#182252;--dring:#ffe2a6;--dtrack:#ffffff40;max-width:72rem;position:relative;background:#0b1230d9;border-radius:28px;padding:clamp(24px,4vh,48px)}#adhkar h1{font-size:clamp(28px,2.6vw,44px);margin-bottom:12px}#adhkar .leave{margin-top:20px}
 figure{grid-column:1/3;max-width:min(100%,78rem)}
 #ar{font:clamp(24px,2.2vw,42px)/1.9 "Amiri Quran",serif;direction:rtl;width:fit-content;max-width:100%}
-blockquote{margin-top:.1em;font-size:clamp(15px,1.05vw,20px)}figcaption{margin-top:.3em;font-size:14px;opacity:.85}
+blockquote{margin-top:.45em;font-size:clamp(15px,1.05vw,20px)}figcaption{margin-top:.3em;font-size:14px;opacity:.85}
 #preview{position:fixed;z-index:2;top:16px;left:50%;transform:translateX(-50%);background:#fff;color:#14213d;padding:8px 20px;border-radius:99px;font-size:15px;font-weight:500}
 body.side header,body.side #body,body.side #panel,body.side figure,body.side #shade{display:none}body.side #adhkar{display:none}
 @media(max-width:1180px){#panel{width:270px}main{column-gap:28px}}@media(max-width:940px){#panel{display:none}}

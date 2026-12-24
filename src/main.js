@@ -42,11 +42,14 @@ const passwordOk = (t) => !!data.auth && (pw.check(t, data.auth.password) || pw.
 
 // ---- lock windows: one per monitor ----
 let locks = [], lockKey = null, verse = null, failures = 0;
+let builtFor = ''; const monitors = () => JSON.stringify(screen.getAllDisplays().map((d) => [d.id, d.bounds, d.scaleFactor]));
 function openLocks() {
+  builtFor = monitors();
+  // Not 'resizable: false': Windows then limits the window to less than the screen, and the taskbar stays up.
   const main = screen.getPrimaryDisplay().id;
   locks = screen.getAllDisplays().map((d) => {
-    const w = new BrowserWindow({ ...d.bounds, frame: false, resizable: false, movable: false, minimizable: false, closable: false, skipTaskbar: true,
-      show: false, backgroundColor: '#0f2230', kiosk: true, alwaysOnTop: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    const w = new BrowserWindow({ ...d.bounds, frame: false, thickFrame: false, movable: false, minimizable: false, closable: false, skipTaskbar: true,
+      show: false, backgroundColor: '#0f2230', fullscreen: true, alwaysOnTop: true, webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     w.isMain = d.id === main;
     w.setAlwaysOnTop(true, 'screen-saver');
     w.on('close', (e) => { if (locks.includes(w)) e.preventDefault(); });
@@ -56,7 +59,7 @@ function openLocks() {
     w.webContents.on('render-process-gone', failed);
     w.webContents.on('did-fail-load', failed);
     w.webContents.on('unresponsive', failed);
-    w.once('ready-to-show', () => { w.show(); if (w.isMain) w.focus(); screenState.cover(w); raiseLocks(); });
+    w.once('ready-to-show', () => { w.show(); if (w.isMain) w.focus(); w.setAlwaysOnTop(true, 'screen-saver'); screenState.cover(w); raiseLocks(); });
     w.loadFile(path.join(__dirname, 'ui/lock.html'), { query: { main: w.isMain ? '1' : '0' } });
     return w;
   });
@@ -78,10 +81,13 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const skyTimes = () => Object.fromEntries(Object.entries(dayTimes(new Date(now()), data.settings)).map(([k, t]) => [k, +t]));
 const sceneNow = () => Scenes.pick(data.settings.scene, engine.current(now())?.name), lockScene = () => { const n = Scenes.pickLock(data.settings.scene, engine.current(now())?.name, now()); return n === 'own' && !ownUrl() ? 'kaaba' : n; };
+// The azkar a lock opens with: another one first each time, so the same few are not always heard.
+let calmFrom = 0;
+const calm = () => ({ calm: data.settings.calmMinutes, azkar: dhikr.map((x, i) => ({ ...x, voice: voices.of('dhikr', i) })).map((_, i, l) => l[(i + calmFrom) % l.length]) });
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), sceneSound: data.settings.sceneSound, sound: data.settings.sound, volume: loud(data.settings.volume), endsAt: v.end && hhmm(v.end),
+  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), ...calm(), sceneSound: data.settings.sceneSound, sound: data.settings.sound, volume: loud(data.settings.volume), endsAt: v.end && hhmm(v.end),
     adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
@@ -107,7 +113,7 @@ const MUTE_KEY = 'Ctrl+Alt+Shift+M'; let muteKey = false;
 function setMuted(on) {
   data.settings.muted = !!on; save(); hush(); updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'mute');
 }
-function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); }
+function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); }
 function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
 
 // Every notification is this one small card: dhikr, prayer warnings and the end of a break. It never takes the keyboard.
@@ -170,7 +176,7 @@ function panelView(s = data.settings) {
     days: s.wallDays ? { ahead: days.ahead(t, off), fast: days.fast(t, off) } : null };
 }
 const wallView = () => { const s = data.settings, free = s.wallSound && !quiet() && !engine.state.session && !show, wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: panelView(), own: ownUrl() }; };
-const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); if (data.settings.remindSound && data.settings.remindVoice && data.settings.dhikr) voices.get(); };
+const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); if (data.settings.calmMinutes) voices.get(); if (data.settings.remindSound && data.settings.remindVoice && data.settings.dhikr) voices.get(); };
 const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel', 'wallMonth', 'wallAzkar', 'wallDays', 'wallClock'];
 function setWall(p) {
   const s = data.settings; for (const k of WALL) if (typeof p[k] === 'boolean') s[k] = p[k];
@@ -192,6 +198,7 @@ function sync() {
     if (!x && engine.state.note && !engine.state.waitingBreak && !snoozing()) showNote();
     if (x) { closeCard(); closeShow(); }
     if (x && preview && !preview.isDestroyed()) preview.close();
+    if (x) calmFrom += 3;
     if (x) verse = pick(x.kind === 'break' ? verses.break : verses.prayer);
   }
   if (x && !locks.length && failures < 3) openLocks();
@@ -256,7 +263,7 @@ const from = (e, wins) => wins.some((w) => w && !w.isDestroyed() && w.webContent
 let preview; // a harmless copy of the lock screen: any button closes it
 function previewView() {
   const n = engine.next(now()), s = data.settings;
-  return { preview: true, kind: 'prayer', key: 'preview', name: n.name, title: label(n), stage: 'ask', start: n.start, now: n.start, endsAt: hhmm(n.end), times: skyTimes(), lang: L().code, verse: verses.prayer[0], scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), volume: 0, sound: false, snoozesLeft: s.maxSnoozes, snoozeMinutes: s.snoozeMinutes, passwordDelay: 0, blocked: false, can: { goPray: true, snooze: s.maxSnoozes > 0 } };
+  return { preview: true, kind: 'prayer', key: 'preview', name: n.name, title: label(n), stage: 'ask', start: n.start, now: n.start, endsAt: hhmm(n.end), times: skyTimes(), lang: L().code, verse: verses.prayer[0], scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), ...calm(), sceneSound: s.sceneSound, sound: s.sound, volume: loud(s.volume), adhan: '', snoozesLeft: s.maxSnoozes, snoozeMinutes: s.snoozeMinutes, passwordDelay: 0, blocked: false, can: { goPray: true, snooze: s.maxSnoozes > 0 } };
 }
 const onLock = (name, fn) => ipcMain.handle('lock:' + name, (e, ...a) => {
   if (from(e, [preview])) { if (name === 'view') return previewView(); setImmediate(() => preview && !preview.isDestroyed() && preview.close()); return true; }
@@ -279,7 +286,7 @@ onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
 const sceneOk = (n) => n === 'auto' || Scenes.NAMES.includes(n) || Scenes.PHOTOS.includes(n) || (n === 'own' && !!ownUrl());
 function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
-  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
   for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (sceneOk(s.scene)) o.scene = s.scene;
@@ -360,7 +367,8 @@ app.on('web-contents-created', (_, c) => { c.setWindowOpenHandler(() => ({ actio
 app.whenReady().then(() => {
   load();
   try { tray = new Tray(trayIcon()); tray.on('click', () => openHome()); } catch {}
-  const rebuild = () => { if (locks.length) { closeLocks(); sync(); } };
+  // Only for a real change of monitors. The taskbar coming or going also reports a change, and must not build the lock again.
+  const rebuild = () => { if (locks.length && builtFor !== monitors()) { closeLocks(); sync(); } };
   screen.on('display-added', rebuild); screen.on('display-removed', rebuild); screen.on('display-metrics-changed', rebuild);
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
   if (data.auth) startup();

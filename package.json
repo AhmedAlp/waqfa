@@ -1,6 +1,6 @@
 {
   "name": "waqfa",
-  "version": "0.11.3",
+  "version": "0.12.0",
   "description": "Prayer times and a smart screen lock",
   "main": "src/main.js",
   "scripts": {
