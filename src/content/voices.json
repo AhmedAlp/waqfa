@@ -1,0 +1,146 @@
+{
+ "about": "Recordings the app downloads once and keeps on the PC. Same order as reminders.json and the 'day' list of verses.json. Verses: Sheikh Ali Al-Hudhaify, from alquran.cloud. Dhikr: Hamad Al-Duraihem, Hisn al-Muslim (hisnmuslim.com), from rn0x/Adhkar-json. 'from' and 'to' skip chapter titles and spoken counts.",
+ "dhikr": [
+  {
+   "id": "dhikr-91",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/91.mp3",
+   "sha256": "1b743aafba753a144f72761044876f8036c485bcf6ccd4a9abf942c28318b444",
+   "gain": 0.88,
+   "to": 3.5
+  },
+  {
+   "id": "dhikr-96",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/96.mp3",
+   "sha256": "056b361984d4550623043cca7c3599c9caf4d5008fa75ed1fa568abb69c30db5",
+   "gain": 0.83,
+   "from": 0.6,
+   "to": 4.6
+  },
+  {
+   "id": "dhikr-265",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/265.mp3",
+   "sha256": "9322ec53a6db44fbcbac7cf285a8355ee9d73d4b6c864faa03d51845c21a3a32",
+   "gain": 0.68,
+   "from": 3.4,
+   "to": 12.25
+  },
+  {
+   "id": "dhikr-98",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/98.mp3",
+   "sha256": "8fcd6a491203dff8c2ed635462c23b81e7079227464ea4cca719bf63b5bd20d2",
+   "gain": 1,
+   "from": 0.6,
+   "to": 5.1
+  },
+  {
+   "id": "dhikr-22",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/22.mp3",
+   "sha256": "f06a1544478191cecf5b48d2c388ade08f8f08db0b60470da747c65cc017c032",
+   "gain": 0.86,
+   "from": 13.2
+  },
+  {
+   "id": "dhikr-59",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/59.mp3",
+   "sha256": "2d16ca7655ed72525b8d461c1a1e939afab9214575f9325ca8773f461ee0582f",
+   "gain": 0.8,
+   "from": 1.1
+  },
+  {
+   "id": "dhikr-93",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/93.mp3",
+   "sha256": "a0b274af9c3006334f6a09c8632542f6310cab8bbaf2b662287a714eea0e1b39",
+   "gain": 0.71,
+   "from": 0.4,
+   "to": 10.9
+  },
+  {
+   "id": "dhikr-88",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/88.mp3",
+   "sha256": "0ab04832456d070e7e3154cbb3a064a4f60371181b1be332824944387f697e7e",
+   "gain": 0.72,
+   "from": 0.8,
+   "to": 14.9
+  }
+ ],
+ "verses": [
+  {
+   "id": "verse-13-28",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/1735.mp3",
+   "sha256": "ae8528f2f86eece0b6370572d3a2b0fcd7d5b5927668ff5629946d344efd9744",
+   "gain": 0.67
+  },
+  {
+   "id": "verse-94-5",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/6095.mp3",
+   "sha256": "094585d3f7ce2dcba3808a95ce4b6be44e9d2602f981c93c909ccdbcffb1a782",
+   "gain": 0.58
+  },
+  {
+   "id": "verse-2-152",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/159.mp3",
+   "sha256": "e896a556e74da6fbbd61d63a3416aac2a6c5d10f4c03c6b7f592845c1cf15707",
+   "gain": 0.93
+  },
+  {
+   "id": "verse-39-53",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4111.mp3",
+   "sha256": "2451489da5b5193c43020a342922764209b8b40ed59ddf20353a9141f324fb42",
+   "gain": 0.58
+  },
+  {
+   "id": "verse-11-115",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/1588.mp3",
+   "sha256": "2947341739c2dbd01cc6ccd68fd6032a1f24d47218f46c44a2bff7efdf7bbc1c",
+   "gain": 0.65
+  },
+  {
+   "id": "verse-50-16",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4646.mp3",
+   "sha256": "2cfbdb8945b82974e4287ddba60e60860dbe292c03ce39ac679ef56f7b3bc607",
+   "gain": 0.6
+  },
+  {
+   "id": "verse-2-153",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/160.mp3",
+   "sha256": "046d5fd911af9cbd13629ce9ae3aa3e9609f691681578de162daa56c75b13a07",
+   "gain": 0.72
+  },
+  {
+   "id": "verse-3-139",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/432.mp3",
+   "sha256": "1f16d52d1f286fd315a0e01f362391b27688ebf8234731e24c2a946c8e06e336",
+   "gain": 0.74
+  },
+  {
+   "id": "verse-2-186",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/193.mp3",
+   "sha256": "65b38cd2622e355498fb5a86cb8efb7816504b70a56b18f25fa0ee48128138b6",
+   "gain": 0.74
+  },
+  {
+   "id": "verse-16-128",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/2029.mp3",
+   "sha256": "54a643c35f484ac05491eaad1241ed3ef674e32c2fc66235cc8a4c481620b6af",
+   "gain": 0.8
+  },
+  {
+   "id": "verse-53-39",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4823.mp3",
+   "sha256": "6f393eb4673641530e07608bd9392eb71f66e2cfb4bdc4d3eb4387c25ee0df5f",
+   "gain": 0.56
+  },
+  {
+   "id": "verse-93-5",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/6084.mp3",
+   "sha256": "5241fc5e4c79c19e3248c5d5e7c255f9db46c977a52fbbbfcaa420e08464e13c",
+   "gain": 0.59
+  },
+  {
+   "id": "verse-3-8",
+   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/301.mp3",
+   "sha256": "278a48fd7fcf50ba6982668289560730672b6a1c2e1581a6db96da3011ecc8e1",
+   "gain": 0.6
+  }
+ ]
+}

@@ -31,7 +31,7 @@ function close() { const old = wins; wins = []; for (const { w } of old) if (!w.
 function push() { for (const x of wins) if (!x.w.isDestroyed()) x.w.webContents.send('wall', full(x)); }
 function full({ m }) {
   const why = seen[m.name]?.reasons || [], away = why.some((r) => ['fullscreen', 'locked', 'displayOff'].includes(r)), v = view();
-  return { ...v, primary: m.primary, words: v.showWords && m.primary ? v.words : null, panel: m.primary ? v.panel : null, paused: away || why.includes('covered'), motion: v.motion && !why.includes('batterySaver'), sound: v.sound && m.primary && !away };
+  return { ...v, primary: m.primary, words: m.primary ? v.words : null, panel: m.primary ? v.panel : null, paused: away || why.includes('covered'), motion: v.motion && !why.includes('batterySaver'), sound: v.sound && m.primary && !away, hear: v.hear && m.primary && !away };
 }
 module.exports = {
   // makeView is asked for what to show whenever something changes.

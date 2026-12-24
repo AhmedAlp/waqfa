@@ -38,7 +38,7 @@ function sky() {
 const layer = Scenes.attach($('scene'));
 addEventListener('resize', sky);
 document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if (why === 'wall' && tab === 'scenes') return; if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('changed', (why) => { if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -65,9 +65,12 @@ function adhkarLine(d) { const a = log[d]?.adhkar; return a ? [a.morning && L.t(
 async function adhkar() {
   dset ??= info.now < info.times.asr.ms && info.now >= info.times.fajr.ms ? 'morning' : 'evening';
   const all = await waqfa.home('adhkar'), box = el('div', { id: 'dbox' }), done = log[info.today]?.adhkar || {};
-  const begin = () => Adhkar.run(box, all[dset], L, async () => { if (dset !== 'after') await waqfa.home('adhkarDone', dset); box.replaceChildren(el('div', {}, el('h2', {}, L.t('dDone')), el('p', { className: 'soft' }, L.t('dDoneL')), el('button', { style: 'margin-top:14px', onclick: begin }, L.t('dAgain')))); });
+  const book = dset !== 'after', brief = book && localStorage.short === '1', list = brief ? Adhkar.short(all[dset]) : all[dset], id = `${info.today} ${dset} ${brief}`;
+  // The place is kept for the day, so the reader can stop and come back.
+  const mark = (localStorage.place || '').split('|'), keep = book ? { at: mark[0] === id ? JSON.parse(mark[1]) : [0, 0], save: (at) => { localStorage.place = `${id}|${JSON.stringify(at)}`; } } : null;
+  const begin = () => Adhkar.run(box, list, L, async () => { if (dset !== 'after') await waqfa.home('adhkarDone', dset); box.replaceChildren(el('div', {}, el('h2', {}, L.t('dDone')), el('p', { className: 'soft' }, L.t('dDoneL')), el('button', { style: 'margin-top:14px', onclick: () => { if (keep) keep.at = [0, 0]; begin(); } }, L.t('dAgain')))); }, keep);
   if (tab !== 'adhkar') return;
-  $('view').replaceChildren(el('div', { className: 'sets' }, ...[['morning', 'dMorning'], ['evening', 'dEvening'], ['after', 'dAfter']].map(([k, t]) => { const b = el('button', { onclick: () => { dset = k; refresh(); } }, L.t(t) + (done[k] === true ? ' ✓' : '')); b.setAttribute('aria-pressed', k === dset); return b; })), box);
+  $('view').replaceChildren(el('div', { className: 'sets' }, ...[['morning', 'dMorning'], ['evening', 'dEvening'], ['after', 'dAfter']].map(([k, t]) => { const b = el('button', { onclick: () => { dset = k; refresh(); } }, L.t(t) + (done[k] === true ? ' ✓' : '')); b.setAttribute('aria-pressed', k === dset); return b; }), book ? el('label', { className: 'opt brief' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', id: 'brief', checked: brief, onchange: (e) => { localStorage.short = e.target.checked ? '1' : ''; refresh(); } }), el('span', {}, L.t('dShort'))) : null), ...(book ? [el('p', { className: 'soft src' }, L.t(brief ? 'dShortL' : 'dBook', { n: list.length }))] : []), box);
   begin();
 }
 let live = [], place = 'desk'; const thumbs = () => { live.forEach((x) => x.stop()); live = []; };
@@ -84,9 +87,11 @@ function scenes() {
     f.dataset.s = n; return f; });
   const press = (text, on, fn, id) => { const b = el('button', { onclick: fn }, text); b.setAttribute('aria-pressed', on); if (id) b.id = id; return b; };
   const flip = (k, text) => el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', checked: s[k], id: k, onchange: (e) => wall({ [k]: e.target.checked }) }), el('span', {}, L.t(text)));
+  const pickOne = (k, text, list) => el('label', { className: 'opt' }, el('span', {}, L.t(text)), el('select', { id: k, onchange: (e) => wall({ [k]: k === 'wallGap' ? +e.target.value : e.target.value }) }, ...list.map(([v, t]) => el('option', { value: v, selected: v === s[k] }, t))));
   $('view').replaceChildren(...[el('div', { className: 'bar' }, el('div', { className: 'sets' }, press(L.t('placeDesk'), desk, () => { place = 'desk'; scenes(); }, 'placeDesk'), press(L.t('placeApp'), !desk, () => { place = 'app'; scenes(); }, 'placeApp')), el('div', { className: 'sets' }, press(L.t('sceneAuto'), auto && (!desk || s.wall), () => use(auto && (!desk || s.wall) ? shown : 'auto'), 'auto'), desk ? press(L.t('wallMix'), cur === 'mix' && s.wall, () => use(cur === 'mix' && s.wall ? shown : 'mix'), 'mix') : '')),
     el('div', { className: 'sline' }, el('p', { className: 'soft' }, desk && w.failed ? L.t('wallFail') : desk && !s.wall ? L.t('wallOffL') : L.t(desk ? (auto ? 'wallAutoL' : cur === 'mix' ? 'wallMixL' : 'wallL') : auto ? 'sceneAutoL' : 'sceneL', { s: L.t('s_' + shown) }))),
     desk ? el('div', { className: 'opts' }, flip('wall', 'wallOn'), ...(s.wall ? [flip('wallMotion', 'wallMotion'), flip('wallSound', 'wallSound'), flip('wallWords', 'wallWords'), flip('wallPanel', 'wallPanel')] : [])) : null,
+    desk && s.wall && s.wallSound ? el('div', { className: 'opts hear' }, pickOne('wallPlay', 'hear', [['voice', L.t('hearVoice')], ['nature', L.t('hearNature')], ['both', L.t('hearBoth')]]), s.wallPlay === 'nature' ? null : pickOne('wallGap', 'gap', [2, 5, 10, 15, 30, 60].map((n) => [n, L.dur(0, n)])), s.wallPlay === 'nature' ? null : el('span', { className: 'soft' }, L.t(info.voices.ready ? 'reciters' : info.voices.failed ? 'voicesFail' : 'voicesLoad'))) : null,
     el('div', { className: desk ? 'gallery four' : 'gallery' }, ...cards)].filter(Boolean));
 }
 function calendar() {

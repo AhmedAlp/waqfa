@@ -46,5 +46,21 @@ const Sounds = (() => {
       get playing() { return now; }, get context() { return c; }, get out() { return out; },
     };
   }
-  return { play, ambience };
+  // One recitation at a time. 'from' and 'to' are seconds in the recording, 0 means to its end.
+  function reader() {
+    let a, watch;
+    const end = () => { clearInterval(watch); const x = a; a = null; return x; };
+    const fade = (x) => { const t = setInterval(() => { if (x.volume <= 0.06) { clearInterval(t); x.pause(); } else x.volume = Math.max(0, x.volume - 0.05); }, 25); };
+    return {
+      play(clip, volume, done) {
+        const old = end(); if (old) fade(old); const x = (a = new Audio(clip.src)), over = () => { if (a === x) { end(); x.pause(); done(); } };
+        x.gain = clip.gain; x.volume = (volume / 100) * clip.gain; x.onended = x.onerror = over; x.currentTime = clip.from;
+        watch = setInterval(() => { if (clip.to && x.currentTime >= clip.to) over(); }, 30); x.play().catch(over);
+      },
+      stop() { const x = end(); if (x) fade(x); },
+      set volume(v) { if (a) a.volume = (v / 100) * a.gain; },
+      get on() { return !!a; }, get at() { return a ? a.currentTime : 0; },
+    };
+  }
+  return { play, ambience, reader };
 })();

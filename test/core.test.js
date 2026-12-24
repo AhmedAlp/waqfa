@@ -115,3 +115,15 @@ test('every reminder has its text, translations and source', () => {
   for (const d of require('../src/content/reminders.json')) for (const k of ['ar', 'en', 'tr', 'ref', 'refAr', 'refTr']) assert.ok(d[k], d.en + ' ' + k);
   assert.ok(require('../src/content/verses.json').day.length >= 10);
 });
+test('every dhikr and verse of the day has its own checked recording', () => {
+  const v = require('../src/content/voices.json'), all = [...v.dhikr, ...v.verses], day = require('../src/content/verses.json').day;
+  assert.equal(v.dhikr.length, require('../src/content/reminders.json').length); assert.deepEqual(v.verses.map((c) => c.id), day.map((x) => 'verse-' + x.ref.split(' ').at(-1).replace(':', '-')));
+  assert.equal(new Set(all.map((c) => c.sha256)).size, all.length); for (const c of all) { assert.match(c.sha256, /^[0-9a-f]{64}$/); assert.match(c.url, /^https:/); assert.ok(c.gain > 0 && c.gain <= 1 && (!c.to || c.to > (c.from || 0))); }
+});
+test("Al-Ma'thurat is complete, with its counts, its short version and the sunset wird in the evening", () => {
+  const a = require('../src/content/adhkar.json'), count = (l) => l.map((d) => d.count).join(' '), text = (l) => l.flatMap((d) => d.parts).map((p) => p.ar).join(' ');
+  assert.equal(count(a.morning), '1 1 1 1 1 1 1 7 1 1 1 1 1 1 1 1 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 10 100 10 3 1'); assert.equal(count(a.evening), count(a.morning) + ' 1 1');
+  assert.equal(a.morning.filter((d) => d.short).length, 24); assert.ok(a.evening.slice(-2).every((d) => d.rabita && !d.short)); assert.ok(a.morning.every((d) => !d.rabita));
+  assert.ok(text(a.morning).includes('أَصْبَحْنَا') && !text(a.morning).includes('أَمْسَيْنَا')); assert.ok(text(a.evening).includes('أَمْسَيْنَا') && !text(a.evening).includes('أَصْبَحْنَا'));
+  for (const d of [...a.morning, ...a.evening]) { assert.ok(d.parts.length === 1 || d.count === 1); assert.ok(!d.quran || d.refAr); for (const p of d.parts) for (const k of ['ar', 'en', 'tr']) assert.ok(p[k] && !/[|[\]]{2}/.test(p[k]), d.ref + k); }
+});

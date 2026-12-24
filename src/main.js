@@ -3,7 +3,7 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, screen, powerMoni
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
-const wallpaper = require('./wallpaper'), updater = require('./updater'), meeting = require('./meeting'), adhkar = require('./content/adhkar.json');
+const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), adhkar = require('./content/adhkar.json');
 const defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
@@ -113,9 +113,10 @@ function openShow(name) {
   if (engine.state.session || !Scenes.ALL.includes(name)) return;
   showName = name; closeShow();
   show = new BrowserWindow({ ...screen.getDisplayMatching(home.getBounds()).bounds, fullscreen: true, frame: false, icon: icon(), backgroundColor: '#0b1230', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
-  show.loadFile(path.join(__dirname, 'ui/show.html')); show.on('closed', () => { show = null; wallpaper.push(); }); wallpaper.push();
+  show.loadFile(path.join(__dirname, 'ui/show.html')); show.on('closed', () => { show = null; wallpaper.push(); }); wallpaper.push(); needVoices();
 }
-const words = () => { const c = L().code; return dhikr.flatMap((x, i) => { const y = verses.day[i % verses.day.length]; return [{ ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] }, { ar: y.ar, text: c === 'ar' ? '' : y[c], ref: L().t('quran', { ref: c === 'ar' ? y.refAr : y.ref }) }]; }); };
+// A dhikr, then a verse, until every verse has had its turn.
+const words = () => { const c = L().code; return verses.day.flatMap((y, i) => { const k = i % dhikr.length, x = dhikr[k]; return [{ voice: voices.of('dhikr', k), ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] }, { voice: voices.of('verses', i), ar: y.ar, text: c === 'ar' ? '' : y[c], ref: L().t('quran', { ref: c === 'ar' ? y.refAr : y.ref }) }]; }); };
 // The user's own picture is copied next to the settings, so moving the original does not break the wallpaper.
 const ownFile = () => { const n = data.settings.wallOwn, f = n && path.join(app.getPath('userData'), path.basename(n)); return f && fs.existsSync(f) ? f : ''; }, ownUrl = () => (ownFile() ? pathToFileURL(ownFile()).href : '');
 // The last notice also stays on the wallpaper for a while, for someone who was away from the screen.
@@ -126,18 +127,20 @@ function panelView() {
   return { hijri: data.settings.hijriOffset, next: n ? L().t('inTime', { p: label(n), t: span(n.start - now()) }) : '', note: notice && { title: notice.title, text: notice.text },
     list: PRAYERS.map((p) => ({ name: L().prayer(p), at: hhmm(t[p]), prayed: ['prayed', 'madeup'].includes(day[p]?.status), state: cur?.name === p && t[p] <= now() ? 'now' : t[p] < now() ? 'past' : '' })) };
 }
-const wallView = () => { const s = data.settings; return { name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: s.wallSound && !onCall && !engine.state.session && !show, showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: s.wallPanel ? panelView() : null, own: ownUrl() }; };
+const wallView = () => { const s = data.settings, free = s.wallSound && !onCall && !engine.state.session && !show, wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: s.wallPanel ? panelView() : null, own: ownUrl() }; };
+const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); };
 const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel'];
 function setWall(p) {
   const s = data.settings; for (const k of WALL) if (typeof p[k] === 'boolean') s[k] = p[k];
   if (['auto', 'mix'].includes(p.wallScene) || (Scenes.PHOTOS.includes(p.wallScene) || (p.wallScene === 'own' && ownUrl()))) s.wallScene = p.wallScene;
-  wallpaper.set(s.wall); updateTray(); save(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'wall');
+  if (['voice', 'nature', 'both'].includes(p.wallPlay)) s.wallPlay = p.wallPlay; if ([2, 5, 10, 15, 30, 60].includes(p.wallGap)) s.wallGap = p.wallGap;
+  needVoices(); wallpaper.set(s.wall); updateTray(); save(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'wall');
 }
 ipcMain.handle('wall:view', (e) => wallpaper.view(e.sender));
 ipcMain.handle('show:view', (e) => {
   if (!from(e, [show])) return null; const n = engine.next(now()), c = L().code;
   return { name: showName, lang: c, now: now(), times: skyTimes(), volume: data.settings.volume, next: n && L().t('nextAt', { p: label(n), at: hhmm(n.start) }),
-    words: words(), own: ownUrl() };
+    words: words(), hear: data.settings.wallPlay !== 'nature' && voices.state.ready, nature: data.settings.wallPlay !== 'voice', own: ownUrl() };
 });
 ipcMain.handle('show:close', (e) => { if (from(e, [show])) setImmediate(closeShow); });
 function sync() {
@@ -249,7 +252,7 @@ function apply(s) {
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { own: ownUrl(), wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { own: ownUrl(), voices: voices.state, wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });
@@ -308,8 +311,9 @@ app.whenReady().then(() => {
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
   if (data.auth) startup();
   updater.start(() => { updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'update'); });
+  voices.start(() => { wallpaper.push(); if (show && !show.isDestroyed()) show.webContents.send('wall'); if (home && !home.isDestroyed()) home.webContents.send('changed', 'voices'); }); if (data.auth) needVoices();
   watchCalls(); wallpaper.start(wallView); if (data.auth && data.settings.wall) wallpaper.set(true);
   updateTray(); beat(); if (data.auth) sync();
   setInterval(beat, 1000);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { onCall = on; }, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { onCall = on; wallpaper.push(); }, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };

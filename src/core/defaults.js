@@ -11,6 +11,6 @@ module.exports = {
   adhkarAfter: true, waitForCalls: true,
   dhikr: true, verses: true, remindEvery: 60, remindSound: true, volume: 70, // reminders in the corner, counted in active minutes
   scene: 'auto', sceneSound: false, // the background, and whether the lock screen plays its sound
-  wall: false, wallScene: 'auto', wallMotion: true, wallSound: false, wallWords: true, wallPanel: true, wallOwn: '', // the Windows desktop
+  wall: false, wallScene: 'auto', wallMotion: true, wallSound: false, wallPlay: 'voice', wallGap: 5, wallWords: true, wallPanel: true, wallOwn: '', // the Windows desktop
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };

@@ -4,101 +4,1192 @@
    "ar": "أَسْتَغْفِرُ اللَّهَ",
    "en": "I ask Allah for forgiveness.",
    "count": 3,
-   "ref": "Muslim"
+   "ref": "Muslim",
+   "tr": "Allah'tan bağışlanma dilerim."
   },
   {
    "ar": "اللَّهُمَّ أَنْتَ السَّلاَمُ، وَمِنْكَ السَّلاَمُ، تَبَارَكْتَ يَا ذَا الْجَلاَلِ وَالْإِكْرَامِ",
    "en": "O Allah, You are As-Salam and from You is all peace, blessed are You, O Possessor of majesty and honour.",
    "count": 1,
-   "ref": "Muslim"
+   "ref": "Muslim",
+   "tr": "Allah'ım, sen Selâm'sın, selamet sendendir. Ey celal ve ikram sahibi, sen ne yücesin."
   },
   {
    "ar": "سُبْحَانَ اللَّهِ، وَالْحَمْدُ لِلَّهِ، وَاللَّهُ أَكْبَرُ",
    "en": "How perfect Allah is, all praise is for Allah, and Allah is the greatest.",
    "count": 33,
-   "ref": "Muslim"
+   "ref": "Muslim",
+   "tr": "Allah eksikliklerden uzaktır, hamd Allah'a mahsustur ve Allah en büyüktür."
   },
   {
    "ar": "لاَ إِلَهَ إِلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
    "en": "None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise and He is over all things omnipotent.",
    "count": 1,
-   "ref": "Muslim"
+   "ref": "Muslim",
+   "tr": "Allah'tan başka ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'na mahsustur ve O her şeye gücü yetendir."
   }
  ],
  "morning": [
   {
-   "ar": "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ",
-   "en": "O Allah, by your leave we have reached the morning and by Your leave we have reached the evening, by Your leave we live and die and unto You is our resurrection.",
+   "parts": [
+    {
+     "ar": "أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
+     "en": "I seek refuge in Allah, the All-Hearing, the All-Knowing, from the accursed Satan.",
+     "tr": "Kovulmuş şeytandan, her şeyi işiten ve bilen Allah'a sığınırım."
+    }
+   ],
    "count": 1,
-   "ref": "Tirmidhi"
+   "ref": "Al-Ma'thurat",
+   "short": true
   },
   {
-   "ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ",
-   "en": "O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant and I abide to Your covenant and promise as best I can, I take refuge in You from the evil of which I have committed. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ۝١ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ ۝٢ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ۝٣ مَٰلِكِ يَوْمِ ٱلدِّينِ ۝٤ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ۝٥ ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ۝٦ صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ ۝٧",
+     "en": "In the name of Allah, the Entirely Merciful, the Especially Merciful. [All] praise is [due] to Allah, Lord of the worlds. The Entirely Merciful, the Especially Merciful. Sovereign of the Day of Recompense. It is You we worship and You we ask for help. Guide us to the straight path. The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.",
+     "tr": "Rahman ve Rahim olan Allah'ın adıyla. Hamd, Alemlerin Rabbi Allah'a mahsustur. O Rahman ve Rahim'dir. Din Gününün sahibidir. Ancak Sana kulluk eder ve yalnız Senden yardım dileriz. Bizi doğru yola eriştir. Nimete erdirdiğin kimselerin yoluna; gazaba uğrayanların, ya da sapıtanların yoluna değil."
+    }
+   ],
    "count": 1,
-   "ref": "Bukhari"
+   "ref": "Al-Fatihah 1:1-7",
+   "refAr": "الفاتحة 1:1-7",
+   "quran": true,
+   "short": true
   },
   {
-   "ar": "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
-   "en": "Allah is Sufficient for me, none has the right to be worshipped except Him, upon Him I rely and He is Lord of the exalted throne.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nالٓمٓ ۝١ ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًۭى لِّلْمُتَّقِينَ ۝٢ ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ ۝٣ وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ أُنزِلَ إِلَيْكَ وَمَآ أُنزِلَ مِن قَبْلِكَ وَبِٱلْءَاخِرَةِ هُمْ يُوقِنُونَ ۝٤",
+     "en": "Alif, Lam, Meem. This is the Book about which there is no doubt, a guidance for those conscious of Allah. Who believe in the unseen, establish prayer, and spend out of what We have provided for them. And who believe in what has been revealed to you, [O Muhammad], and what was revealed before you, and of the Hereafter they are certain [in faith].",
+     "tr": "Elif, Lam, Mim. Bu, doğruluğu şüphe götürmeyen ve Allah'a karşı gelmekten sakınanlara yol gösteren Kitap'dır. Onlar, gaybe inanırlar, namazı kılarlar, kendilerine verdiğimiz rızıktan yerli yerince sarfederler. Onlar, sana indirilen Kitap'a da, senden önce indirilenlere de inanırlar; ahirete de yalnız onlar kesinlikle inanırlar."
+    },
+    {
+     "ar": "أُو۟لَٰٓئِكَ عَلَىٰ هُدًۭى مِّن رَّبِّهِمْ ۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ ۝٥",
+     "en": "Those are upon [right] guidance from their Lord, and it is those who are the successful.",
+     "tr": "İşte Rab'lerinin yolunda olanlar ve saadete erişenler bunlardır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:1-5",
+   "refAr": "البقرة 2:1-5",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ ۝٢٥٥",
+     "en": "Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is [presently] before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.",
+     "tr": "Allah, O'ndan başka tanrı olmayan, kendisini uyuklama ve uyku tutmayan, diri, her an yaratıklarını gözetip durandır. Göklerde olan ve yerde olan ancak O'nundur. O'nun izni olmadan katında şefaat edecek kimdir? Onların işlediklerini ve işleyeceklerini bilir, dilediğinden başka ilminden hiçbir şeyi kavrayamazlar. Hükümranlığı gökleri ve yeri kaplamıştır, onların gözetilmesi O'na ağır gelmez. O yücedir, büyüktür."
+    },
+    {
+     "ar": "لَآ إِكْرَاهَ فِى ٱلدِّينِ ۖ قَد تَّبَيَّنَ ٱلرُّشْدُ مِنَ ٱلْغَىِّ ۚ فَمَن يَكْفُرْ بِٱلطَّٰغُوتِ وَيُؤْمِنۢ بِٱللَّهِ فَقَدِ ٱسْتَمْسَكَ بِٱلْعُرْوَةِ ٱلْوُثْقَىٰ لَا ٱنفِصَامَ لَهَا ۗ وَٱللَّهُ سَمِيعٌ عَلِيمٌ ۝٢٥٦",
+     "en": "There shall be no compulsion in [acceptance of] the religion. The right course has become clear from the wrong. So whoever disbelieves in Taghut and believes in Allah has grasped the most trustworthy handhold with no break in it. And Allah is Hearing and Knowing.",
+     "tr": "Dinde zorlama yoktur; Artık hak ile batıl iyice ayrılmıştır. Tağutu (saptırıcıları) inkar edip Allah'a inanan kimse, kopmak bilmeyen sağlam bir kulpa sarılmıştır. Allah işitendir, bilendir."
+    },
+    {
+     "ar": "ٱللَّهُ وَلِىُّ ٱلَّذِينَ ءَامَنُوا۟ يُخْرِجُهُم مِّنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِ ۖ وَٱلَّذِينَ كَفَرُوٓا۟ أَوْلِيَآؤُهُمُ ٱلطَّٰغُوتُ يُخْرِجُونَهُم مِّنَ ٱلنُّورِ إِلَى ٱلظُّلُمَٰتِ ۗ أُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِ ۖ هُمْ فِيهَا خَٰلِدُونَ ۝٢٥٧",
+     "en": "Allah is the ally of those who believe. He brings them out from darknesses into the light. And those who disbelieve - their allies are Taghut. They take them out of the light into darknesses. Those are the companions of the Fire; they will abide eternally therein.",
+     "tr": "Allah inananların dostudur, onları karanlıklardan aydınlığa çıkarır. İnkar edenlerin ise dostları tağuttur. Onları aydınlıktan karanlıklara sürüklerler. İşte onlar cehennemliklerdir, onlar orada temelli kalacaklardır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:255-257",
+   "refAr": "البقرة 2:255-257",
+   "quran": true,
+   "short": 1
+  },
+  {
+   "parts": [
+    {
+     "ar": "لِّلَّهِ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ وَإِن تُبْدُوا۟ مَا فِىٓ أَنفُسِكُمْ أَوْ تُخْفُوهُ يُحَاسِبْكُم بِهِ ٱللَّهُ ۖ فَيَغْفِرُ لِمَن يَشَآءُ وَيُعَذِّبُ مَن يَشَآءُ ۗ وَٱللَّهُ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌ ۝٢٨٤",
+     "en": "To Allah belongs whatever is in the heavens and whatever is in the earth. Whether you show what is within yourselves or conceal it, Allah will bring you to account for it. Then He will forgive whom He wills and punish whom He wills, and Allah is over all things competent.",
+     "tr": "Göklerde ve yerde olanlar Allah'ındır. İçinizdekini açıklasanız da gizleseniz de Allah sizi onunla hesaba çeker ve dilediğini bağışlar, dilediğine azabeder. Allah her şeye Kadir'dir."
+    },
+    {
+     "ar": "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ ۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍۢ مِّن رُّسُلِهِۦ ۚ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ ۝٢٨٥",
+     "en": "The Messenger has believed in what was revealed to him from his Lord, and [so have] the believers. All of them have believed in Allah and His angels and His books and His messengers, [saying], \"We make no distinction between any of His messengers.\" And they say, \"We hear and we obey. [We seek] Your forgiveness, our Lord, and to You is the [final] destination.",
+     "tr": "Peygamber ve inananlar, ona Rabb'inden indirilene inandı. Hepsi Allah'a, meleklerine, kitaplarına, peygamberlerine inandı. \"Peygamberleri arasından hiçbirini ayırdetmeyiz, işittik, itaat ettik, Rabbimiz! Affını dileriz, dönüş Sanadır\" dediler."
+    },
+    {
+     "ar": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ ۝٢٨٦",
+     "en": "Allah does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people.",
+     "tr": "Allah kişiye ancak gücünün yeteceği kadar yükler; kazandığı iyilik lehine, ettiği kötülük de aleyhinedir. Rabbimiz! Eğer unutacak veya yanılacak olursak bizi sorumlu tutma. Rabbimiz bizden öncekilere yüklediğin gibi, bize de ağır yük yükleme. Rabbimiz! Bize gücümüzün yetmeyeceği şeyi taşıtma, bizi affet, bizi bağışla, bize acı. Sen Mevlamızsın, kafirlere karşı bize yardım et."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:284-286",
+   "refAr": "البقرة 2:284-286",
+   "quran": true,
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nالٓمٓ ۝١ ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۝٢",
+     "en": "Alif, Lam, Meem. Allah - there is no deity except Him, the Ever-Living, the Sustainer of existence.",
+     "tr": "Elif, Lam, Mim. Allah, Ondan başka tanrı olmayan, diri, her an yaratıklarını gözetip durandır."
+    }
+   ],
+   "count": 1,
+   "ref": "Ali 'Imran 3:1-2",
+   "refAr": "آل عمران 3:1-2",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "۞ وَعَنَتِ ٱلْوُجُوهُ لِلْحَىِّ ٱلْقَيُّومِ ۖ وَقَدْ خَابَ مَنْ حَمَلَ ظُلْمًۭا ۝١١١ وَمَن يَعْمَلْ مِنَ ٱلصَّٰلِحَٰتِ وَهُوَ مُؤْمِنٌۭ فَلَا يَخَافُ ظُلْمًۭا وَلَا هَضْمًۭا ۝١١٢",
+     "en": "And [all] faces will be humbled before the Ever-Living, the Sustainer of existence. And he will have failed who carries injustice. But he who does of righteous deeds while he is a believer - he will neither fear injustice nor deprivation.",
+     "tr": "İnsanlar, diri ve her an yaratıklarını gözetip duran Allah'a boyun eğmiştir. Yükü zulüm olan kimse ise hüsrana uğramıştır. İnanmış olarak, yararlı işler işleyen kimse, haksızlıktan ve hakkının yeneceğinden korkmaz."
+    }
+   ],
+   "count": 1,
+   "ref": "Taha 20:111-112",
+   "refAr": "طه 20:111-112",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "حَسْبِىَ ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ ٱلْعَرْشِ ٱلْعَظِيمِ ۝١٢٩",
+     "en": "\"Sufficient for me is Allah; there is no deity except Him. On Him I have relied, and He is the Lord of the Great Throne.",
+     "tr": "Allah bana yeter; O'ndan başka tanrı yoktur, yalnız O'na güveniyorum; O büyük arşın Rabbidir."
+    }
+   ],
    "count": 7,
-   "ref": "Ibn as-Sunni, Abu Dawud"
+   "ref": "At-Tawbah 9:129",
+   "refAr": "التوبة 9:129",
+   "quran": true
   },
   {
-   "ar": "بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
-   "en": "In the name of Allah with whose name nothing is harmed on earth nor in the heavens and He is The All-Seeing, The All-Knowing.",
+   "parts": [
+    {
+     "ar": "قُلِ ٱدْعُوا۟ ٱللَّهَ أَوِ ٱدْعُوا۟ ٱلرَّحْمَٰنَ ۖ أَيًّۭا مَّا تَدْعُوا۟ فَلَهُ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ ۚ وَلَا تَجْهَرْ بِصَلَاتِكَ وَلَا تُخَافِتْ بِهَا وَٱبْتَغِ بَيْنَ ذَٰلِكَ سَبِيلًۭا ۝١١٠",
+     "en": "Say, \"Call upon Allah or call upon the Most Merciful. Whichever [name] you call - to Him belong the best names.\" And do not recite [too] loudly in your prayer or [too] quietly but seek between that an [intermediate] way.",
+     "tr": "De ki: \"İster Allah deyin, ister Rahman deyin, hangisini derseniz deyin, en güzel isimler O'nundur.\" Namaz kılarken sesini yükseltme, gizli de okuma, ikisi ortasında bir yol tut."
+    },
+    {
+     "ar": "وَقُلِ ٱلْحَمْدُ لِلَّهِ ٱلَّذِى لَمْ يَتَّخِذْ وَلَدًۭا وَلَمْ يَكُن لَّهُۥ شَرِيكٌۭ فِى ٱلْمُلْكِ وَلَمْ يَكُن لَّهُۥ وَلِىٌّۭ مِّنَ ٱلذُّلِّ ۖ وَكَبِّرْهُ تَكْبِيرًۢا ۝١١١",
+     "en": "And say, \"Praise to Allah, who has not taken a son and has had no partner in [His] dominion and has no [need of a] protector out of weakness; and glorify Him with [great] glorification.",
+     "tr": "De ki: \"Hamd, çocuk edinmemiş olan, hükümranlığında ortağı bulunmayan, düşkün olmayıp yardımcıya da ihtiyaç göstermeyen Allah'a mahsustur.\" O'nu gereği gibi büyükle."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Isra 17:110-111",
+   "refAr": "الإسراء 17:110-111",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَفَحَسِبْتُمْ أَنَّمَا خَلَقْنَٰكُمْ عَبَثًۭا وَأَنَّكُمْ إِلَيْنَا لَا تُرْجَعُونَ ۝١١٥ فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۖ لَآ إِلَٰهَ إِلَّا هُوَ رَبُّ ٱلْعَرْشِ ٱلْكَرِيمِ ۝١١٦ وَمَن يَدْعُ مَعَ ٱللَّهِ إِلَٰهًا ءَاخَرَ لَا بُرْهَٰنَ لَهُۥ بِهِۦ فَإِنَّمَا حِسَابُهُۥ عِندَ رَبِّهِۦٓ ۚ إِنَّهُۥ لَا يُفْلِحُ ٱلْكَٰفِرُونَ ۝١١٧",
+     "en": "Then did you think that We created you uselessly and that to Us you would not be returned. So exalted is Allah, the Sovereign, the Truth; there is no deity except Him, Lord of the Noble Throne. And whoever invokes besides Allah another deity for which he has no proof - then his account is only with his Lord. Indeed, the disbelievers will not succeed.",
+     "tr": "Allah' \"Pek az kaldınız, keşke bilseydiniz! Sizi boşuna yarattığımızı ve Bize döndürülmeyeceğinizi mi sandınız?\" der. Gerçek hükümdar olan Allah yücedir. O'ndan başka tanrı yoktur. O, yüce arşın Rabbidir. Allah'la beraber, varlığına hiçbir delili olmadığı halde başka tanrıya tapanın hesabını Rabbi görecektir. İnkarcılar elbette kurtulamazlar."
+    },
+    {
+     "ar": "وَقُل رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ ۝١١٨",
+     "en": "And, [O Muhammad], say, \"My Lord, forgive and have mercy, and You are the best of the merciful.",
+     "tr": "De ki: \"Rabbim! Bağışla, merhamet et, Sen merhamet edenlerin en hayırlısısın."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Mu'minun 23:115-118",
+   "refAr": "المؤمنون 23:115-118",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "فَسُبْحَٰنَ ٱللَّهِ حِينَ تُمْسُونَ وَحِينَ تُصْبِحُونَ ۝١٧ وَلَهُ ٱلْحَمْدُ فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَعَشِيًّۭا وَحِينَ تُظْهِرُونَ ۝١٨ يُخْرِجُ ٱلْحَىَّ مِنَ ٱلْمَيِّتِ وَيُخْرِجُ ٱلْمَيِّتَ مِنَ ٱلْحَىِّ وَيُحْىِ ٱلْأَرْضَ بَعْدَ مَوْتِهَا ۚ وَكَذَٰلِكَ تُخْرَجُونَ ۝١٩",
+     "en": "So exalted is Allah when you reach the evening and when you reach the morning. And to Him is [due all] praise throughout the heavens and the earth. And [exalted is He] at night and when you are at noon. He brings the living out of the dead and brings the dead out of the living and brings to life the earth after its lifelessness. And thus will you be brought out.",
+     "tr": "Akşamlarken ve sabahlarken, öğle ve ikindi vaktinde Allah'ı -ki göklerde ve yerde hamd O'na mahsustur- tesbih edin, namaz kılın. O, ölüden diri çıkarır, diriden ölü çıkarır; yeryüzünü ölümünden sonra O canlandırır. Ey insanlar! İşte siz de böylece diriltileceksiniz."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَكُم مِّن تُرَابٍۢ ثُمَّ إِذَآ أَنتُم بَشَرٌۭ تَنتَشِرُونَ ۝٢٠ وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًۭا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةًۭ وَرَحْمَةً ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَتَفَكَّرُونَ ۝٢١",
+     "en": "And of His signs is that He created you from dust; then, suddenly you were human beings dispersing [throughout the earth]. And of His signs is that He created for you from yourselves mates that you may find tranquillity in them; and He placed between you affection and mercy. Indeed in that are signs for a people who give thought.",
+     "tr": "Sizi topraktan yaratması O'nun varlığının belgelerindendir. Sonra hemen birer insan olup yeryüzüne yayılırsınız. İçinizden, kendileriyle huzura kavuşacağınız eşler yaratıp; aranızda muhabbet ve rahmet var etmesi, O'nun varlığının belgelerindendir. Bunlarda, düşünen millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦ خَلْقُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَٱخْتِلَٰفُ أَلْسِنَتِكُمْ وَأَلْوَٰنِكُمْ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّلْعَٰلِمِينَ ۝٢٢ وَمِنْ ءَايَٰتِهِۦ مَنَامُكُم بِٱلَّيْلِ وَٱلنَّهَارِ وَٱبْتِغَآؤُكُم مِّن فَضْلِهِۦٓ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَسْمَعُونَ ۝٢٣",
+     "en": "And of His signs is the creation of the heavens and the earth and the diversity of your languages and your colors. Indeed in that are signs for those of knowledge. And of His signs is your sleep by night and day and your seeking of His bounty. Indeed in that are signs for a people who listen.",
+     "tr": "Gökleri ve yeri yaratması, dillerinizin ve renklerinizin değişik olması, O'nun varlığının belgelerindendir. Doğrusu bunlarda, bilenler için dersler vardır. Geceleyin uyumanız, gündüz de lütfundan rızık aramanız O'nun varlığının belgelerindendir. Bunlarda kulak veren millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦ يُرِيكُمُ ٱلْبَرْقَ خَوْفًۭا وَطَمَعًۭا وَيُنَزِّلُ مِنَ ٱلسَّمَآءِ مَآءًۭ فَيُحْىِۦ بِهِ ٱلْأَرْضَ بَعْدَ مَوْتِهَآ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَعْقِلُونَ ۝٢٤",
+     "en": "And of His signs is [that] He shows you the lightning [causing] fear and aspiration, and He sends down rain from the sky by which He brings to life the earth after its lifelessness. Indeed in that are signs for a people who use reason.",
+     "tr": "Size korku ve ümit veren şimşeği göstermesi, gökten su indirip ölümünden sonra yeri onunla diriltmesi O'nun varlığının belgelerindendir. Bunlarda, düşünen millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦٓ أَن تَقُومَ ٱلسَّمَآءُ وَٱلْأَرْضُ بِأَمْرِهِۦ ۚ ثُمَّ إِذَا دَعَاكُمْ دَعْوَةًۭ مِّنَ ٱلْأَرْضِ إِذَآ أَنتُمْ تَخْرُجُونَ ۝٢٥ وَلَهُۥ مَن فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۖ كُلٌّۭ لَّهُۥ قَٰنِتُونَ ۝٢٦",
+     "en": "And of His signs is that the heaven and earth remain by His command. Then when He calls you with a [single] call from the earth, immediately you will come forth. And to Him belongs whoever is in the heavens and earth. All are to Him devoutly obedient.",
+     "tr": "Göğün ve yerin O'nun buyruğu ile ayakta durması O'nun varlığının belgelerindendir. Sonra sizi kabirlerinizden bir çağırmaya görsün, hemen çıkıverirsiniz. Göklerde ve yerde olanlar O'nundur; hepsi O'na boyun eğmiştir."
+    }
+   ],
+   "count": 1,
+   "ref": "Ar-Rum 30:17-26",
+   "refAr": "الروم 30:17-26",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nحمٓ ۝١ تَنزِيلُ ٱلْكِتَٰبِ مِنَ ٱللَّهِ ٱلْعَزِيزِ ٱلْعَلِيمِ ۝٢ غَافِرِ ٱلذَّنۢبِ وَقَابِلِ ٱلتَّوْبِ شَدِيدِ ٱلْعِقَابِ ذِى ٱلطَّوْلِ ۖ لَآ إِلَٰهَ إِلَّا هُوَ ۖ إِلَيْهِ ٱلْمَصِيرُ ۝٣",
+     "en": "Ha, Meem. The revelation of the Book is from Allah, the Exalted in Might, the Knowing. The forgiver of sin, acceptor of repentance, severe in punishment, owner of abundance. There is no deity except Him; to Him is the destination.",
+     "tr": "Ha, Mim. Kitap'ın indirilmesi, güçlü ve bilgin olan Allah katındandır. O, günahı bağışlayan, tevbeyi kabul eden, cezası şiddetli, lütfu bol olandır. O'ndan başka tanrı yoktur, dönüş O'nadır."
+    }
+   ],
+   "count": 1,
+   "ref": "Ghafir 40:1-3",
+   "refAr": "غافر 40:1-3",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "هُوَ ٱللَّهُ ٱلَّذِى لَآ إِلَٰهَ إِلَّا هُوَ ۖ عَٰلِمُ ٱلْغَيْبِ وَٱلشَّهَٰدَةِ ۖ هُوَ ٱلرَّحْمَٰنُ ٱلرَّحِيمُ ۝٢٢ هُوَ ٱللَّهُ ٱلَّذِى لَآ إِلَٰهَ إِلَّا هُوَ ٱلْمَلِكُ ٱلْقُدُّوسُ ٱلسَّلَٰمُ ٱلْمُؤْمِنُ ٱلْمُهَيْمِنُ ٱلْعَزِيزُ ٱلْجَبَّارُ ٱلْمُتَكَبِّرُ ۚ سُبْحَٰنَ ٱللَّهِ عَمَّا يُشْرِكُونَ ۝٢٣",
+     "en": "He is Allah, other than whom there is no deity, Knower of the unseen and the witnessed. He is the Entirely Merciful, the Especially Merciful. He is Allah, other than whom there is no deity, the Sovereign, the Pure, the Perfection, the Bestower of Faith, the Overseer, the Exalted in Might, the Compeller, the Superior. Exalted is Allah above whatever they associate with Him.",
+     "tr": "O, görüleni de görülmeyeni de bilen, kendisinden başka tanrı olmayan Allah'tır. O, acıyıcı olandır, acıyandır. O, kendisinden başka tanrı olmayan, hükümran, çok kutsal; esenlik veren, güvenlik veren, görüp gözeten, güçlü, buyruğunu herşeye geçiren, ulu olan, Allah'tır. Allah onların koştukları eşlerden (ortaklardan) münezzehtir."
+    },
+    {
+     "ar": "هُوَ ٱللَّهُ ٱلْخَٰلِقُ ٱلْبَارِئُ ٱلْمُصَوِّرُ ۖ لَهُ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ ۚ يُسَبِّحُ لَهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۖ وَهُوَ ٱلْعَزِيزُ ٱلْحَكِيمُ ۝٢٤",
+     "en": "He is Allah, the Creator, the Inventor, the Fashioner; to Him belong the best names. Whatever is in the heavens and earth is exalting Him. And He is the Exalted in Might, the Wise.",
+     "tr": "O, vareden, güzel yaratan, yarattıklarına şekil veren, en güzel adlar kendisinin olan Allah'tır. Göklerde ve yerde olanlar O'nu tesbih ederler. O güçlüdür, Hakim'dir."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Hashr 59:22-24",
+   "refAr": "الحشر 59:22-24",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nإِذَا زُلْزِلَتِ ٱلْأَرْضُ زِلْزَالَهَا ۝١ وَأَخْرَجَتِ ٱلْأَرْضُ أَثْقَالَهَا ۝٢ وَقَالَ ٱلْإِنسَٰنُ مَا لَهَا ۝٣ يَوْمَئِذٍۢ تُحَدِّثُ أَخْبَارَهَا ۝٤ بِأَنَّ رَبَّكَ أَوْحَىٰ لَهَا ۝٥ يَوْمَئِذٍۢ يَصْدُرُ ٱلنَّاسُ أَشْتَاتًۭا لِّيُرَوْا۟ أَعْمَٰلَهُمْ ۝٦ فَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًۭا يَرَهُۥ ۝٧",
+     "en": "When the earth is shaken with its [final] earthquake. And the earth discharges its burdens. And man says, \"What is [wrong] with it. That Day, it will report its news. Because your Lord has commanded it. That Day, the people will depart separated [into categories] to be shown [the result of] their deeds. So whoever does an atom's weight of good will see it.",
+     "tr": "Yer dehşetle sarsıldıkça sarsıldığı, yeryüzü ağırlıklarını dışarıya çıkardığı ve insanın: \"Buna ne oluyor?\" dediği zaman. İşte o gün, yer, Rabbinin ona vahyetmesiyle kendi haberlerini anlatır. O gün insanlar işlerinin kendilerine gösterilmesi için bölük bölük dönerler. Kim zerre kadar iyilik yapmışsa onu görür."
+    },
+    {
+     "ar": "وَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍۢ شَرًّۭا يَرَهُۥ ۝٨",
+     "en": "And whoever does an atom's weight of evil will see it.",
+     "tr": "Kim de zerre kadar kötülük yapmışsa onu görür."
+    }
+   ],
+   "count": 1,
+   "ref": "Az-Zalzalah 99:1-8",
+   "refAr": "الزلزلة 99:1-8",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ يَٰٓأَيُّهَا ٱلْكَٰفِرُونَ ۝١ لَآ أَعْبُدُ مَا تَعْبُدُونَ ۝٢ وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٣ وَلَآ أَنَا۠ عَابِدٌۭ مَّا عَبَدتُّمْ ۝٤ وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٥ لَكُمْ دِينُكُمْ وَلِىَ دِينِ ۝٦",
+     "en": "Say, \"O disbelievers. I do not worship what you worship. Nor are you worshippers of what I worship. Nor will I be a worshipper of what you worship. Nor will you be worshippers of what I worship. For you is your religion, and for me is my religion.",
+     "tr": "De ki: \"Ey inkarcılar. Ben sizin taptıklarınıza tapmam. Benim taptığıma da sizler tapmazsınız. Ben de sizin taptığınıza tapacak değilim. Benim taptığıma da sizler tapmıyorsunuz. Sizin dininiz size, benim dinim banadır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Kafirun 109:1-6",
+   "refAr": "الكافرون 109:1-6",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nإِذَا جَآءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ ۝١ وَرَأَيْتَ ٱلنَّاسَ يَدْخُلُونَ فِى دِينِ ٱللَّهِ أَفْوَاجًۭا ۝٢ فَسَبِّحْ بِحَمْدِ رَبِّكَ وَٱسْتَغْفِرْهُ ۚ إِنَّهُۥ كَانَ تَوَّابًۢا ۝٣",
+     "en": "When the victory of Allah has come and the conquest. And you see the people entering into the religion of Allah in multitudes. Then exalt [Him] with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of repentance.",
+     "tr": "Allah'ın yardımı ve zafer günü gelip, insanların Allah'ın dinine akın akın girdiklerini görünce, Rabbini överek tesbih et; O'ndan bağışlama dile, çünkü O, tevbeleri daima kabul edendir."
+    }
+   ],
+   "count": 1,
+   "ref": "An-Nasr 110:1-3",
+   "refAr": "النصر 110:1-3",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ هُوَ ٱللَّهُ أَحَدٌ ۝١ ٱللَّهُ ٱلصَّمَدُ ۝٢ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝٣ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ۝٤",
+     "en": "Say, \"He is Allah, [who is] One. Allah, the Eternal Refuge. He neither begets nor is born. Nor is there to Him any equivalent.",
+     "tr": "De ki: O Allah bir tektir. Allah her şeyden müstağni ve her şey O'na muhtaçtır. O doğurmamış ve doğmamıştır. Hiçbir şey O'na denk değildir."
+    }
+   ],
    "count": 3,
-   "ref": "Abu Dawud, Tirmidhi"
+   "ref": "Al-Ikhlas 112:1-4",
+   "refAr": "الإخلاص 112:1-4",
+   "quran": true,
+   "short": true
   },
   {
-   "ar": "رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ صلى الله عليه وسلم نَبِيّاً",
-   "en": "I am pleased with Allah as a Lord, and Islam as a religion and Muhammad as a Prophet.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ۝١ مِن شَرِّ مَا خَلَقَ ۝٢ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝٣ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ ۝٤ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ۝٥",
+     "en": "Say, \"I seek refuge in the Lord of daybreak. From the evil of that which He created. And from the evil of darkness when it settles. And from the evil of the blowers in knots. And from the evil of an envier when he envies.",
+     "tr": "De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım."
+    }
+   ],
    "count": 3,
-   "ref": "Ahmad, Abu Dawud, Tirmidhi"
+   "ref": "Al-Falaq 113:1-5",
+   "refAr": "الفلق 113:1-5",
+   "quran": true,
+   "short": true
   },
   {
-   "ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
-   "en": "How perfect Allah is and I praise Him.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ۝١ مَلِكِ ٱلنَّاسِ ۝٢ إِلَٰهِ ٱلنَّاسِ ۝٣ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ۝٤ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ۝٥ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ۝٦",
+     "en": "Say, \"I seek refuge in the Lord of mankind. The Sovereign of mankind. The God of mankind. From the evil of the retreating whisperer. Who whispers [evil] into the breasts of mankind. From among the jinn and mankind.",
+     "tr": "De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "An-Nas 114:1-6",
+   "refAr": "الناس 114:1-6",
+   "quran": true,
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا شَرِيكَ لَهُ لَا إِلَٰهَ إِلَّا هُوَ وَإِلَيْهِ النُّشُورُ",
+     "en": "We have reached the morning, and all sovereignty belongs to Allah. All praise is for Allah, who has no partner. There is no god but Him, and to Him is the resurrection.",
+     "tr": "Sabaha erdik; mülk de Allah'ın olarak sabaha erdi. Hamd, ortağı olmayan Allah'a mahsustur. O'ndan başka ilah yoktur ve diriliş O'nadır."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَصْبَحْنَا عَلَى فِطْرَةِ الْإِسْلَامِ وَكَلِمَةِ الْإِخْلَاصِ وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+     "en": "We have reached the morning upon the natural way of Islam, the word of pure faith, the religion of our Prophet Muhammad, peace and blessings be upon him, and the way of our father Ibrahim, who was upright and was not one of those who associate others with Allah.",
+     "tr": "İslam fıtratı, ihlas kelimesi, Peygamberimiz Muhammed'in (sallallahu aleyhi ve sellem) dini ve hanif olan, müşriklerden olmayan babamız İbrahim'in milleti üzere sabaha erdik."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَصْبَحْتُ مِنْكَ فِي نِعْمَةٍ وَعَافِيَةٍ وَسِتْرٍ فَأَتِمَّ عَلَيَّ نِعْمَتَكَ وَعَافِيَتَكَ وَسِتْرَكَ فِي الدُّنْيَا وَالْآخِرَةِ",
+     "en": "O Allah, I have reached the morning in blessing, well-being and protection from You, so complete Your blessing, Your well-being and Your protection for me in this life and the next.",
+     "tr": "Allah'ım, senden gelen nimet, afiyet ve örtü içinde sabaha erdim. Nimetini, afiyetini ve örtünü dünyada ve ahirette benim için tamamla."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ",
+     "en": "O Allah, whatever blessing has come this morning to me or to any of Your creation is from You alone, without partner. So for You is all praise, and to You all thanks.",
+     "tr": "Allah'ım, bu sabah bana veya yarattıklarından herhangi birine ulaşan her nimet yalnız sendendir, ortağın yoktur. Hamd sana, şükür de sanadır."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "يَا رَبِّي لَكَ الْحَمْدُ كَمَا يَنْبَغِي لِجَلَالِ وَجْهِكَ وَعَظِيمِ سُلْطَانِكَ",
+     "en": "My Lord, all praise is for You, as befits the majesty of Your face and the greatness of Your authority.",
+     "tr": "Rabbim, zatının celaline ve hükümranlığının büyüklüğüne yaraşır şekilde hamd sana mahsustur."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا وَرَسُولًا",
+     "en": "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad as a Prophet and Messenger.",
+     "tr": "Rab olarak Allah'tan, din olarak İslam'dan, nebi ve resul olarak Muhammed'den razı oldum."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ",
+     "en": "How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.",
+     "tr": "Yarattıkları sayısınca, kendisinin razı olacağı kadar, arşının ağırlığınca ve kelimelerinin mürekkebi kadar Allah'ı hamd ile tesbih ederim."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+     "en": "In the name of Allah, with whose name nothing on earth or in the heavens can cause harm, and He is the All-Hearing, the All-Knowing.",
+     "tr": "Adıyla birlikte yerde ve gökte hiçbir şeyin zarar veremediği Allah'ın adıyla. O her şeyi işitendir, bilendir."
+    }
+   ],
+   "count": 3,
+   "ref": "Abu Dawud, Tirmidhi",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنَّا نَعُوذُ بِكَ مِنْ أَنْ نُشْرِكَ بِكَ شَيْئًا نَعْلَمُهُ وَنَسْتَغْفِرُكَ لِمَا لَا نَعْلَمُهُ",
+     "en": "O Allah, we seek refuge in You from knowingly associating anything with You, and we ask Your forgiveness for what we do not know.",
+     "tr": "Allah'ım, bilerek sana bir şeyi ortak koşmaktan sana sığınırız; bilmediklerimiz için de senden bağışlanma dileriz."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+     "en": "I take refuge in Allah's perfect words from the evil that He has created.",
+     "tr": "Yarattıklarının şerrinden Allah'ın eksiksiz kelimelerine sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَأَعُوذُ بِكَ مِنَ الْعَجْزِ وَالْكَسَلِ وَأَعُوذُ بِكَ مِنَ الْجُبْنِ وَالْبُخْلِ وَأَعُوذُ بِكَ مِنْ غَلَبَةِ الدَّيْنِ وَقَهْرِ الرِّجَالِ",
+     "en": "O Allah, I seek refuge in You from worry and grief, from weakness and laziness, from cowardice and miserliness, and from the burden of debt and being overpowered by men.",
+     "tr": "Allah'ım, tasadan ve üzüntüden, acizlikten ve tembellikten, korkaklıktan ve cimrilikten, borcun altında ezilmekten ve insanların baskısından sana sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ عَافِنِي فِي بَدَنِي اللَّهُمَّ عَافِنِي فِي سَمْعِي اللَّهُمَّ عَافِنِي فِي بَصَرِي",
+     "en": "O Allah, grant my body health. O Allah, grant my hearing health. O Allah, grant my sight health.",
+     "tr": "Allah'ım, bedenime afiyet ver. Allah'ım, işitmeme afiyet ver. Allah'ım, görmeme afiyet ver."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ لَا إِلَٰهَ إِلَّا أَنْتَ",
+     "en": "O Allah, I seek refuge in You from disbelief and poverty. O Allah, I seek refuge in You from the punishment of the grave. There is no god but You.",
+     "tr": "Allah'ım, küfürden ve yoksulluktan sana sığınırım. Allah'ım, kabir azabından sana sığınırım. Senden başka ilah yoktur."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+     "en": "O Allah, You are my Lord. There is no god but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins except You.",
+     "tr": "Allah'ım, sen benim Rabbimsin, senden başka ilah yoktur. Beni sen yarattın, ben senin kulunum; gücüm yettiğince sana verdiğim söz ve ahit üzereyim. Yaptıklarımın şerrinden sana sığınırım. Üzerimdeki nimetini ikrar eder, günahımı itiraf ederim. Beni bağışla; günahları ancak sen bağışlarsın."
+    }
+   ],
+   "count": 3,
+   "ref": "Bukhari",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ",
+     "en": "I seek the forgiveness of Allah. There is no god but Him, the Ever-Living, the Sustainer of all, and I turn to Him in repentance.",
+     "tr": "Kendisinden başka ilah olmayan, Hayy ve Kayyûm olan Allah'tan bağışlanma diler ve O'na tövbe ederim."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+     "en": "O Allah, send blessings upon our master Muhammad and the family of our master Muhammad, as You sent blessings upon our master Ibrahim and his family. And grant Your grace to our master Muhammad and his family, as You granted it to our master Ibrahim and his family, in all the worlds. You are worthy of all praise and glory.",
+     "tr": "Allah'ım, efendimiz İbrahim'e ve ailesine salât ettiğin gibi efendimiz Muhammed'e ve ailesine de salât eyle. Efendimiz İbrahim'i ve ailesini âlemler içinde mübarek kıldığın gibi efendimiz Muhammed'i ve ailesini de mübarek kıl. Şüphesiz sen övülmeye layıksın, yücesin."
+    }
+   ],
+   "count": 10,
+   "ref": "Al-Ma'thurat"
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ",
+     "en": "How perfect Allah is, and all praise is for Allah. There is no god but Allah, and Allah is the greatest.",
+     "tr": "Allah eksikliklerden uzaktır, hamd Allah'a mahsustur, Allah'tan başka ilah yoktur, Allah en büyüktür."
+    }
+   ],
    "count": 100,
-   "ref": "Muslim"
+   "ref": "Al-Ma'thurat"
+  },
+  {
+   "parts": [
+    {
+     "ar": "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+     "en": "There is no god but Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is able to do all things.",
+     "tr": "Allah'tan başka ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'na mahsustur ve O her şeye gücü yetendir."
+    }
+   ],
+   "count": 10,
+   "ref": "Al-Ma'thurat"
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
+     "en": "How perfect You are, O Allah, and I praise You. I bear witness that there is no god but You. I seek Your forgiveness and turn to You in repentance.",
+     "tr": "Allah'ım, seni hamd ile tesbih ederim. Senden başka ilah olmadığına şahitlik ederim. Senden bağışlanma diler ve sana tövbe ederim."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ عَبْدِكَ وَنَبِيِّكَ وَرَسُولِكَ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ تَسْلِيمًا عَدَدَ مَا أَحَاطَ بِهِ عِلْمُكَ وَخَطَّ بِهِ قَلَمُكَ وَأَحْصَاهُ كِتَابُكَ",
+     "en": "O Allah, send blessings upon our master Muhammad, Your servant, Your Prophet and Your Messenger, the unlettered Prophet, and upon his family and companions, and grant them peace, as many times as Your knowledge encompasses, Your pen has written and Your book has counted.",
+     "tr": "Allah'ım, ilminin kuşattığı, kaleminin yazdığı ve kitabının saydığı kadar; kulun, nebin ve resulün, ümmi peygamber efendimiz Muhammed'e, ailesine ve ashabına salât ve selam eyle."
+    },
+    {
+     "ar": "وَارْضَ اللَّهُمَّ عَنْ سَادَاتِنَا أَبِي بَكْرٍ وَعُمَرَ وَعُثْمَانَ وَعَلِيٍّ وَعَنِ الصَّحَابَةِ أَجْمَعِينَ وَعَنِ التَّابِعِينَ وَتَابِعِيهِمْ بِإِحْسَانٍ إِلَى يَوْمِ الدِّينِ سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُونَ وَسَلَامٌ عَلَى الْمُرْسَلِينَ وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+     "en": "And be pleased, O Allah, with our masters Abu Bakr, Umar, Uthman and Ali, with all the companions, and with those who followed them, and those who follow them in goodness until the Day of Judgement. Exalted is your Lord, the Lord of might, above what they describe. And peace upon the messengers. And praise to Allah, Lord of the worlds.",
+     "tr": "Allah'ım, efendilerimiz Ebû Bekir, Ömer, Osman ve Ali'den, bütün sahabeden, tâbiînden ve kıyamet gününe kadar iyilikle onlara uyanlardan razı ol. Kudret sahibi Rabbin, onların nitelemelerinden uzaktır. Peygamberlere selam olsun. Hamd, âlemlerin Rabbi Allah'a mahsustur."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Ma'thurat",
+   "short": true
   }
  ],
  "evening": [
   {
-   "ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ",
-   "en": "O Allah, You are my Lord, none has the right to be worshipped except You, You created me and I am Your servant and I abide to Your covenant and promise as best I can, I take refuge in You from the evil of which I have committed. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for verily none can forgive sin except You.",
+   "parts": [
+    {
+     "ar": "أَعُوذُ بِاللَّهِ السَّمِيعِ الْعَلِيمِ مِنَ الشَّيْطَانِ الرَّجِيمِ",
+     "en": "I seek refuge in Allah, the All-Hearing, the All-Knowing, from the accursed Satan.",
+     "tr": "Kovulmuş şeytandan, her şeyi işiten ve bilen Allah'a sığınırım."
+    }
+   ],
    "count": 1,
-   "ref": "Bukhari"
+   "ref": "Al-Ma'thurat",
+   "short": true
   },
   {
-   "ar": "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
-   "en": "Allah is Sufficient for me, none has the right to be worshipped except Him, upon Him I rely and He is Lord of the exalted throne.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ۝١ ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ ۝٢ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ ۝٣ مَٰلِكِ يَوْمِ ٱلدِّينِ ۝٤ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ۝٥ ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ ۝٦ صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ ۝٧",
+     "en": "In the name of Allah, the Entirely Merciful, the Especially Merciful. [All] praise is [due] to Allah, Lord of the worlds. The Entirely Merciful, the Especially Merciful. Sovereign of the Day of Recompense. It is You we worship and You we ask for help. Guide us to the straight path. The path of those upon whom You have bestowed favor, not of those who have evoked [Your] anger or of those who are astray.",
+     "tr": "Rahman ve Rahim olan Allah'ın adıyla. Hamd, Alemlerin Rabbi Allah'a mahsustur. O Rahman ve Rahim'dir. Din Gününün sahibidir. Ancak Sana kulluk eder ve yalnız Senden yardım dileriz. Bizi doğru yola eriştir. Nimete erdirdiğin kimselerin yoluna; gazaba uğrayanların, ya da sapıtanların yoluna değil."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Fatihah 1:1-7",
+   "refAr": "الفاتحة 1:1-7",
+   "quran": true,
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nالٓمٓ ۝١ ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًۭى لِّلْمُتَّقِينَ ۝٢ ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ ۝٣ وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ أُنزِلَ إِلَيْكَ وَمَآ أُنزِلَ مِن قَبْلِكَ وَبِٱلْءَاخِرَةِ هُمْ يُوقِنُونَ ۝٤",
+     "en": "Alif, Lam, Meem. This is the Book about which there is no doubt, a guidance for those conscious of Allah. Who believe in the unseen, establish prayer, and spend out of what We have provided for them. And who believe in what has been revealed to you, [O Muhammad], and what was revealed before you, and of the Hereafter they are certain [in faith].",
+     "tr": "Elif, Lam, Mim. Bu, doğruluğu şüphe götürmeyen ve Allah'a karşı gelmekten sakınanlara yol gösteren Kitap'dır. Onlar, gaybe inanırlar, namazı kılarlar, kendilerine verdiğimiz rızıktan yerli yerince sarfederler. Onlar, sana indirilen Kitap'a da, senden önce indirilenlere de inanırlar; ahirete de yalnız onlar kesinlikle inanırlar."
+    },
+    {
+     "ar": "أُو۟لَٰٓئِكَ عَلَىٰ هُدًۭى مِّن رَّبِّهِمْ ۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ ۝٥",
+     "en": "Those are upon [right] guidance from their Lord, and it is those who are the successful.",
+     "tr": "İşte Rab'lerinin yolunda olanlar ve saadete erişenler bunlardır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:1-5",
+   "refAr": "البقرة 2:1-5",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ ۝٢٥٥",
+     "en": "Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is [presently] before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.",
+     "tr": "Allah, O'ndan başka tanrı olmayan, kendisini uyuklama ve uyku tutmayan, diri, her an yaratıklarını gözetip durandır. Göklerde olan ve yerde olan ancak O'nundur. O'nun izni olmadan katında şefaat edecek kimdir? Onların işlediklerini ve işleyeceklerini bilir, dilediğinden başka ilminden hiçbir şeyi kavrayamazlar. Hükümranlığı gökleri ve yeri kaplamıştır, onların gözetilmesi O'na ağır gelmez. O yücedir, büyüktür."
+    },
+    {
+     "ar": "لَآ إِكْرَاهَ فِى ٱلدِّينِ ۖ قَد تَّبَيَّنَ ٱلرُّشْدُ مِنَ ٱلْغَىِّ ۚ فَمَن يَكْفُرْ بِٱلطَّٰغُوتِ وَيُؤْمِنۢ بِٱللَّهِ فَقَدِ ٱسْتَمْسَكَ بِٱلْعُرْوَةِ ٱلْوُثْقَىٰ لَا ٱنفِصَامَ لَهَا ۗ وَٱللَّهُ سَمِيعٌ عَلِيمٌ ۝٢٥٦",
+     "en": "There shall be no compulsion in [acceptance of] the religion. The right course has become clear from the wrong. So whoever disbelieves in Taghut and believes in Allah has grasped the most trustworthy handhold with no break in it. And Allah is Hearing and Knowing.",
+     "tr": "Dinde zorlama yoktur; Artık hak ile batıl iyice ayrılmıştır. Tağutu (saptırıcıları) inkar edip Allah'a inanan kimse, kopmak bilmeyen sağlam bir kulpa sarılmıştır. Allah işitendir, bilendir."
+    },
+    {
+     "ar": "ٱللَّهُ وَلِىُّ ٱلَّذِينَ ءَامَنُوا۟ يُخْرِجُهُم مِّنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِ ۖ وَٱلَّذِينَ كَفَرُوٓا۟ أَوْلِيَآؤُهُمُ ٱلطَّٰغُوتُ يُخْرِجُونَهُم مِّنَ ٱلنُّورِ إِلَى ٱلظُّلُمَٰتِ ۗ أُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِ ۖ هُمْ فِيهَا خَٰلِدُونَ ۝٢٥٧",
+     "en": "Allah is the ally of those who believe. He brings them out from darknesses into the light. And those who disbelieve - their allies are Taghut. They take them out of the light into darknesses. Those are the companions of the Fire; they will abide eternally therein.",
+     "tr": "Allah inananların dostudur, onları karanlıklardan aydınlığa çıkarır. İnkar edenlerin ise dostları tağuttur. Onları aydınlıktan karanlıklara sürüklerler. İşte onlar cehennemliklerdir, onlar orada temelli kalacaklardır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:255-257",
+   "refAr": "البقرة 2:255-257",
+   "quran": true,
+   "short": 1
+  },
+  {
+   "parts": [
+    {
+     "ar": "لِّلَّهِ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ وَإِن تُبْدُوا۟ مَا فِىٓ أَنفُسِكُمْ أَوْ تُخْفُوهُ يُحَاسِبْكُم بِهِ ٱللَّهُ ۖ فَيَغْفِرُ لِمَن يَشَآءُ وَيُعَذِّبُ مَن يَشَآءُ ۗ وَٱللَّهُ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌ ۝٢٨٤",
+     "en": "To Allah belongs whatever is in the heavens and whatever is in the earth. Whether you show what is within yourselves or conceal it, Allah will bring you to account for it. Then He will forgive whom He wills and punish whom He wills, and Allah is over all things competent.",
+     "tr": "Göklerde ve yerde olanlar Allah'ındır. İçinizdekini açıklasanız da gizleseniz de Allah sizi onunla hesaba çeker ve dilediğini bağışlar, dilediğine azabeder. Allah her şeye Kadir'dir."
+    },
+    {
+     "ar": "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَ ۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍۢ مِّن رُّسُلِهِۦ ۚ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ ۝٢٨٥",
+     "en": "The Messenger has believed in what was revealed to him from his Lord, and [so have] the believers. All of them have believed in Allah and His angels and His books and His messengers, [saying], \"We make no distinction between any of His messengers.\" And they say, \"We hear and we obey. [We seek] Your forgiveness, our Lord, and to You is the [final] destination.",
+     "tr": "Peygamber ve inananlar, ona Rabb'inden indirilene inandı. Hepsi Allah'a, meleklerine, kitaplarına, peygamberlerine inandı. \"Peygamberleri arasından hiçbirini ayırdetmeyiz, işittik, itaat ettik, Rabbimiz! Affını dileriz, dönüş Sanadır\" dediler."
+    },
+    {
+     "ar": "لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًۭا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦ ۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآ ۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ ۝٢٨٦",
+     "en": "Allah does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people.",
+     "tr": "Allah kişiye ancak gücünün yeteceği kadar yükler; kazandığı iyilik lehine, ettiği kötülük de aleyhinedir. Rabbimiz! Eğer unutacak veya yanılacak olursak bizi sorumlu tutma. Rabbimiz bizden öncekilere yüklediğin gibi, bize de ağır yük yükleme. Rabbimiz! Bize gücümüzün yetmeyeceği şeyi taşıtma, bizi affet, bizi bağışla, bize acı. Sen Mevlamızsın, kafirlere karşı bize yardım et."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Baqarah 2:284-286",
+   "refAr": "البقرة 2:284-286",
+   "quran": true,
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nالٓمٓ ۝١ ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۝٢",
+     "en": "Alif, Lam, Meem. Allah - there is no deity except Him, the Ever-Living, the Sustainer of existence.",
+     "tr": "Elif, Lam, Mim. Allah, Ondan başka tanrı olmayan, diri, her an yaratıklarını gözetip durandır."
+    }
+   ],
+   "count": 1,
+   "ref": "Ali 'Imran 3:1-2",
+   "refAr": "آل عمران 3:1-2",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "۞ وَعَنَتِ ٱلْوُجُوهُ لِلْحَىِّ ٱلْقَيُّومِ ۖ وَقَدْ خَابَ مَنْ حَمَلَ ظُلْمًۭا ۝١١١ وَمَن يَعْمَلْ مِنَ ٱلصَّٰلِحَٰتِ وَهُوَ مُؤْمِنٌۭ فَلَا يَخَافُ ظُلْمًۭا وَلَا هَضْمًۭا ۝١١٢",
+     "en": "And [all] faces will be humbled before the Ever-Living, the Sustainer of existence. And he will have failed who carries injustice. But he who does of righteous deeds while he is a believer - he will neither fear injustice nor deprivation.",
+     "tr": "İnsanlar, diri ve her an yaratıklarını gözetip duran Allah'a boyun eğmiştir. Yükü zulüm olan kimse ise hüsrana uğramıştır. İnanmış olarak, yararlı işler işleyen kimse, haksızlıktan ve hakkının yeneceğinden korkmaz."
+    }
+   ],
+   "count": 1,
+   "ref": "Taha 20:111-112",
+   "refAr": "طه 20:111-112",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "حَسْبِىَ ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ ٱلْعَرْشِ ٱلْعَظِيمِ ۝١٢٩",
+     "en": "\"Sufficient for me is Allah; there is no deity except Him. On Him I have relied, and He is the Lord of the Great Throne.",
+     "tr": "Allah bana yeter; O'ndan başka tanrı yoktur, yalnız O'na güveniyorum; O büyük arşın Rabbidir."
+    }
+   ],
    "count": 7,
-   "ref": "Ibn as-Sunni, Abu Dawud"
+   "ref": "At-Tawbah 9:129",
+   "refAr": "التوبة 9:129",
+   "quran": true
   },
   {
-   "ar": "بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
-   "en": "In the name of Allah with whose name nothing is harmed on earth nor in the heavens and He is The All-Seeing, The All-Knowing.",
+   "parts": [
+    {
+     "ar": "قُلِ ٱدْعُوا۟ ٱللَّهَ أَوِ ٱدْعُوا۟ ٱلرَّحْمَٰنَ ۖ أَيًّۭا مَّا تَدْعُوا۟ فَلَهُ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ ۚ وَلَا تَجْهَرْ بِصَلَاتِكَ وَلَا تُخَافِتْ بِهَا وَٱبْتَغِ بَيْنَ ذَٰلِكَ سَبِيلًۭا ۝١١٠",
+     "en": "Say, \"Call upon Allah or call upon the Most Merciful. Whichever [name] you call - to Him belong the best names.\" And do not recite [too] loudly in your prayer or [too] quietly but seek between that an [intermediate] way.",
+     "tr": "De ki: \"İster Allah deyin, ister Rahman deyin, hangisini derseniz deyin, en güzel isimler O'nundur.\" Namaz kılarken sesini yükseltme, gizli de okuma, ikisi ortasında bir yol tut."
+    },
+    {
+     "ar": "وَقُلِ ٱلْحَمْدُ لِلَّهِ ٱلَّذِى لَمْ يَتَّخِذْ وَلَدًۭا وَلَمْ يَكُن لَّهُۥ شَرِيكٌۭ فِى ٱلْمُلْكِ وَلَمْ يَكُن لَّهُۥ وَلِىٌّۭ مِّنَ ٱلذُّلِّ ۖ وَكَبِّرْهُ تَكْبِيرًۢا ۝١١١",
+     "en": "And say, \"Praise to Allah, who has not taken a son and has had no partner in [His] dominion and has no [need of a] protector out of weakness; and glorify Him with [great] glorification.",
+     "tr": "De ki: \"Hamd, çocuk edinmemiş olan, hükümranlığında ortağı bulunmayan, düşkün olmayıp yardımcıya da ihtiyaç göstermeyen Allah'a mahsustur.\" O'nu gereği gibi büyükle."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Isra 17:110-111",
+   "refAr": "الإسراء 17:110-111",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَفَحَسِبْتُمْ أَنَّمَا خَلَقْنَٰكُمْ عَبَثًۭا وَأَنَّكُمْ إِلَيْنَا لَا تُرْجَعُونَ ۝١١٥ فَتَعَٰلَى ٱللَّهُ ٱلْمَلِكُ ٱلْحَقُّ ۖ لَآ إِلَٰهَ إِلَّا هُوَ رَبُّ ٱلْعَرْشِ ٱلْكَرِيمِ ۝١١٦ وَمَن يَدْعُ مَعَ ٱللَّهِ إِلَٰهًا ءَاخَرَ لَا بُرْهَٰنَ لَهُۥ بِهِۦ فَإِنَّمَا حِسَابُهُۥ عِندَ رَبِّهِۦٓ ۚ إِنَّهُۥ لَا يُفْلِحُ ٱلْكَٰفِرُونَ ۝١١٧",
+     "en": "Then did you think that We created you uselessly and that to Us you would not be returned. So exalted is Allah, the Sovereign, the Truth; there is no deity except Him, Lord of the Noble Throne. And whoever invokes besides Allah another deity for which he has no proof - then his account is only with his Lord. Indeed, the disbelievers will not succeed.",
+     "tr": "Allah' \"Pek az kaldınız, keşke bilseydiniz! Sizi boşuna yarattığımızı ve Bize döndürülmeyeceğinizi mi sandınız?\" der. Gerçek hükümdar olan Allah yücedir. O'ndan başka tanrı yoktur. O, yüce arşın Rabbidir. Allah'la beraber, varlığına hiçbir delili olmadığı halde başka tanrıya tapanın hesabını Rabbi görecektir. İnkarcılar elbette kurtulamazlar."
+    },
+    {
+     "ar": "وَقُل رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ ۝١١٨",
+     "en": "And, [O Muhammad], say, \"My Lord, forgive and have mercy, and You are the best of the merciful.",
+     "tr": "De ki: \"Rabbim! Bağışla, merhamet et, Sen merhamet edenlerin en hayırlısısın."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Mu'minun 23:115-118",
+   "refAr": "المؤمنون 23:115-118",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "فَسُبْحَٰنَ ٱللَّهِ حِينَ تُمْسُونَ وَحِينَ تُصْبِحُونَ ۝١٧ وَلَهُ ٱلْحَمْدُ فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَعَشِيًّۭا وَحِينَ تُظْهِرُونَ ۝١٨ يُخْرِجُ ٱلْحَىَّ مِنَ ٱلْمَيِّتِ وَيُخْرِجُ ٱلْمَيِّتَ مِنَ ٱلْحَىِّ وَيُحْىِ ٱلْأَرْضَ بَعْدَ مَوْتِهَا ۚ وَكَذَٰلِكَ تُخْرَجُونَ ۝١٩",
+     "en": "So exalted is Allah when you reach the evening and when you reach the morning. And to Him is [due all] praise throughout the heavens and the earth. And [exalted is He] at night and when you are at noon. He brings the living out of the dead and brings the dead out of the living and brings to life the earth after its lifelessness. And thus will you be brought out.",
+     "tr": "Akşamlarken ve sabahlarken, öğle ve ikindi vaktinde Allah'ı -ki göklerde ve yerde hamd O'na mahsustur- tesbih edin, namaz kılın. O, ölüden diri çıkarır, diriden ölü çıkarır; yeryüzünü ölümünden sonra O canlandırır. Ey insanlar! İşte siz de böylece diriltileceksiniz."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَكُم مِّن تُرَابٍۢ ثُمَّ إِذَآ أَنتُم بَشَرٌۭ تَنتَشِرُونَ ۝٢٠ وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًۭا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةًۭ وَرَحْمَةً ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَتَفَكَّرُونَ ۝٢١",
+     "en": "And of His signs is that He created you from dust; then, suddenly you were human beings dispersing [throughout the earth]. And of His signs is that He created for you from yourselves mates that you may find tranquillity in them; and He placed between you affection and mercy. Indeed in that are signs for a people who give thought.",
+     "tr": "Sizi topraktan yaratması O'nun varlığının belgelerindendir. Sonra hemen birer insan olup yeryüzüne yayılırsınız. İçinizden, kendileriyle huzura kavuşacağınız eşler yaratıp; aranızda muhabbet ve rahmet var etmesi, O'nun varlığının belgelerindendir. Bunlarda, düşünen millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦ خَلْقُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَٱخْتِلَٰفُ أَلْسِنَتِكُمْ وَأَلْوَٰنِكُمْ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّلْعَٰلِمِينَ ۝٢٢ وَمِنْ ءَايَٰتِهِۦ مَنَامُكُم بِٱلَّيْلِ وَٱلنَّهَارِ وَٱبْتِغَآؤُكُم مِّن فَضْلِهِۦٓ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَسْمَعُونَ ۝٢٣",
+     "en": "And of His signs is the creation of the heavens and the earth and the diversity of your languages and your colors. Indeed in that are signs for those of knowledge. And of His signs is your sleep by night and day and your seeking of His bounty. Indeed in that are signs for a people who listen.",
+     "tr": "Gökleri ve yeri yaratması, dillerinizin ve renklerinizin değişik olması, O'nun varlığının belgelerindendir. Doğrusu bunlarda, bilenler için dersler vardır. Geceleyin uyumanız, gündüz de lütfundan rızık aramanız O'nun varlığının belgelerindendir. Bunlarda kulak veren millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦ يُرِيكُمُ ٱلْبَرْقَ خَوْفًۭا وَطَمَعًۭا وَيُنَزِّلُ مِنَ ٱلسَّمَآءِ مَآءًۭ فَيُحْىِۦ بِهِ ٱلْأَرْضَ بَعْدَ مَوْتِهَآ ۚ إِنَّ فِى ذَٰلِكَ لَءَايَٰتٍۢ لِّقَوْمٍۢ يَعْقِلُونَ ۝٢٤",
+     "en": "And of His signs is [that] He shows you the lightning [causing] fear and aspiration, and He sends down rain from the sky by which He brings to life the earth after its lifelessness. Indeed in that are signs for a people who use reason.",
+     "tr": "Size korku ve ümit veren şimşeği göstermesi, gökten su indirip ölümünden sonra yeri onunla diriltmesi O'nun varlığının belgelerindendir. Bunlarda, düşünen millet için dersler vardır."
+    },
+    {
+     "ar": "وَمِنْ ءَايَٰتِهِۦٓ أَن تَقُومَ ٱلسَّمَآءُ وَٱلْأَرْضُ بِأَمْرِهِۦ ۚ ثُمَّ إِذَا دَعَاكُمْ دَعْوَةًۭ مِّنَ ٱلْأَرْضِ إِذَآ أَنتُمْ تَخْرُجُونَ ۝٢٥ وَلَهُۥ مَن فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۖ كُلٌّۭ لَّهُۥ قَٰنِتُونَ ۝٢٦",
+     "en": "And of His signs is that the heaven and earth remain by His command. Then when He calls you with a [single] call from the earth, immediately you will come forth. And to Him belongs whoever is in the heavens and earth. All are to Him devoutly obedient.",
+     "tr": "Göğün ve yerin O'nun buyruğu ile ayakta durması O'nun varlığının belgelerindendir. Sonra sizi kabirlerinizden bir çağırmaya görsün, hemen çıkıverirsiniz. Göklerde ve yerde olanlar O'nundur; hepsi O'na boyun eğmiştir."
+    }
+   ],
+   "count": 1,
+   "ref": "Ar-Rum 30:17-26",
+   "refAr": "الروم 30:17-26",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nحمٓ ۝١ تَنزِيلُ ٱلْكِتَٰبِ مِنَ ٱللَّهِ ٱلْعَزِيزِ ٱلْعَلِيمِ ۝٢ غَافِرِ ٱلذَّنۢبِ وَقَابِلِ ٱلتَّوْبِ شَدِيدِ ٱلْعِقَابِ ذِى ٱلطَّوْلِ ۖ لَآ إِلَٰهَ إِلَّا هُوَ ۖ إِلَيْهِ ٱلْمَصِيرُ ۝٣",
+     "en": "Ha, Meem. The revelation of the Book is from Allah, the Exalted in Might, the Knowing. The forgiver of sin, acceptor of repentance, severe in punishment, owner of abundance. There is no deity except Him; to Him is the destination.",
+     "tr": "Ha, Mim. Kitap'ın indirilmesi, güçlü ve bilgin olan Allah katındandır. O, günahı bağışlayan, tevbeyi kabul eden, cezası şiddetli, lütfu bol olandır. O'ndan başka tanrı yoktur, dönüş O'nadır."
+    }
+   ],
+   "count": 1,
+   "ref": "Ghafir 40:1-3",
+   "refAr": "غافر 40:1-3",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "هُوَ ٱللَّهُ ٱلَّذِى لَآ إِلَٰهَ إِلَّا هُوَ ۖ عَٰلِمُ ٱلْغَيْبِ وَٱلشَّهَٰدَةِ ۖ هُوَ ٱلرَّحْمَٰنُ ٱلرَّحِيمُ ۝٢٢ هُوَ ٱللَّهُ ٱلَّذِى لَآ إِلَٰهَ إِلَّا هُوَ ٱلْمَلِكُ ٱلْقُدُّوسُ ٱلسَّلَٰمُ ٱلْمُؤْمِنُ ٱلْمُهَيْمِنُ ٱلْعَزِيزُ ٱلْجَبَّارُ ٱلْمُتَكَبِّرُ ۚ سُبْحَٰنَ ٱللَّهِ عَمَّا يُشْرِكُونَ ۝٢٣",
+     "en": "He is Allah, other than whom there is no deity, Knower of the unseen and the witnessed. He is the Entirely Merciful, the Especially Merciful. He is Allah, other than whom there is no deity, the Sovereign, the Pure, the Perfection, the Bestower of Faith, the Overseer, the Exalted in Might, the Compeller, the Superior. Exalted is Allah above whatever they associate with Him.",
+     "tr": "O, görüleni de görülmeyeni de bilen, kendisinden başka tanrı olmayan Allah'tır. O, acıyıcı olandır, acıyandır. O, kendisinden başka tanrı olmayan, hükümran, çok kutsal; esenlik veren, güvenlik veren, görüp gözeten, güçlü, buyruğunu herşeye geçiren, ulu olan, Allah'tır. Allah onların koştukları eşlerden (ortaklardan) münezzehtir."
+    },
+    {
+     "ar": "هُوَ ٱللَّهُ ٱلْخَٰلِقُ ٱلْبَارِئُ ٱلْمُصَوِّرُ ۖ لَهُ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ ۚ يُسَبِّحُ لَهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ ۖ وَهُوَ ٱلْعَزِيزُ ٱلْحَكِيمُ ۝٢٤",
+     "en": "He is Allah, the Creator, the Inventor, the Fashioner; to Him belong the best names. Whatever is in the heavens and earth is exalting Him. And He is the Exalted in Might, the Wise.",
+     "tr": "O, vareden, güzel yaratan, yarattıklarına şekil veren, en güzel adlar kendisinin olan Allah'tır. Göklerde ve yerde olanlar O'nu tesbih ederler. O güçlüdür, Hakim'dir."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Hashr 59:22-24",
+   "refAr": "الحشر 59:22-24",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nإِذَا زُلْزِلَتِ ٱلْأَرْضُ زِلْزَالَهَا ۝١ وَأَخْرَجَتِ ٱلْأَرْضُ أَثْقَالَهَا ۝٢ وَقَالَ ٱلْإِنسَٰنُ مَا لَهَا ۝٣ يَوْمَئِذٍۢ تُحَدِّثُ أَخْبَارَهَا ۝٤ بِأَنَّ رَبَّكَ أَوْحَىٰ لَهَا ۝٥ يَوْمَئِذٍۢ يَصْدُرُ ٱلنَّاسُ أَشْتَاتًۭا لِّيُرَوْا۟ أَعْمَٰلَهُمْ ۝٦ فَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًۭا يَرَهُۥ ۝٧",
+     "en": "When the earth is shaken with its [final] earthquake. And the earth discharges its burdens. And man says, \"What is [wrong] with it. That Day, it will report its news. Because your Lord has commanded it. That Day, the people will depart separated [into categories] to be shown [the result of] their deeds. So whoever does an atom's weight of good will see it.",
+     "tr": "Yer dehşetle sarsıldıkça sarsıldığı, yeryüzü ağırlıklarını dışarıya çıkardığı ve insanın: \"Buna ne oluyor?\" dediği zaman. İşte o gün, yer, Rabbinin ona vahyetmesiyle kendi haberlerini anlatır. O gün insanlar işlerinin kendilerine gösterilmesi için bölük bölük dönerler. Kim zerre kadar iyilik yapmışsa onu görür."
+    },
+    {
+     "ar": "وَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍۢ شَرًّۭا يَرَهُۥ ۝٨",
+     "en": "And whoever does an atom's weight of evil will see it.",
+     "tr": "Kim de zerre kadar kötülük yapmışsa onu görür."
+    }
+   ],
+   "count": 1,
+   "ref": "Az-Zalzalah 99:1-8",
+   "refAr": "الزلزلة 99:1-8",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ يَٰٓأَيُّهَا ٱلْكَٰفِرُونَ ۝١ لَآ أَعْبُدُ مَا تَعْبُدُونَ ۝٢ وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٣ وَلَآ أَنَا۠ عَابِدٌۭ مَّا عَبَدتُّمْ ۝٤ وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ ۝٥ لَكُمْ دِينُكُمْ وَلِىَ دِينِ ۝٦",
+     "en": "Say, \"O disbelievers. I do not worship what you worship. Nor are you worshippers of what I worship. Nor will I be a worshipper of what you worship. Nor will you be worshippers of what I worship. For you is your religion, and for me is my religion.",
+     "tr": "De ki: \"Ey inkarcılar. Ben sizin taptıklarınıza tapmam. Benim taptığıma da sizler tapmazsınız. Ben de sizin taptığınıza tapacak değilim. Benim taptığıma da sizler tapmıyorsunuz. Sizin dininiz size, benim dinim banadır."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Kafirun 109:1-6",
+   "refAr": "الكافرون 109:1-6",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nإِذَا جَآءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ ۝١ وَرَأَيْتَ ٱلنَّاسَ يَدْخُلُونَ فِى دِينِ ٱللَّهِ أَفْوَاجًۭا ۝٢ فَسَبِّحْ بِحَمْدِ رَبِّكَ وَٱسْتَغْفِرْهُ ۚ إِنَّهُۥ كَانَ تَوَّابًۢا ۝٣",
+     "en": "When the victory of Allah has come and the conquest. And you see the people entering into the religion of Allah in multitudes. Then exalt [Him] with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of repentance.",
+     "tr": "Allah'ın yardımı ve zafer günü gelip, insanların Allah'ın dinine akın akın girdiklerini görünce, Rabbini överek tesbih et; O'ndan bağışlama dile, çünkü O, tevbeleri daima kabul edendir."
+    }
+   ],
+   "count": 1,
+   "ref": "An-Nasr 110:1-3",
+   "refAr": "النصر 110:1-3",
+   "quran": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ هُوَ ٱللَّهُ أَحَدٌ ۝١ ٱللَّهُ ٱلصَّمَدُ ۝٢ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝٣ وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ ۝٤",
+     "en": "Say, \"He is Allah, [who is] One. Allah, the Eternal Refuge. He neither begets nor is born. Nor is there to Him any equivalent.",
+     "tr": "De ki: O Allah bir tektir. Allah her şeyden müstağni ve her şey O'na muhtaçtır. O doğurmamış ve doğmamıştır. Hiçbir şey O'na denk değildir."
+    }
+   ],
    "count": 3,
-   "ref": "Abu Dawud, Tirmidhi"
+   "ref": "Al-Ikhlas 112:1-4",
+   "refAr": "الإخلاص 112:1-4",
+   "quran": true,
+   "short": true
   },
   {
-   "ar": "رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ صلى الله عليه وسلم نَبِيّاً",
-   "en": "I am pleased with Allah as a Lord, and Islam as a religion and Muhammad as a Prophet.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ ۝١ مِن شَرِّ مَا خَلَقَ ۝٢ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝٣ وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ ۝٤ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ ۝٥",
+     "en": "Say, \"I seek refuge in the Lord of daybreak. From the evil of that which He created. And from the evil of darkness when it settles. And from the evil of the blowers in knots. And from the evil of an envier when he envies.",
+     "tr": "De ki: \"Yaratıkların şerrinden, bastırdığı zaman karanlığın şerrinden, düğümlere nefes eden büyücülerin şerrinden, hased ettiği zaman hasedcilerin şerrinden, tan yerini ağartan Rabbe sığınırım."
+    }
+   ],
    "count": 3,
-   "ref": "Ahmad, Abu Dawud, Tirmidhi"
+   "ref": "Al-Falaq 113:1-5",
+   "refAr": "الفلق 113:1-5",
+   "quran": true,
+   "short": true
   },
   {
-   "ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
-   "en": "How perfect Allah is and I praise Him.",
+   "parts": [
+    {
+     "ar": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ ۝١ مَلِكِ ٱلنَّاسِ ۝٢ إِلَٰهِ ٱلنَّاسِ ۝٣ مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ ۝٤ ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ ۝٥ مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ ۝٦",
+     "en": "Say, \"I seek refuge in the Lord of mankind. The Sovereign of mankind. The God of mankind. From the evil of the retreating whisperer. Who whispers [evil] into the breasts of mankind. From among the jinn and mankind.",
+     "tr": "De ki: \"İnsanlardan ve cinlerden ve insanların gönüllerine vesvese veren o sinsi vesvesecinin şerrinden, insanların Tanrısı, insanların Hükümranı ve insanların Rabbi olan Allah'a sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "An-Nas 114:1-6",
+   "refAr": "الناس 114:1-6",
+   "quran": true,
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ لَا شَرِيكَ لَهُ لَا إِلَٰهَ إِلَّا هُوَ وَإِلَيْهِ الْمَصِيرُ",
+     "en": "We have reached the evening, and all sovereignty belongs to Allah. All praise is for Allah, who has no partner. There is no god but Him, and to Him is the final return.",
+     "tr": "Akşama erdik; mülk de Allah'ın olarak akşama erdi. Hamd, ortağı olmayan Allah'a mahsustur. O'ndan başka ilah yoktur ve dönüş O'nadır."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَمْسَيْنَا عَلَى فِطْرَةِ الْإِسْلَامِ وَكَلِمَةِ الْإِخْلَاصِ وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+     "en": "We have reached the evening upon the natural way of Islam, the word of pure faith, the religion of our Prophet Muhammad, peace and blessings be upon him, and the way of our father Ibrahim, who was upright and was not one of those who associate others with Allah.",
+     "tr": "İslam fıtratı, ihlas kelimesi, Peygamberimiz Muhammed'in (sallallahu aleyhi ve sellem) dini ve hanif olan, müşriklerden olmayan babamız İbrahim'in milleti üzere akşama erdik."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَمْسَيْتُ مِنْكَ فِي نِعْمَةٍ وَعَافِيَةٍ وَسِتْرٍ فَأَتِمَّ عَلَيَّ نِعْمَتَكَ وَعَافِيَتَكَ وَسِتْرَكَ فِي الدُّنْيَا وَالْآخِرَةِ",
+     "en": "O Allah, I have reached the evening in blessing, well-being and protection from You, so complete Your blessing, Your well-being and Your protection for me in this life and the next.",
+     "tr": "Allah'ım, senden gelen nimet, afiyet ve örtü içinde akşama erdim. Nimetini, afiyetini ve örtünü dünyada ve ahirette benim için tamamla."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ مَا أَمْسَى بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ",
+     "en": "O Allah, whatever blessing has come this evening to me or to any of Your creation is from You alone, without partner. So for You is all praise, and to You all thanks.",
+     "tr": "Allah'ım, bu akşam bana veya yarattıklarından herhangi birine ulaşan her nimet yalnız sendendir, ortağın yoktur. Hamd sana, şükür de sanadır."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "يَا رَبِّي لَكَ الْحَمْدُ كَمَا يَنْبَغِي لِجَلَالِ وَجْهِكَ وَعَظِيمِ سُلْطَانِكَ",
+     "en": "My Lord, all praise is for You, as befits the majesty of Your face and the greatness of Your authority.",
+     "tr": "Rabbim, zatının celaline ve hükümranlığının büyüklüğüne yaraşır şekilde hamd sana mahsustur."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا وَرَسُولًا",
+     "en": "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad as a Prophet and Messenger.",
+     "tr": "Rab olarak Allah'tan, din olarak İslam'dan, nebi ve resul olarak Muhammed'den razı oldum."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ",
+     "en": "How perfect Allah is and I praise Him by the number of His creation and His pleasure, and by the weight of His throne, and the ink of His words.",
+     "tr": "Yarattıkları sayısınca, kendisinin razı olacağı kadar, arşının ağırlığınca ve kelimelerinin mürekkebi kadar Allah'ı hamd ile tesbih ederim."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+     "en": "In the name of Allah, with whose name nothing on earth or in the heavens can cause harm, and He is the All-Hearing, the All-Knowing.",
+     "tr": "Adıyla birlikte yerde ve gökte hiçbir şeyin zarar veremediği Allah'ın adıyla. O her şeyi işitendir, bilendir."
+    }
+   ],
+   "count": 3,
+   "ref": "Abu Dawud, Tirmidhi",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنَّا نَعُوذُ بِكَ مِنْ أَنْ نُشْرِكَ بِكَ شَيْئًا نَعْلَمُهُ وَنَسْتَغْفِرُكَ لِمَا لَا نَعْلَمُهُ",
+     "en": "O Allah, we seek refuge in You from knowingly associating anything with You, and we ask Your forgiveness for what we do not know.",
+     "tr": "Allah'ım, bilerek sana bir şeyi ortak koşmaktan sana sığınırız; bilmediklerimiz için de senden bağışlanma dileriz."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
+     "en": "I take refuge in Allah's perfect words from the evil that He has created.",
+     "tr": "Yarattıklarının şerrinden Allah'ın eksiksiz kelimelerine sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَأَعُوذُ بِكَ مِنَ الْعَجْزِ وَالْكَسَلِ وَأَعُوذُ بِكَ مِنَ الْجُبْنِ وَالْبُخْلِ وَأَعُوذُ بِكَ مِنْ غَلَبَةِ الدَّيْنِ وَقَهْرِ الرِّجَالِ",
+     "en": "O Allah, I seek refuge in You from worry and grief, from weakness and laziness, from cowardice and miserliness, and from the burden of debt and being overpowered by men.",
+     "tr": "Allah'ım, tasadan ve üzüntüden, acizlikten ve tembellikten, korkaklıktan ve cimrilikten, borcun altında ezilmekten ve insanların baskısından sana sığınırım."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ عَافِنِي فِي بَدَنِي اللَّهُمَّ عَافِنِي فِي سَمْعِي اللَّهُمَّ عَافِنِي فِي بَصَرِي",
+     "en": "O Allah, grant my body health. O Allah, grant my hearing health. O Allah, grant my sight health.",
+     "tr": "Allah'ım, bedenime afiyet ver. Allah'ım, işitmeme afiyet ver. Allah'ım, görmeme afiyet ver."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ لَا إِلَٰهَ إِلَّا أَنْتَ",
+     "en": "O Allah, I seek refuge in You from disbelief and poverty. O Allah, I seek refuge in You from the punishment of the grave. There is no god but You.",
+     "tr": "Allah'ım, küfürden ve yoksulluktan sana sığınırım. Allah'ım, kabir azabından sana sığınırım. Senden başka ilah yoktur."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ خَلَقْتَنِي وَأَنَا عَبْدُكَ وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+     "en": "O Allah, You are my Lord. There is no god but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins except You.",
+     "tr": "Allah'ım, sen benim Rabbimsin, senden başka ilah yoktur. Beni sen yarattın, ben senin kulunum; gücüm yettiğince sana verdiğim söz ve ahit üzereyim. Yaptıklarımın şerrinden sana sığınırım. Üzerimdeki nimetini ikrar eder, günahımı itiraf ederim. Beni bağışla; günahları ancak sen bağışlarsın."
+    }
+   ],
+   "count": 3,
+   "ref": "Bukhari",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ",
+     "en": "I seek the forgiveness of Allah. There is no god but Him, the Ever-Living, the Sustainer of all, and I turn to Him in repentance.",
+     "tr": "Kendisinden başka ilah olmayan, Hayy ve Kayyûm olan Allah'tan bağışlanma diler ve O'na tövbe ederim."
+    }
+   ],
+   "count": 3,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا صَلَّيْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ كَمَا بَارَكْتَ عَلَى سَيِّدِنَا إِبْرَاهِيمَ وَعَلَى آلِ سَيِّدِنَا إِبْرَاهِيمَ فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
+     "en": "O Allah, send blessings upon our master Muhammad and the family of our master Muhammad, as You sent blessings upon our master Ibrahim and his family. And grant Your grace to our master Muhammad and his family, as You granted it to our master Ibrahim and his family, in all the worlds. You are worthy of all praise and glory.",
+     "tr": "Allah'ım, efendimiz İbrahim'e ve ailesine salât ettiğin gibi efendimiz Muhammed'e ve ailesine de salât eyle. Efendimiz İbrahim'i ve ailesini âlemler içinde mübarek kıldığın gibi efendimiz Muhammed'i ve ailesini de mübarek kıl. Şüphesiz sen övülmeye layıksın, yücesin."
+    }
+   ],
+   "count": 10,
+   "ref": "Al-Ma'thurat"
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ",
+     "en": "How perfect Allah is, and all praise is for Allah. There is no god but Allah, and Allah is the greatest.",
+     "tr": "Allah eksikliklerden uzaktır, hamd Allah'a mahsustur, Allah'tan başka ilah yoktur, Allah en büyüktür."
+    }
+   ],
    "count": 100,
-   "ref": "Muslim"
+   "ref": "Al-Ma'thurat"
   },
   {
-   "ar": "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ",
-   "en": "I take refuge in Allah’s perfect words from the evil that He has created.",
+   "parts": [
+    {
+     "ar": "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ",
+     "en": "There is no god but Allah, alone, without partner. To Him belongs all sovereignty and praise, and He is able to do all things.",
+     "tr": "Allah'tan başka ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'na mahsustur ve O her şeye gücü yetendir."
+    }
+   ],
+   "count": 10,
+   "ref": "Al-Ma'thurat"
+  },
+  {
+   "parts": [
+    {
+     "ar": "سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ",
+     "en": "How perfect You are, O Allah, and I praise You. I bear witness that there is no god but You. I seek Your forgiveness and turn to You in repentance.",
+     "tr": "Allah'ım, seni hamd ile tesbih ederim. Senden başka ilah olmadığına şahitlik ederim. Senden bağışlanma diler ve sana tövbe ederim."
+    }
+   ],
    "count": 3,
-   "ref": "Ahmad"
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ عَبْدِكَ وَنَبِيِّكَ وَرَسُولِكَ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ تَسْلِيمًا عَدَدَ مَا أَحَاطَ بِهِ عِلْمُكَ وَخَطَّ بِهِ قَلَمُكَ وَأَحْصَاهُ كِتَابُكَ",
+     "en": "O Allah, send blessings upon our master Muhammad, Your servant, Your Prophet and Your Messenger, the unlettered Prophet, and upon his family and companions, and grant them peace, as many times as Your knowledge encompasses, Your pen has written and Your book has counted.",
+     "tr": "Allah'ım, ilminin kuşattığı, kaleminin yazdığı ve kitabının saydığı kadar; kulun, nebin ve resulün, ümmi peygamber efendimiz Muhammed'e, ailesine ve ashabına salât ve selam eyle."
+    },
+    {
+     "ar": "وَارْضَ اللَّهُمَّ عَنْ سَادَاتِنَا أَبِي بَكْرٍ وَعُمَرَ وَعُثْمَانَ وَعَلِيٍّ وَعَنِ الصَّحَابَةِ أَجْمَعِينَ وَعَنِ التَّابِعِينَ وَتَابِعِيهِمْ بِإِحْسَانٍ إِلَى يَوْمِ الدِّينِ سُبْحَانَ رَبِّكَ رَبِّ الْعِزَّةِ عَمَّا يَصِفُونَ وَسَلَامٌ عَلَى الْمُرْسَلِينَ وَالْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ",
+     "en": "And be pleased, O Allah, with our masters Abu Bakr, Umar, Uthman and Ali, with all the companions, and with those who followed them, and those who follow them in goodness until the Day of Judgement. Exalted is your Lord, the Lord of might, above what they describe. And peace upon the messengers. And praise to Allah, Lord of the worlds.",
+     "tr": "Allah'ım, efendilerimiz Ebû Bekir, Ömer, Osman ve Ali'den, bütün sahabeden, tâbiînden ve kıyamet gününe kadar iyilikle onlara uyanlardan razı ol. Kudret sahibi Rabbin, onların nitelemelerinden uzaktır. Peygamberlere selam olsun. Hamd, âlemlerin Rabbi Allah'a mahsustur."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Ma'thurat",
+   "short": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "قُلِ ٱللَّهُمَّ مَٰلِكَ ٱلْمُلْكِ تُؤْتِى ٱلْمُلْكَ مَن تَشَآءُ وَتَنزِعُ ٱلْمُلْكَ مِمَّن تَشَآءُ وَتُعِزُّ مَن تَشَآءُ وَتُذِلُّ مَن تَشَآءُ ۖ بِيَدِكَ ٱلْخَيْرُ ۖ إِنَّكَ عَلَىٰ كُلِّ شَىْءٍۢ قَدِيرٌۭ ۝٢٦",
+     "en": "Say, \"O Allah, Owner of Sovereignty, You give sovereignty to whom You will and You take sovereignty away from whom You will. You honor whom You will and You humble whom You will. In Your hand is [all] good. Indeed, You are over all things competent.",
+     "tr": "De ki: \"Mülkün sahibi olan Allah'ım! Mülkü dilediğine verirsin; dilediğinden çekip alırsın; dilediğini aziz kılar, dilediğini alçaltırsın; iyilik elindedir. Doğrusu Sen, her şeye Kadir'sin."
+    },
+    {
+     "ar": "تُولِجُ ٱلَّيْلَ فِى ٱلنَّهَارِ وَتُولِجُ ٱلنَّهَارَ فِى ٱلَّيْلِ ۖ وَتُخْرِجُ ٱلْحَىَّ مِنَ ٱلْمَيِّتِ وَتُخْرِجُ ٱلْمَيِّتَ مِنَ ٱلْحَىِّ ۖ وَتَرْزُقُ مَن تَشَآءُ بِغَيْرِ حِسَابٍۢ ۝٢٧",
+     "en": "You cause the night to enter the day, and You cause the day to enter the night; and You bring the living out of the dead, and You bring the dead out of the living. And You give provision to whom You will without account.",
+     "tr": "Geceyi gündüze, gündüzü geceye geçirirsin; ölüden diri, diriden ölü çıkarırsın; dilediğini hesapsız rızıklandırırsın."
+    }
+   ],
+   "count": 1,
+   "ref": "Ali 'Imran 3:26-27",
+   "refAr": "آل عمران 3:26-27",
+   "quran": true,
+   "rabita": true
+  },
+  {
+   "parts": [
+    {
+     "ar": "اللَّهُمَّ إِنَّ هَٰذَا إِقْبَالُ لَيْلِكَ وَإِدْبَارُ نَهَارِكَ وَأَصْوَاتُ دُعَاتِكَ فَاغْفِرْ لِي",
+     "en": "O Allah, this is the coming of Your night, the departing of Your day, and the voices of those who call to You, so forgive me.",
+     "tr": "Allah'ım, bu, gecenin gelişi, gündüzünün gidişi ve sana çağıranların sesleridir; beni bağışla."
+    },
+    {
+     "ar": "اللَّهُمَّ إِنَّكَ تَعْلَمُ أَنَّ هَٰذِهِ الْقُلُوبَ قَدِ اجْتَمَعَتْ عَلَى مَحَبَّتِكَ وَالْتَقَتْ عَلَى طَاعَتِكَ وَتَوَحَّدَتْ عَلَى دَعْوَتِكَ وَتَعَاهَدَتْ عَلَى نُصْرَةِ شَرِيعَتِكَ فَوَثِّقِ اللَّهُمَّ رَابِطَتَهَا وَأَدِمْ وُدَّهَا وَاهْدِهَا سُبُلَهَا وَامْلَأْهَا بِنُورِكَ الَّذِي لَا يَخْبُو",
+     "en": "O Allah, You know that these hearts have gathered in love of You, met in obedience to You, united in Your call and pledged to support Your law. So strengthen their bond, O Allah, make their affection last, guide them to their paths and fill them with Your light that never fades.",
+     "tr": "Allah'ım, biliyorsun ki bu kalpler senin sevginde toplandı, sana itaatte buluştu, davetinde birleşti ve şeriatına yardım etmek üzere sözleşti. Allah'ım, aralarındaki bağı güçlendir, sevgilerini daim kıl, onlara yollarını göster ve onları sönmeyen nurunla doldur."
+    },
+    {
+     "ar": "وَاشْرَحْ صُدُورَهَا بِفَيْضِ الْإِيمَانِ بِكَ وَجَمِيلِ التَّوَكُّلِ عَلَيْكَ وَأَحْيِهَا بِمَعْرِفَتِكَ وَأَمِتْهَا عَلَى الشَّهَادَةِ فِي سَبِيلِكَ إِنَّكَ نِعْمَ الْمَوْلَى وَنِعْمَ النَّصِيرُ اللَّهُمَّ آمِينَ وَصَلِّ اللَّهُمَّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ",
+     "en": "Open their chests with abundant faith in You and beautiful trust in You. Give them life through knowing You, and let them die as martyrs in Your way. You are the best protector and the best helper. O Allah, amen. And send blessings and peace, O Allah, upon our master Muhammad, his family and his companions.",
+     "tr": "Göğüslerini sana imanın bolluğu ve sana güzel tevekkülle genişlet. Onları seni tanımakla yaşat ve senin yolunda şehadetle öldür. Sen ne güzel mevlâ, ne güzel yardımcısın. Allah'ım, âmin. Allah'ım, efendimiz Muhammed'e, ailesine ve ashabına salât ve selam eyle."
+    }
+   ],
+   "count": 1,
+   "ref": "Al-Ma'thurat",
+   "rabita": true
   }
  ]
 }
