@@ -2,8 +2,8 @@
 const $ = (id) => document.getElementById(id), P = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 let L = I18N.lang('en'), NAME = L.p, MARK = L.mark;
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
-function setLang(c) { L = I18N.lang(c); NAME = L.p; MARK = L.mark; document.documentElement.lang = c; document.documentElement.dir = L.dir; document.querySelectorAll('[data-tab]').forEach((b) => { b.lastElementChild.textContent = b.title = L.t(b.dataset.tab); }); $('askNo').textContent = L.t('cancel'); $('askL').textContent = L.t('password'); }
-const TAB = { today: 'M4 17V9.5C4 6 7.6 5.6 10 2.5 12.4 5.6 16 6 16 9.5V17zM10 17v-5', calendar: 'M3 4.5h14V17H3zM3 8.5h14M7 2.5v3.4M13 2.5v3.4', stats: 'M4 17v-6M10 17V3.5M16 17V8', adhkar: 'M10.0 2.2h.01M14.0 3.7h.01M16.1 7.3h.01M15.4 11.5h.01M12.1 14.2h.01M7.9 14.2h.01M4.6 11.5h.01M3.9 7.3h.01M6.0 3.7h.01M10 18h.01', scenes: 'M2.5 4h15v12h-15zM2.5 13.5l4.2-4.2 3.6 3.6 2.7-2.4 4.5 3.6M13.4 7.4h.01', settings: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4' };
+function setLang(c) { L = I18N.lang(c); NAME = L.p; MARK = L.mark; document.documentElement.lang = c; document.documentElement.dir = L.dir; document.querySelectorAll('[data-tab]').forEach((b) => { b.lastElementChild.textContent = b.title = L.t(b.dataset.tab === 'quran' ? 'quranTab' : b.dataset.tab); }); $('askNo').textContent = L.t('cancel'); $('askL').textContent = L.t('password'); }
+const TAB = { today: 'M4 17V9.5C4 6 7.6 5.6 10 2.5 12.4 5.6 16 6 16 9.5V17zM10 17v-5', calendar: 'M3 4.5h14V17H3zM3 8.5h14M7 2.5v3.4M13 2.5v3.4', stats: 'M4 17v-6M10 17V3.5M16 17V8', adhkar: 'M10.0 2.2h.01M14.0 3.7h.01M16.1 7.3h.01M15.4 11.5h.01M12.1 14.2h.01M7.9 14.2h.01M4.6 11.5h.01M3.9 7.3h.01M6.0 3.7h.01M10 18h.01', quran: 'M10 5.2C8 3.6 5.4 3.4 2.6 3.8v11.6c2.8-.4 5.4-.2 7.4 1.4 2-1.6 4.6-1.8 7.4-1.4V3.8C14.6 3.4 12 3.6 10 5.2zM10 5.2v11.6', focus: 'M10 2.5a7.5 7.5 0 107.5 7.5M10 6v4l2.6 1.8M14 3.6h.01M16.4 6h.01', scenes: 'M2.5 4h15v12h-15zM2.5 13.5l4.2-4.2 3.6 3.6 2.7-2.4 4.5 3.6M13.4 7.4h.01', settings: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4' };
 document.querySelectorAll('[data-tab]').forEach((b) => { b.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${TAB[b.dataset.tab]}"/></svg><span></span>`; });
 let info, log = {}, draft = null, part = 'general', tab = 'today', month = null, day = null;
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? (n[k] = v) : n.setAttribute(k, v); n.append(...kids.filter((x) => x != null)); return n; };
@@ -23,7 +23,7 @@ function render() {
   face(); $('soon').textContent = tab === 'today' ? '' : untilNext();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
-  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, adhkar, scenes, settings })[tab](); sky();
+  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, focus, scenes, settings })[tab](); sky();
 }
 function face() { const b = $('mute'), m = info.settings.muted, t = L.t(m ? 'unmute' : 'mute'); b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', t); b.title = info.muteKey ? `${t} (${info.muteKey})` : t; b.lastElementChild.textContent = L.t(m ? 'mutedT' : 'mute'); }
 $('mute').onclick = async () => { info.settings.muted = await waqfa.home('mute'); face(); };
@@ -35,8 +35,8 @@ function untilNext() { const m = Math.max(0, Math.ceil((info.next.start - info.n
 const head = (title, sub, ...side) => el('header', { className: 'head' }, el('div', {}, el('h1', {}, title), sub ? el('p', { className: 'soft' }, sub) : null), ...side);
 addEventListener('resize', sky);
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
-waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
+waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes', 'quran'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('ask', (a) => (a.startsWith('tab:') ? (tab = a.slice(4), draft = null, refresh()) : a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 const kind = (e) => (e?.status === 'prayed' ? e.place || 'prayed' : e?.status || 'none');
 function marks(date, name) {
@@ -55,12 +55,13 @@ function arch(p) {
 }
 function today() {
   const d = new Date(info.now), paused = info.pausedUntil > info.now, s = info.settings, on = s.breakEnabled && !paused;
-  const walk = el('section', { className: 'walk' }, el('h3', {}, L.t('walkT')), el('p', {}, paused ? L.t('pausedUntil', { t: L.date(info.pausedUntil, { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) }) : info.held ? (info.heldBy ? L.t('walkWait', { a: info.heldBy }) : L.t('walkSoon')) : s.breakEnabled ? L.t('walkL', { n: Math.max(0, s.breakEvery - info.work) }) : L.t('workOff')),
+  const walk = el('section', { className: 'walk' }, el('h3', {}, L.t('walkT')), el('p', {}, paused ? L.t('pausedUntil', { t: L.date(info.pausedUntil, { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) }) : info.focus.on ? L.t('fWalkL', { at: clock(info.focus.on.until) }) : info.held ? (info.heldBy ? L.t('walkWait', { a: info.heldBy }) : L.t('walkSoon')) : s.breakEnabled ? L.t('walkL', { n: Math.max(0, s.breakEvery - info.work) }) : L.t('workOff')),
     el('div', { className: 'meter' }, el('i', { style: `width:${on ? Math.min(100, (info.work / s.breakEvery) * 100) : 0}%` })),
     el('div', { className: 'acts' }, el('button', { onclick: askPause }, L.t(paused ? 'changePause' : 'pause')), info.held ? el('button', { id: 'breakNow', onclick: () => waqfa.home('breakNow') }, L.t('breakNow')) : el('button', { onclick: () => waqfa.home('preview') }, L.t('preview'))));
   $('view').replaceChildren(el('div', { className: 'hero' }, el('div', {}, el('p', {}, L.date(d, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', {}, hijri(d, { day: 'numeric', month: 'long', year: 'numeric' })), el('h1', {}, untilNext())),
     el('aside', { className: 'panel' }, walk, ...Widgets.build({ ...info.panel, dated: true }, L, info.now))), el('ul', { className: 'arcade' }, ...P.map(arch)));
 }
+const clock = (t) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }, dur = (m) => L.dur(Math.floor(m / 60), m % 60);
 let dset = null;
 function adhkarLine(d) { const a = log[d]?.adhkar; return a ? [a.morning && L.t('dMorning'), a.evening && L.t('dEvening'), a.after && L.t('dAfterN', { n: a.after })].filter(Boolean).join(L.code === 'ar' ? '، ' : ', ') : ''; }
 async function adhkar() {
@@ -129,7 +130,7 @@ function calendar() {
     el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, h2.startsWith(h1) ? h2 : L.t('range', { a: h1, b: h2 }))), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), el('button', { onclick: go(1), 'aria-label': L.t('nextM') }, L.dir === 'rtl' ? '‹' : '›')),
     el('div', { className: 'grid', style: `--weeks:${Math.ceil((lead + n) / 7)}` }, ...[1, 2, 3, 4, 5, 6, 7].map((x) => el('span', {}, L.date(new Date(2024, 0, x), { weekday: 'short' }))), ...cells),
     el('div', { className: 'key soft' }, ...[...Object.entries(MARK), ['none', L.notMarked]].map(([c, x]) => el('span', {}, el('span', { className: 'dots' }, el('i', { className: c })), x)))),
-    el('aside', { className: 'detail' }, el('h2', {}, L.date(sel, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', { className: 'soft' }, br && br.taken + br.skipped ? L.t('breaks', { a: br.taken, b: br.skipped }) : L.t('noBreaks')), adhkarLine(day) ? el('p', { className: 'soft' }, L.t('dDay', { t: adhkarLine(day) })) : null,
+    el('aside', { className: 'detail' }, el('h2', {}, L.date(sel, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', { className: 'soft' }, br && br.taken + br.skipped ? L.t('breaks', { a: br.taken, b: br.skipped }) : L.t('noBreaks')), adhkarLine(day) ? el('p', { className: 'soft' }, L.t('dDay', { t: adhkarLine(day) })) : null, log[day]?.quran ? el('p', { className: 'soft' }, L.t('qDay', { n: log[day].quran })) : null, log[day]?.focus ? el('p', { className: 'soft' }, L.t('fDay', { t: dur(log[day].focus) })) : null,
       ...open.map((p) => row(day, p)), open.some((p) => !log[day]?.prayers[p]?.status) ? el('div', { className: 'rest' }, el('span', { className: 'soft' }, L.t('restAt')), ...['mosque', 'home'].map((k) => el('button', { className: 'link', onclick: async () => { await waqfa.home('markAll', day, k); refresh(); } }, L.kind[k]))) : null)));
 }
 function settings() {
@@ -189,4 +190,4 @@ function setup() {
   } }, el('h1', {}, L.t('setupT')), el('p', { style: 'margin-top:12px' }, L.t('setupL')), el('label', {}, L.t('language'), langSelect(setup)), el('label', {}, L.t('cityL'), c), el('label', {}, L.t('password'), a), el('label', {}, L.t('repeat'), b), m, el('button', { className: 'main' }, L.t('start'))));
   sky();
 }
-refresh(); setInterval(() => { if (tab === 'today' && info && !info.setup && !$('ask').open) refresh(); }, 20000);
+refresh(); setInterval(() => { if (['today', 'focus'].includes(tab) && info && !info.setup && !$('ask').open) refresh(); }, 20000);

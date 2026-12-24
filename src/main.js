@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -17,6 +17,9 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
 const L = () => lang(data.settings.language || (S[app.getLocale().slice(0, 2)] ? app.getLocale().slice(0, 2) : 'en'));
+const cum = []; let book; // the Quran is read from disk only when it is needed
+const quranBook = () => { if (!book) { book = require('./content/quran.json'); let n = 0; for (const s of book.surahs) { cum.push(n); n += s.count; } } return book; };
+const surahOf = (page) => { const b = quranBook(); return L().t('surah', { s: b.surahs[b.pages[page - 1][0][0] - 1][L().code] }); };
 const label = (w) => L().prayer(w.name, w.friday && data.settings.fridayPrayer);
 const span = (ms) => { const m = Math.max(0, Math.ceil(ms / 60000)); return L().dur(Math.floor(m / 60), m % 60); };
 const hhmm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -28,7 +31,7 @@ function load() {
   let d = {};
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
-  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, auth: d.auth || null };
+  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, auth: d.auth || null };
   if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // some pictures of older versions are gone
   if (data.settings.scene !== 'auto' && !Scenes.ALL.includes(data.settings.scene)) data.settings.scene = 'auto'; if (!METHODS.includes(data.settings.method)) data.settings.method = defaults.method;
   engine = new Engine(data); data.state = engine.state;
@@ -144,6 +147,12 @@ function showCard(kind) {
   const i = engine.state.reminded++ % dhikr.length, x = dhikr[i], reading = s.wall && wallView().hear; // never two readings at once
   openCard({ sound: 'remind', voice: s.remindVoice && !reading ? voices.of('dhikr', i) : null, volume: s.remindSound ? s.volume : 0, ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] });
 }
+// Once a prayer is recorded and the PC is open, the pages that go with it.
+function askQuran() {
+  const s = data.settings, q = quran.status(data, now(), s.quranEvery); if (!s.quranEvery || q.today >= q.goal) return;
+  openCard({ sound: 'remind', title: L().t(s.quranEvery === 1 ? 'qAsk1' : 'qAskN', { n: s.quranEvery }), text: L().t('qAskL', { s: surahOf(q.page), n: q.page }), act: 'quran', actText: L().t('qNow') });
+}
+ipcMain.handle('card:act', (e) => { if (from(e, [card]) && cardView.act) { const a = cardView.act; setImmediate(closeCard); openHome('tab:' + a); } });
 ipcMain.handle('card:view', (e) => (from(e, [card]) ? cardView : null));
 ipcMain.handle('card:size', (e, z) => { if (!from(e, [card]) || !sized(z) || cardView.unseen) return; place(card, z); card.showInactive(); });
 ipcMain.handle('card:mute', (e) => { if (from(e, [card])) setMuted(!data.settings.muted); });
@@ -194,7 +203,8 @@ ipcMain.handle('show:close', (e) => { if (from(e, [show])) setImmediate(closeSho
 function sync() {
   const x = engine.state.session, key = x ? x.key : null;
   if (key !== lockKey) {
-    closeLocks(); lockKey = key; failures = 0;
+    const [d, p] = (lockKey || '').split(':'), prayed = !x && data.log[d]?.prayers?.[p]?.status;
+    closeLocks(); lockKey = key; failures = 0; if (prayed) setImmediate(askQuran);
     if (!x && engine.state.note && !engine.state.waitingBreak && !snoozing()) showNote();
     if (x) { closeCard(); closeShow(); }
     if (x && preview && !preview.isDestroyed()) preview.close();
@@ -222,7 +232,7 @@ function beat() {
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, full, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
   if (wasBreak && !engine.state.session) showCard('break'); // before any dhikr of the same second
-  for (const w of warnings) if (w.remind) showCard(); else if (w.soon) notify(L().t('soonT', { p: w.label || L().t('breakT') }), L().t('soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
+  for (const w of warnings) if (w.remind) showCard(); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
   nextCard(t);
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
 }
@@ -241,7 +251,7 @@ function updateTray() {
     { label: line, enabled: false }, { type: 'separator' },
     { label: t('openApp'), click: () => openHome() },
     ...(updater.state.status === 'ready' ? [{ label: t('updReady', { v: updater.state.version }), click: installUpdate }] : []),
-    { label: t('breakNow'), click: breakNow },
+    { label: t('breakNow'), click: breakNow }, engine.state.focus ? { label: t('fStop'), click: stopFocus } : { label: t('fStartN', { t: L().dur(0, focusFit() || data.settings.focusMinutes) }), enabled: !!focusFit(), click: startFocus },
     { label: t('wallOn'), type: 'checkbox', checked: data.settings.wall, click: () => setWall({ wall: !data.settings.wall }) },
     ...(data.settings.wall ? [{ label: t('wallSound'), type: 'checkbox', checked: data.settings.wallSound, click: () => setWall({ wallSound: !data.settings.wallSound }) }] : []), { type: 'separator' },
     { label: t('muteAll') + (muteKey ? `\t${MUTE_KEY}` : ''), type: 'checkbox', checked: data.settings.muted, click: () => setMuted(!data.settings.muted) },
@@ -310,7 +320,7 @@ onHome('info', () => {
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
   return { muteKey: muteKey ? MUTE_KEY : '', own: ownUrl(), voices: voices.state, wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), lockScene: lockScene(), panel: panelView({ wallMonth: true, wallDays: true }), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
-    times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000), held: !!engine.state.breakHeld && !engine.state.session, heldBy: engine.state.breakHeld && full() ? screenState.app() : '' };
+    times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000), focus: { on: engine.state.focus, fit: focusFit(), plan: focus.plan(engine.state.focus ? engine.state.focus.until : t, data.settings, data.settings.focusMinutes, !!engine.state.focus), today: data.log[dateKey(new Date(t))]?.focus || 0 }, held: !!engine.state.breakHeld && !engine.state.session && !engine.state.focus, heldBy: engine.state.breakHeld && full() ? screenState.app() : '' };
 });
 const breakNow = () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } };
 onHome('breakNow', breakNow);
@@ -337,6 +347,16 @@ onHome('log', () => data.log);
 // The chosen month and the five before it.
 onHome('stats', (ym) => { if (!/^\d{4}-\d\d$/.test(ym)) return null; return { months: [5, 4, 3, 2, 1, 0].map((n) => monthView(stats.back(ym, n))), streak: stats.streak(data.log, dateKey(new Date(now()))) }; });
 onHome('adhkar', () => adhkar);
+onHome('quran', (page) => {
+  const q = quran.status(data, now(), data.settings.quranEvery), b = quranBook(), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, c = L().code, tr = c === 'ar' ? null : require(`./content/quran-${c}.json`);
+  return { ...q, shown: n, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
+});
+onHome('quranRead', (page) => { const r = quran.read(data, engine, page, now()); if (r) sync(); return r; });
+onHome('quranEvery', (n) => { if (Number.isInteger(n) && n >= 0 && n <= 10) { data.settings.quranEvery = n; save(); } });
+onHome('focusLen', (n) => { if ([25, 50, 90].includes(n)) { data.settings.focusMinutes = n; sync(); } });
+const focusFit = () => focus.fit(now(), engine.next(now()), data.settings.focusMinutes);
+const startFocus = () => { const ok = !engine.state.focus && engine.startFocus(now(), focusFit()); if (ok) { closeCard(); sync(); } return ok; }, stopFocus = () => { engine.endFocus(now()); sync(); };
+onHome('focusStart', startFocus); onHome('focusStop', stopFocus);
 onHome('adhkarDone', (set) => { if (['morning', 'evening'].includes(set)) { engine.adhkarDone(dateKey(new Date(now())), set); sync(); } });
 onHome('mark', (d, p, s) => { const ok = typeof d === 'string' && PRAYERS.includes(p) && engine.mark(d, p, s, now()); if (ok) sync(); return ok; });
 onHome('setup', (s) => {

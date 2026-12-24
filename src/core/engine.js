@@ -13,7 +13,7 @@ class Engine {
   constructor({ settings, state, log }) {
     this.settings = settings;
     this.log = log;
-    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, activeFrom: 0, pausedUntil: 0 }, state);
+    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
   }
 
   day(key) { return (this.log[key] = this.log[key] || { prayers: {}, breaks: { taken: 0, skipped: 0 } }); }
@@ -43,7 +43,8 @@ class Engine {
   // full: whether a game or full-screen app is open. Breaks wait for it to close, prayers do not.
   tick(now, { activeMs = 0, idleMs = 0, busy = false, full = () => false } = {}) {
     const s = this.settings, st = this.state, out = [];
-    const w = this.current(now);
+    const w = this.current(now), key = dateKey(new Date(now));
+    if (activeMs && (idleMs < MIN || busy || full())) { const d = this.day(key); d.active = Math.round((d.active || 0) + activeMs); } // time at the screen
 
     if (st.session?.kind === 'prayer' && st.session.key !== w?.key) st.session = null; // that prayer's time is over
     if (st.session?.stage === 'praying' && now >= st.session.until) st.session.stage = 'confirm';
@@ -59,7 +60,7 @@ class Engine {
         if (!st.held[w.key]) { st.held[w.key] = true; out.push({ held: true, name: w.name, friday: w.friday }); }
       } else if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until) {
         st.session = { kind: 'prayer', key: w.key, name: w.name, date: w.date, friday: w.friday, start: w.start, end: w.end, stage: 'ask', marked: false };
-        st.waitingBreak = null; st.workMs = 0;
+        st.waitingBreak = null; st.workMs = 0; this.endFocus(now);
       }
     }
 
@@ -74,36 +75,45 @@ class Engine {
 
     if (st.session) return this.tidy(now), out;
 
+    const onCall = busy && s.waitForCalls;
+    // A prayer about to start is the break.
+    const prayerSoon = next && s.lockPrayers[next.name] && next.start - now < 10 * MIN;
+    // A focus session ends with its walk. Until then walks wait, as they do for a full-screen app.
+    let done = 0;
+    if (st.focus && now >= st.focus.until) {
+      done = st.focus.minutes; this.endFocus(now);
+      if (s.breakEnabled && !prayerSoon && !onCall && idleMs < MIN && !full()) { st.workMs = Math.max(st.workMs, s.breakEvery * MIN); st.breakHeld = true; st.breakAt = 0; }
+      else { out.push({ focusDone: done }); done = 0; }
+    }
+    const held = () => !!st.focus || full();
+
     // Time away is a break too: the walk timer starts again, and a postponed walk is no longer owed.
     // In a call or a full-screen film the mouse also rests, so that needs a longer time.
     if (idleMs >= Math.min(s.breakMinutes, AWAY) * MIN && (idleMs >= s.breakMinutes * MIN || !(busy || full()))) {
       if (st.workMs >= WORTH * MIN || st.waitingBreak) this.day(dateKey(new Date(now))).breaks.taken++;
-      st.workMs = 0; st.waitingBreak = null; if (!full()) { st.breakHeld = false; st.breakAt = 0; }
+      st.workMs = 0; st.waitingBreak = null; if (!held()) { st.breakHeld = false; st.breakAt = 0; }
     }
     else if (idleMs < MIN) st.workMs += activeMs;
 
-    const onCall = busy && s.waitForCalls;
-    // A prayer about to start is the break.
-    const prayerSoon = next && s.lockPrayers[next.name] && next.start - now < 10 * MIN;
     const b = st.waitingBreak;
     // Reminders come only while someone is at the PC, never in extra time or just before a lock. In a call they come without sound.
     if (idleMs < MIN) st.remindMs += activeMs;
     const extra = w && s.lockPrayers[w.name] && st.prayers[w.key]?.until > now && !st.prayers[w.key].released;
-    if (s.dhikr && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra) { st.remindMs = 0; out.push({ remind: true }); }
-    if (b) { if (now >= b.at && !prayerSoon && !onCall && this.clear(now, b, full, out)) this.startBreak(now, b); }
+    if (s.dhikr && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done) { st.remindMs = 0; out.push({ remind: true }); }
+    if (b) { if (now >= b.at && !prayerSoon && !onCall && this.clear(now, b, held, out)) this.startBreak(now, b); }
     else {
       const today = dateKey(new Date(now));
       for (const f of s.fixedLocks) {
         const at = +new Date(`${today}T${f.time}:00`), id = `${today} ${f.time}`;
         if (now < at || (st.held[id] !== 'full' && now >= at + (st.held[id] ? LONGEST_HOLD : 5) * MIN) || at < st.activeFrom || st.fixedDone[id]) continue;
         if (onCall) st.held[id] = st.held[id] || true;
-        else if (!this.clear(now, f, full, out)) { st.held[id] = 'full'; return this.tidy(now), out; }
+        else if (!this.clear(now, f, held, out)) { st.held[id] = 'full'; return this.tidy(now), out; }
         else {
           st.fixedDone[id] = now; this.startBreak(now, { label: f.label, minutes: f.minutes, snoozes: 0 });
           return this.tidy(now), out;
         }
       }
-      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon && !onCall && this.clear(now, { label: '' }, full, out)) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
+      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon && !onCall && this.clear(now, { label: '', focus: done }, held, out)) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
     }
     return this.tidy(now), out;
   }
@@ -119,10 +129,20 @@ class Engine {
     }
     st.fullAt = 0; if (!st.breakHeld) return true;
     st.closedAt = st.closedAt || now;
-    if (!st.breakAt || now - st.breakAt > NOTICE_LASTS) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label }); }
+    if (!st.breakAt || now - st.breakAt > NOTICE_LASTS) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label, ...(b.focus ? { focus: b.focus } : {}) }); }
     return now >= st.breakAt && now - st.closedAt >= SETTLE;
   }
+  startFocus(now, minutes) {
+    if (this.state.session || !(minutes > 0)) return false;
+    this.state.focus = { from: now, until: now + minutes * MIN, minutes }; return true;
+  }
+  endFocus(now) {
+    const f = this.state.focus; if (!f) return false;
+    const n = Math.round((Math.min(now, f.until) - f.from) / MIN), d = this.day(dateKey(new Date(now))); if (n > 0) d.focus = (d.focus || 0) + n;
+    this.state.focus = null; return true;
+  }
   startBreak(now, b) {
+    this.endFocus(now);
     Object.assign(this.state, { breakHeld: false, breakAt: 0, fullAt: 0, closedAt: 0 });
     this.state.waitingBreak = null;
     this.state.session = { kind: 'break', key: `break:${now}`, stage: 'resting', label: b.label, minutes: b.minutes, snoozes: b.snoozes, start: now, until: now + b.minutes * MIN };

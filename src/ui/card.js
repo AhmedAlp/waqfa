@@ -7,15 +7,15 @@ function count(ms) { stay = ms; bar?.cancel(); bar = $('left').animate([{ transf
 const face = () => { $('mute').setAttribute('aria-pressed', v.muted); const t = L.t(v.muted ? 'unmute' : 'mute'); $('mute').title = t; $('mute').setAttribute('aria-label', t); };
 waqfa.card('view').then(async (n) => {
   if (!n) return; v = n; L = I18N.lang(v.lang); document.documentElement.lang = L.code; document.documentElement.dir = L.dir;
-  for (const k of ['ar', 't', 'text', 'ref']) { const x = { ...v, t: v.title }[k]; $(k).textContent = x || ''; $(k).hidden = !x; } $('ar').className = v.ar?.length > 95 ? 'long' : ''; $('pic').src = v.pic; $('set').hidden = !v.ar; face();
+  for (const k of ['ar', 't', 'text', 'ref']) { const x = { ...v, t: v.title }[k]; $(k).textContent = x || ''; $(k).hidden = !x; } $('ar').className = v.ar?.length > 95 ? 'long' : ''; $('pic').src = v.pic; $('set').hidden = !v.ar; face(); $('go').hidden = !v.act; $('go').textContent = v.actText || '';
   for (const [id, k] of [['x', 'close'], ['set', 'cardSet']]) { $(id).title = L.t(k); $(id).setAttribute('aria-label', L.t(k)); }
   await Promise.all([document.fonts.load('23px "Amiri Quran"', v.ar || 'ا'), document.fonts.load('14px Readex', v.text || 'ا'), $('pic').decode()]).catch(() => {});
-  const ms = 8000 + 45 * ((v.ar || '').length / 2 + (v.title || '').length + (v.text || '').length); document.body.className = 'in';
+  const ms = 8000 + 45 * ((v.ar || '').length / 2 + (v.title || '').length + (v.text || '').length) + (v.act ? 12000 : 0); document.body.className = 'in';
   await waqfa.card('size', { w: Math.ceil(document.body.getBoundingClientRect().width), h: Math.ceil(document.body.getBoundingClientRect().height) });
   if (v.voice && v.volume) { count(120000); bar.pause(); reader.play(v.voice, v.volume, () => (v.unseen ? waqfa.card('close') : count(6000))); }
   else { Sounds.play(v.sound, v.volume); if (v.unseen) setTimeout(() => waqfa.card('close'), 3500); else count(ms); }
 });
 // A call started or the sound was muted while the card was up.
 waqfa.on('hush', (n) => { if (!v) return; v.muted = n.muted; face(); if (n.quiet && reader.on) { reader.stop(); if (v.unseen) waqfa.card('close'); else count(6000); } });
-$('x').onclick = leave; $('set').onclick = () => waqfa.card('settings'); $('mute').onclick = () => waqfa.card('mute');
+$('x').onclick = leave; $('go').onclick = () => waqfa.card('act'); $('set').onclick = () => waqfa.card('settings'); $('mute').onclick = () => waqfa.card('mute');
 document.onmouseenter = () => { over = true; bar?.pause(); }; document.onmouseleave = () => { over = false; if (!reader.on) bar?.play(); }; // reading it keeps it open

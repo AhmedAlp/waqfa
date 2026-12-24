@@ -175,3 +175,26 @@ test('meetings are recognised by their window title, and other windows are not',
   for (const t of ['Meet – abc-defg-hij - Google Chrome', 'Meet - Weekly sync', 'Zoom Meeting', 'Zoom Webinar', 'Weekly | Microsoft Teams meeting']) assert.ok(isMeeting(t), t);
   for (const t of ['Google Meet - Google Chrome', 'Zoom Workplace', 'Meeting notes - Notepad', 'Meet the team - Chrome', 'Chat | Microsoft Teams', 'Discord', '']) assert.ok(!isMeeting(t), t);
 });
+test('the Quran is complete: 6236 verses on 604 pages, and every verse has its translations', () => {
+  const b = require('../src/content/quran.json'), all = b.pages.flat(); assert.equal(b.pages.length, 604); assert.equal(all.length, 6236);
+  let i = 0; b.surahs.forEach((s, n) => { for (let a = 1; a <= s.count; a++, i++) assert.deepEqual(all[i].slice(0, 2), [n + 1, a]); assert.equal(b.pages.findIndex((p) => p.some((x) => x[0] === n + 1)) + 1, s.page); });
+  assert.equal(i, 6236); assert.ok(all.every((x) => x[2].trim() && !x[2].includes('\ufeff'))); assert.equal(all.filter((x) => x[2].startsWith(all[0][2])).length, 1, 'only Al-Fatihah opens with it as a verse');
+  for (const l of ['en', 'tr']) { const t = require(`../src/content/quran-${l}.json`); assert.equal(t.length, 6236); assert.ok(t.every((x) => x.trim())); }
+});
+test('the reading goal keeps the place, counts the day and names a finish date', () => {
+  const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');
+  assert.deepEqual(Q.status(d, t, 1), { page: 1, done: 0, today: 0, goal: 5, ends: t + 120 * 1440 * M }); for (let p = 1; p <= 5; p++) Q.read(d, e, p, t);
+  const s = Q.status(d, t, 1); assert.equal(s.page, 6); assert.equal(s.today, 5); assert.equal(s.ends, t + 120 * 1440 * M); assert.equal(Q.status(d, t, 0).ends, 0);
+  assert.equal(Q.read(d, e, 605, t), null); assert.deepEqual(Q.read(d, e, 604, t), { finished: true }); assert.equal(d.quran.page, 1); assert.equal(d.quran.done, 1);
+});
+test('a focus session ends before the prayer, keeps walks and reminders waiting, then gives the walk', () => {
+  const F = require('../src/core/focus'), T = at('2026-12-22T10:00'), noon = make().windows(T).find((w) => w.key === '2026-12-22:dhuhr');
+  assert.equal(F.fit(T, noon, 50), 50); assert.equal(F.fit(noon.start - 40 * M, noon, 50), 35); assert.equal(F.fit(noon.start - 15 * M, noon, 50), 0); assert.equal(F.fit(noon.start - 60 * M, noon, 50), 55, 'no scrap of time left over');
+  const e = make({ breakEvery: 90 }, { activeFrom: T - M, workMs: 80 * M, remindMs: 59 * M }), plan = F.plan(T, e.settings, 50); for (let i = 1; i < plan.length; i++) assert.ok(plan[i].from >= (plan[i - 1].until || plan[i - 1].from));
+  for (const [i, x] of plan.entries()) if (x.kind === 'prayer' && i) assert.ok(plan[i - 1].kind === 'prayer' || plan[i - 1].until <= x.from - (plan[i - 1].kind === 'focus' ? 5 : 0) * M); assert.equal(plan.filter((x) => x.kind === 'prayer').length, 4);
+  assert.ok(e.startFocus(T, 50)); for (let i = 1; i < 50; i++) assert.deepEqual(e.tick(T + i * M, { activeMs: M }), []); assert.equal(e.state.session, null);
+  assert.deepEqual(e.tick(T + 50 * M, { activeMs: M }), [{ soon: true, label: '', focus: 50 }]); assert.equal(e.day('2026-12-22').focus, 50); assert.equal(e.state.session, null);
+  e.tick(T + 51 * M, { activeMs: M }); assert.equal(e.state.session.kind, 'break'); assert.equal(e.day('2026-12-22').active, 51 * M);
+  const x = make({ breakEnabled: false }, { activeFrom: T - M }); x.startFocus(T, 50); assert.deepEqual(x.tick(T + 50 * M, { activeMs: M }), [{ focusDone: 50 }]);
+  const y = make({}, { activeFrom: T - M }); y.startFocus(noon.start - 30 * M, 50); y.tick(noon.start); assert.equal(y.state.session.kind, 'prayer'); assert.equal(y.state.focus, null); assert.equal(y.day('2026-12-22').focus, 30);
+});

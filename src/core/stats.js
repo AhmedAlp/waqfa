@@ -8,7 +8,7 @@ const next = (key, n = 1) => { const d = new Date(key + 'T12:00'); d.setDate(d.g
 
 // dueToday: the prayers of today whose time has started.
 function month(log, ym, today, dueToday) {
-  const first = Object.keys(log).sort()[0] || today, out = { month: ym, due: 0, total: empty(), by: Object.fromEntries(PRAYERS.map((p) => [p, empty()])), walks: 0, adhkar: 0 };
+  const first = Object.keys(log).filter((d) => Object.keys(log[d].prayers || {}).length || log[d].breaks?.taken || log[d].breaks?.skipped).sort()[0] || today, out = { month: ym, due: 0, total: empty(), by: Object.fromEntries(PRAYERS.map((p) => [p, empty()])), walks: 0, adhkar: 0 };
   for (let d = `${ym}-01`; d.startsWith(ym) && d <= today; d = next(d)) {
     if (d < first) continue; const l = log[d]; out.walks += l?.breaks?.taken || 0; if (l?.adhkar && (l.adhkar.morning || l.adhkar.evening || l.adhkar.after)) out.adhkar++;
     for (const p of d === today ? dueToday : PRAYERS) { const k = kind(l?.prayers?.[p]); out.due++; out.total[k]++; out.by[p][k]++; }
