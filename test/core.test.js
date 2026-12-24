@@ -102,8 +102,20 @@ test('a break waits for a game or full-screen app to close, then gives one minut
   const T = at('2026-12-22T10:00'), full = () => true, mk = (o, st) => make({ dhikr: false, ...o }, { activeFrom: at('2026-12-22T09:00'), ...st });
   const e = mk({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }); e.tick(T, { full }); e.tick(T + 90 * M, { full }); assert.equal(e.view(T + 90 * M), null);
   assert.deepEqual(e.tick(T + 91 * M), [{ soon: true, label: 'Walk' }]); assert.equal(e.view(T), null); assert.equal(e.tick(T + 91 * M + 1000).length, 0); e.tick(T + 92 * M); assert.equal(e.view(T + 92 * M).label, 'Walk');
-  const b = mk({}, { workMs: 90 * M }); b.tick(T, { full }); assert.equal(b.view(T), null); b.tick(T + M); b.tick(T + 90000, { full }); assert.equal(b.tick(T + 3 * M).length, 1, 'opened again: the minute starts over'); b.tick(T + 4 * M); assert.equal(b.view(T + 4 * M).kind, 'break');
+  const b = mk({}, { workMs: 90 * M }); b.tick(T, { full }); b.tick(T + M, { full }); assert.equal(b.view(T), null); assert.equal(b.tick(T + 2 * M).length, 1); b.tick(T + 3 * M); assert.equal(b.view(T + 3 * M).kind, 'break');
   const p = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t, { full }); assert.ok(p.view(t), 'a prayer does not wait for a game');
+});
+test('switching between programs gives one walk notice, and the minute keeps running', () => {
+  const T = at('2026-12-22T10:00'), S = 1000, full = () => true, mk = () => make({ dhikr: false }, { activeFrom: at('2026-12-22T09:00'), workMs: 90 * M });
+  // A game and another program, changed every 7 seconds.
+  const e = mk(); let notices = 0, locked = 0; e.tick(T, { full }); e.tick(T + 10 * S, { full });
+  for (let i = 11; i < 200 && !locked; i++) { const now = T + i * S, game = Math.floor(i / 7) % 2 === 1; notices += e.tick(now, game ? { full } : {}).filter((x) => x.soon).length; if (e.view(now)) { locked = i; assert.ok(!game, 'locked over the game'); } }
+  assert.equal(notices, 1); assert.ok(locked >= 71 && locked < 95, `locked after ${locked} s`);
+  // Alt+Tab looks like a full-screen window for a moment: no notice, no waiting.
+  const b = mk(); b.tick(T, { full }); assert.equal(b.tick(T + S).length, 0); assert.equal(b.view(T + S).kind, 'break');
+  // Back in the game for long: a new notice, never a lock without one.
+  const g = mk(); g.tick(T, { full }); g.tick(T + 10 * S, { full }); assert.equal(g.tick(T + 11 * S).length, 1); g.tick(T + 20 * S, { full }); g.tick(T + 40 * M, { full });
+  assert.equal(g.tick(T + 41 * M).length, 1); assert.equal(g.view(T + 41 * M), null); g.tick(T + 42 * M); assert.ok(g.view(T + 42 * M));
 });
 test('a full-screen app is a window without a title bar that fills the screen', () => {
   const { isFull } = require('../src/fullscreen'), w = { name: 'UnityWndClass', style: 0x94000000 | 0, left: 0, top: 0, right: 1920, bottom: 1080 }, is = (o) => isFull({ ...w, ...o }, 1920, 1080);

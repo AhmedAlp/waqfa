@@ -4,6 +4,8 @@ const { windows, dateKey } = require('./times');
 const MIN = 60000;
 const PLACES = ['mosque', 'home'];
 const LONGEST_HOLD = 60; // minutes a call can hold a lock back
+const SETTLE = 5000; // how long a full-screen app must be open, or closed, before it counts
+const NOTICE_LASTS = 10 * MIN; // after this long back in full screen, the notice is given again
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
 class Engine {
@@ -71,7 +73,7 @@ class Engine {
 
     if (st.session) return this.tidy(now), out;
 
-    if (idleMs >= s.breakMinutes * MIN) { st.workMs = 0; if (!full()) st.breakHeld = false; } // already away long enough
+    if (idleMs >= s.breakMinutes * MIN) { st.workMs = 0; if (!full()) { st.breakHeld = false; st.breakAt = 0; } } // already away long enough
     else if (idleMs < MIN) st.workMs += activeMs;
 
     const onCall = busy && s.waitForCalls;
@@ -100,16 +102,22 @@ class Engine {
     return this.tidy(now), out;
   }
 
-  // A break never starts over a game or full-screen app. Once that closes there is a notice, then a minute to get ready.
+  // A break never starts over a game or full-screen app. Once that closes there is one notice, then a minute to get ready.
+  // Switching between programs does not start the minute again. Only a longer stay in full screen brings a new notice.
   clear(now, b, full, out) {
     const st = this.state;
-    if (full()) { st.breakHeld = true; st.breakAt = 0; return false; }
-    if (!st.breakHeld) return true;
-    if (!st.breakAt) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label }); }
-    return now >= st.breakAt;
+    if (full()) {
+      st.closedAt = 0; st.fullAt = st.fullAt || now;
+      if (now - st.fullAt >= SETTLE) st.breakHeld = true; // shorter than this is only Alt+Tab passing by
+      return false;
+    }
+    st.fullAt = 0; if (!st.breakHeld) return true;
+    st.closedAt = st.closedAt || now;
+    if (!st.breakAt || now - st.breakAt > NOTICE_LASTS) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label }); }
+    return now >= st.breakAt && now - st.closedAt >= SETTLE;
   }
   startBreak(now, b) {
-    this.state.breakHeld = false; this.state.breakAt = 0;
+    Object.assign(this.state, { breakHeld: false, breakAt: 0, fullAt: 0, closedAt: 0 });
     this.state.waitingBreak = null;
     this.state.session = { kind: 'break', key: `break:${now}`, stage: 'resting', label: b.label, minutes: b.minutes, snoozes: b.snoozes, start: now, until: now + b.minutes * MIN };
   }

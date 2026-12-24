@@ -64,6 +64,9 @@ jobs:
       - name: Show cards over programs, and stay quiet in calls
         if: always()
         run: node scripts/desktop-card.js
+      - name: Switch programs with Alt+Tab while a walk is due
+        if: always()
+        run: node scripts/desktop-switch.js
       - name: Cover the taskbar with the lock, and start before the desktop
         if: always()
         run: node scripts/desktop-start.js
