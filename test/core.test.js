@@ -181,6 +181,22 @@ test('the Quran is complete: 6236 verses on 604 pages, and every verse has its t
   assert.equal(i, 6236); assert.ok(all.every((x) => x[2].trim() && !x[2].includes('\ufeff'))); assert.equal(all.filter((x) => x[2].startsWith(all[0][2])).length, 1, 'only Al-Fatihah opens with it as a verse');
   for (const l of ['en', 'tr']) { const t = require(`../src/content/quran-${l}.json`); assert.equal(t.length, 6236); assert.ok(t.every((x) => x.trim())); }
 });
+test('the printed mushaf has every verse once, on the page the book says, and its words match the search text', () => {
+  const m = require('../src/content/mushaf.json'), b = require('../src/content/quran.json'), plain = require('../src/content/quran-search.json'), f = require('../src/content/mushaf-fonts.json'); assert.equal(m.pages.length, 604); assert.equal(plain.length, 6236); assert.equal(f.files.length, 48); assert.ok(f.files.every((x) => /^[0-9a-f]{64}$/.test(x.sha256)));
+  const words = Array(6236).fill(0), ends = [], surahs = []; let i = 0;
+  m.pages.forEach((p, n) => { assert.equal(p.length, n < 2 ? 8 : 15); const on = new Set(); for (const l of p) for (const [v, w, end] of l) { if (v === 'h') surahs.push(w); if (typeof v === 'string') continue; on.add(v); words[v] += w.split(' ').filter((x) => x && x[0] !== '#').length; if (end) ends.push(v); } assert.deepEqual([...on], b.pages[n].map(() => i++)); });
+  assert.deepEqual(ends, Array.from({ length: 6236 }, (_, k) => k)); assert.deepEqual(surahs, Array.from({ length: 114 }, (_, k) => k + 1)); plain.forEach((t, k) => assert.equal(t.split(' ').length, words[k], `verse ${k}`));
+});
+test('a verse, page, juz or surah is found by number or name, and verses by their words', () => {
+  const { Mushaf, saved } = require('../src/core/mushaf'), c = (n) => require(`../src/content/${n}.json`), m = new Mushaf(c('quran'), c('mushaf'), c('quran-search')), go = (q) => m.go(q).map((x) => `${x.kind} ${m.keys[x.at].join(':')} ${x.page}`), key = (r) => r.hits.map((h) => m.keys[h.n].join(':'));
+  for (const q of ['2:255', '٢:٢٥٥', '2 255', 'baqarah 255', 'البقرة ٢٥٥', 'Bakara 255']) assert.deepEqual(go(q), ['verse 2:255 42'], q);
+  for (const q of ['page 50', 'sayfa 50', 'صفحة ٥٠']) assert.deepEqual(go(q), ['page 3:1 50'], q); for (const q of ['juz 30', 'cüz 30', 'الجزء ٣٠']) assert.deepEqual(go(q), ['juz 78:1 582'], q);
+  for (const q of ['yasin', 'Ya-Sin', 'Yâsîn', 'يس', 'surah yasin']) assert.equal(go(q)[0], 'surah 36:1 440', q); assert.equal(go('ص')[0], 'surah 38:1 453'); assert.deepEqual(go('18'), ['page 2:113 18', 'surah 18:1 293', 'juz 23:1 342']); for (const q of ['', '700', '3:999', '0', '115:1', 'zzzz']) assert.deepEqual(go(q), [], q);
+  for (const q of ['الحي القيوم', 'الحيّ القيّوم']) assert.deepEqual(key(m.find(q)), ['2:255', '3:2'].concat(key(m.find(q)).slice(2))); for (const q of ['يا أيها الذين آمنوا', 'ياأيها الذين امنوا']) { const r = m.find(q); assert.equal(r.total, 89); assert.deepEqual(r.hits[0].words, [0, 1, 2]); }
+  assert.ok(key(m.find('Ever-Living', c('quran-en'))).includes('2:255')); assert.ok(m.find('SABIR', c('quran-tr')).total > 5); assert.deepEqual(m.find('.*').hits, []); assert.equal(m.find('الله', null, 5).hits.length, 5); assert.equal(m.juz(m.at(2, 142)), 2); assert.equal(m.juz(m.at(2, 141)), 1);
+  assert.deepEqual(saved({ marks: { '2:255': 'gold', '1:1': 'pink', x: 'gold' }, notes: { '2:3': 'a', '2:4': 5, '2:5': ' ' } }), { marks: { '2:255': 'gold' }, notes: { '2:3': 'a' } }); assert.deepEqual(saved({}), {});
+  const B = require('../src/core/backup'), q = { page: 9, done: 0, marks: { '2:255': 'red' }, notes: { '18:10': 'x' } }; assert.deepEqual(B.read(B.pack({ settings: {}, log: {}, quran: q }, '1', 1)).quran, q);
+});
 test('the reading goal keeps the place, counts the day and names a finish date', () => {
   const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');
   assert.deepEqual(Q.status(d, t, 1), { page: 1, done: 0, today: 0, goal: 5, ends: t + 120 * 1440 * M }); for (let p = 1; p <= 5; p++) Q.read(d, e, p, t);

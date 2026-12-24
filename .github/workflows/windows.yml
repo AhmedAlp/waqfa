@@ -23,6 +23,9 @@ jobs:
         run: |
           tzutil //s "Turkey Standard Time"
           mkdir -p shots && node scripts/e2e.js shots
+      - name: Read, search and recite the mushaf, with the real downloads
+        shell: bash
+        run: node scripts/e2e-quran.js shots
       - name: Build the installer
         shell: bash
         env:

@@ -1,12 +1,8 @@
 /* Quran: the page of the mushaf, with the goal beside it */
-body.quran main{height:100vh}body.quran #update:not([hidden])+main{height:calc(100vh - 64px)}
-.q{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:32px}.q-main{min-height:0;display:flex;flex-direction:column;gap:16px}
-.q-sheet{position:relative;display:flex;flex:1;min-height:0;overflow-y:auto;background:var(--card);border-radius:24px;padding:22px clamp(24px,4vw,56px) 30px;scrollbar-width:thin;scrollbar-color:light-dark(#b4bfd1,#46536f) transparent}
 .q-text{font:var(--q)/2.15 "Amiri Quran",serif;max-width:900px;width:100%;margin:auto}.q-run{text-align:justify;text-align-last:center}.q-text h2{font:inherit;font-size:.86em;line-height:1.9;text-align:center;width:min(100%,360px);margin:20px auto 4px;background:var(--act);color:var(--on);border-radius:99px;padding:0 20px 4px}.q-text h2:first-child{margin-top:0}.q-bas{text-align:center}.q-no{color:var(--ok);white-space:nowrap}
 .both .q-run{text-align:start;text-align-last:auto}.q-tr{font:350 15px/1.65 Readex,sans-serif;text-align:left;color:var(--soft);padding-bottom:14px;margin-bottom:10px;border-bottom:1px solid var(--line);max-width:none}
-.q-tools{display:flex;align-items:center;gap:20px}.seg button:disabled{opacity:.35;cursor:default}
-.q-turn{display:flex;justify-content:space-between;gap:12px}.q-turn button:disabled{visibility:hidden}.q-turn .main{padding-inline:32px}.q-turn button{white-space:nowrap}
-.q-side{display:flex;flex-direction:column;gap:12px;align-items:stretch}.q-count{font-size:22px;font-weight:550;line-height:1.3;margin-top:-8px}.q-goal{border-top:1px solid var(--line);padding-top:16px;margin-top:6px;display:grid;gap:8px}.q-goal .step{justify-content:space-between}.step b{min-width:26px;text-align:center;font-weight:550}.step button:disabled{opacity:.35;cursor:default}.q-side select{width:100%}
+.seg button:disabled{opacity:.35;cursor:default}
+.q-count{font-size:22px;font-weight:550;line-height:1.3;margin-top:-8px}.q-goal{border-top:1px solid var(--line);padding-top:16px;margin-top:6px;display:grid;gap:8px}.q-goal .step{justify-content:space-between}.step b{min-width:26px;text-align:center;font-weight:550}.step button:disabled{opacity:.35;cursor:default}
 .q-day{display:flex;gap:6px}.q-day i{flex:1;height:52px;background:linear-gradient(to top,var(--ok) var(--full),var(--line) var(--full));clip-path:shape(from 0% 100%,line to 0% 20px,curve to 50% 0% with 0% 8px/36% 7px,curve to 100% 20px with 64% 7px/100% 8px,line to 100% 100%,close)}
 .q-fin{margin:auto!important;text-align:center}.q-fin h1{font-size:44px}.q-fin p{margin:10px 0 22px}
 
@@ -18,8 +14,8 @@ body.quran main{height:100vh}body.quran #update:not([hidden])+main{height:calc(1
 .f-line>*{position:absolute}.f-focus{bottom:0;height:54px;background:var(--act);color:var(--on);border-radius:8px 8px 0 0;border-inline-end:2px solid var(--bg);overflow:hidden;font-size:12.5px;font-variant-numeric:tabular-nums}.f-focus span{padding:7px 8px;display:block;white-space:nowrap}.f-focus.f-now{display:block;padding:0;background:var(--late)}.f-walk{bottom:0;height:18px;background:var(--ok);border-inline-end:2px solid var(--bg)}
 .f-prayer{bottom:0;height:100%;width:0;display:flex;flex-direction:column;align-items:center;white-space:nowrap}.f-prayer b{font-weight:600}.f-prayer time{font-size:13px;color:var(--soft);line-height:1.3}.f-prayer i{margin-top:6px;flex:1;width:14px;background:var(--gold);box-shadow:inset 0 0 0 1px light-dark(#c98f16,#0000);clip-path:shape(from 0% 100%,line to 0% 12px,curve to 50% 0% with 0% 5px/36% 4px,curve to 100% 12px with 64% 4px/100% 5px,line to 100% 100%,close)}.f-prayer.end{align-items:flex-end}.f-prayer.first{align-items:flex-start}
 .f-k{width:14px;height:14px;border-radius:4px;background:var(--act)}.f-k.walk{background:var(--ok)}
-@media(max-width:920px){.q-turn button{padding-inline:14px}.q-turn .main{padding-inline:18px}.q{grid-template-columns:minmax(0,1fr) 200px;gap:20px}.q-tools .opt span{font-size:13px}.f-now{padding:24px;gap:22px}.f-focus span{display:none}}
-@media(max-height:740px){.q-sheet{padding-block:12px 18px}.q-main{gap:11px}.q-day i{height:38px}.q-side{gap:9px}.f-line{height:140px}}
+@media(max-width:920px){.f-now{padding:24px;gap:22px}.f-focus span{display:none}}
+@media(max-height:740px){.q-day i{height:38px}.f-line{height:140px}}
 /* Eight entries need less room each on a low window */
 @media(max-height:680px){nav{padding-top:76px;gap:1px}nav button{padding-block:8px}#logo{top:20px}#soon{font-size:17px}}
 @media(max-height:600px){#soon{display:none}#mute{margin-top:auto}}

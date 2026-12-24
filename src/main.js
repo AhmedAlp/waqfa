@@ -1,10 +1,10 @@
 'use strict';
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMonitor, nativeImage, dialog } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMonitor, nativeImage, dialog, clipboard } = require('electron');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -48,6 +48,7 @@ const passwordOk = (t) => !!data.auth && (pw.check(t, data.auth.password) || pw.
 let locks = [], lockKey = null, verse = null, failures = 0;
 let builtFor = ''; const monitors = () => JSON.stringify(screen.getAllDisplays().map((d) => [d.id, d.bounds, d.scaleFactor]));
 function openLocks() {
+  stopReciting();
   builtFor = monitors();
   // Not 'resizable: false': Windows then limits the window to less than the screen, and the taskbar stays up.
   const main = screen.getPrimaryDisplay().id;
@@ -114,14 +115,16 @@ function place(w, size, id) {
 const sized = (z) => Number.isFinite(z?.w) && Number.isFinite(z?.h);
 // ---- when to be quiet, and when not to show anything ----
 // In a call a card comes without sound. Over a full-screen app or game the sound comes without the card.
-const quiet = () => data.settings.muted || onCall || meetingOpen, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
+let reciting = false; // the Quran is being recited in the app: nothing speaks over it
+const quiet = () => data.settings.muted || onCall || meetingOpen || reciting, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
 // The monitor for a card, or null while the person watches something in full screen. Locks use full(), which is stricter.
 const cardSpot = () => { const list = screen.getAllDisplays().map((d) => { const r = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; return { id: d.id, primary: d.id === screen.getPrimaryDisplay().id, x: r.x, y: r.y, w: r.width, h: r.height }; }); return testFull ? null : testFull === false ? list.find((m) => m.primary) : screenState.spot(list); };
 const MUTE_KEY = 'Ctrl+Alt+Shift+M'; let muteKey = false;
 function setMuted(on) {
   data.settings.muted = !!on; save(); hush(); updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'mute');
 }
-function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); }
+function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); if (onCall || meetingOpen) stopReciting(); }
+function stopReciting() { if (!reciting) return; reciting = false; if (home && !home.isDestroyed()) home.webContents.send('hush', { stop: true }); }
 function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
 
 // Every notification is this one small card: dhikr, prayer warnings and the end of a break. It never takes the keyboard.
@@ -282,6 +285,7 @@ function openHome(ask) {
   if (!home || home.isDestroyed()) {
     // Tall enough for the whole Today page. Smaller screens get a tighter page instead of a scroll bar.
     home = new BrowserWindow({ width: Math.min(1200, screen.getPrimaryDisplay().workArea.width - 24), height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#101a33', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    home.on('closed', () => { reciting = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -391,6 +395,26 @@ onHome('quran', (page) => {
   const q = quran.status(data, now(), data.settings.quranEvery), b = quranBook(), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, c = L().code, tr = c === 'ar' ? null : require(`./content/quran-${c}.json`);
   return { ...q, shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[dateKey(new Date(now()))]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
 });
+// ---- the mushaf ----
+let finder; const quranFinder = () => (finder ??= new Mushaf(quranBook(), require('./content/mushaf.json'), require('./content/quran-search.json')));
+const meaning = () => { const c = L().code; return c === 'ar' ? null : require(`./content/quran-${c}.json`); };
+const verseView = (n) => { const m = quranFinder(), [s, a] = m.keys[n]; return { n, s, a, page: m.page[n], juz: m.juz(n), ar: m.text(n), tr: meaning()?.[n], count: m.book.surahs[s - 1].count, sajda: m.mushaf.sajda.includes(n) }; };
+onHome('mushaf', (list) => { const m = quranFinder(); return (Array.isArray(list) ? list : []).filter((p) => Number.isInteger(p) && p >= 1 && p <= quran.PAGES).slice(0, 2).map((p) => { const from = m.page.indexOf(p); return { page: p, font: m.mushaf.font[p - 1], lines: m.mushaf.pages[p - 1], widths: m.mushaf.widths[p - 1], juz: m.book.juz[p - 1], hizb: m.mushaf.hizb.findLastIndex((x) => x <= from) + 1, from, to: m.page.lastIndexOf(p) }; }); });
+onHome('mushafFont', (n) => mushaf.font(n)); // the bytes: a page may not open files outside the app
+onHome('mushafAll', () => mushaf.all((p) => { if (home && !home.isDestroyed()) home.webContents.send('mushaf', p); }));
+onHome('mushafIndex', () => { const m = quranFinder(), c = L().code; return { surahs: m.book.surahs.map((s, i) => ({ name: s[c], ar: s.ar, page: s.page, count: s.count, first: m.first[i] })), juz: m.mushaf.juz.map((n) => ({ n, page: m.page[n], s: m.keys[n][0], a: m.keys[n][1] })), reciters: mushaf.reciters.map((r) => ({ id: r.id, name: r[c] })), tafsir: mushaf.TAFSIR, fonts: mushaf.progress() }; });
+onHome('verse', (n) => (quranFinder().ok(n) ? verseView(n) : null));
+onHome('verseCopy', (n) => { if (!quranFinder().ok(n)) return false; const v = verseView(n), s = quranFinder().book.surahs[v.s - 1]; clipboard.writeText([v.ar, v.tr, `${L().code === 'ar' ? s.ar : s[L().code]} ${v.s}:${v.a}`].filter(Boolean).join('\n')); return true; });
+onHome('tafsir', (n, id) => { if (!quranFinder().ok(n)) return null; const v = verseView(n); return mushaf.tafsir(v.s, v.a, v.count, id); });
+onHome('recite', (n, id) => (quranFinder().ok(n) ? mushaf.recite(n, id) : null));
+onHome('reciting', (on) => { if (reciting === !!on) return; reciting = !!on && !engine.state.session; hush(); return reciting; });
+onHome('quranFind', (q) => { if (typeof q !== 'string') return null; const m = quranFinder(), r = m.find(q, meaning()); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(h.n) })) }; });
+const kept = (field) => (data.quran[field] ??= {});
+onHome('quranMarks', () => { const m = quranFinder(), all = { ...data.quran.marks, ...data.quran.notes }; return Object.keys(all).map((k) => { const [s, a] = k.split(':').map(Number), n = m.at(s, a); return n < 0 ? null : { ...verseView(n), colour: data.quran.marks?.[k] || '', note: data.quran.notes?.[k] || '' }; }).filter(Boolean).sort((a, b) => a.n - b.n); });
+onHome('quranMark', (n, colour) => { if (!quranFinder().ok(n)) return false; const k = quranFinder().keys[n].join(':'); if (COLOURS.includes(colour)) kept('marks')[k] = colour; else delete kept('marks')[k]; save(); return true; });
+onHome('quranNote', (n, text) => { if (!quranFinder().ok(n) || typeof text !== 'string') return false; const k = quranFinder().keys[n].join(':'); if (text.trim()) kept('notes')[k] = text.slice(0, 2000); else delete kept('notes')[k]; save(); return true; });
+onHome('fullScreen', (on) => { home.setFullScreen(!!on); });
+onHome('isFull', () => home.isFullScreen());
 onHome('quranRead', (page) => { const r = quran.read(data, engine, page, now()); if (r) sync(); return r; });
 onHome('quranMove', (page) => { const ok = quran.move(data, page); if (ok) sync(); return ok; });
 onHome('owed', () => owed.view(data, now(), data.settings.hijriOffset));

@@ -1,0 +1,46 @@
+'use strict';
+// What the reading page needs and is not part of the app: the fonts of the printed mushaf, recitations and tafsir.
+// Each file is downloaded once, when it is first needed, and is read from this PC after that.
+const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { pathToFileURL } = require('url');
+const fonts = require('./content/mushaf-fonts.json'), reciters = require('./content/reciters.json');
+const TAFSIR = ['ar.muyassar', 'ar.jalalayn', 'ar.waseet', 'ar.baghawi', 'ar.qurtubi'], MOST = 700 * 1024 * 1024; // the oldest recordings go when there are more than this
+const place = (...p) => path.join(app.getPath('userData'), ...p), waiting = new Map();
+const read = (f) => { try { return fs.readFileSync(f); } catch { return null; } };
+function keep(f, b) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f); }
+// The same file is never downloaded twice at the same time.
+function once(key, fn) { if (!waiting.has(key)) waiting.set(key, fn().catch(() => null).finally(() => waiting.delete(key))); return waiting.get(key); }
+async function get(url, ms = 60000) { const r = await net.fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit' }); if (!r.ok) throw Error(`${url}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); }
+
+const have = new Set(), sum = (b) => crypto.createHash('sha256').update(b).digest('hex');
+// 0 is the font of the surah names, 1 to 47 are the pages. A font that is not exactly the checked one is never shown.
+function font(n) {
+  const f = fonts.files[n]; if (!f) return null;
+  return once(`font${n}`, async () => { let b = read(place('mushaf', f.name)); if (!b || sum(b) !== f.sha256) { b = await get(fonts.from + f.name); if (sum(b) !== f.sha256) throw Error(f.name); keep(place('mushaf', f.name), b); } have.add(n); return b; });
+}
+// The rest of the mushaf comes quietly after the first page, so that it opens without the internet later.
+let rest = false;
+async function all(step) { if (rest) return; rest = true; for (let n = 0; n < fonts.files.length; n++) if (!have.has(n)) { if (!(await font(n))) break; step(progress()); } rest = false; step(progress()); }
+const progress = () => ({ done: have.size, of: fonts.files.length });
+
+const sound = (b) => b.length > 1000 && (b.subarray(0, 3).toString('latin1') === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
+let kept = 0;
+function tidy() {
+  if (kept++ % 200) return; const list = [];
+  for (const r of reciters) { const d = place('recitations', r.id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
+  let size = list.reduce((a, x) => a + x[1], 0); for (const x of list.sort((a, b) => a[0] - b[0])) { if (size <= MOST) break; try { fs.unlinkSync(x[2]); size -= x[1]; } catch {} }
+}
+// 'n' is the verse, from 0 to 6235.
+function recite(n, id) {
+  const r = reciters.find((x) => x.id === id); if (!r) return null; const f = place('recitations', id, `${n + 1}.mp3`);
+  return once(f, async () => { if (!fs.existsSync(f)) { const b = await get(`https://cdn.islamic.network/quran/audio/${r.rate}/${id}/${n + 1}.mp3`); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return pathToFileURL(f).href; });
+}
+// Tafsir comes a surah at a time.
+async function tafsir(s, a, count, id) {
+  if (!TAFSIR.includes(id)) return null; const f = place('tafsir', `${id}-${s}.json`);
+  const list = await once(f, async () => {
+    try { const x = JSON.parse(read(f)); if (x.length === count) return x; } catch {}
+    const x = JSON.parse(await get(`https://api.alquran.cloud/v1/surah/${s}/${id}`)).data.ayahs.map((v) => String(v.text)); if (x.length !== count) throw Error(f); keep(f, JSON.stringify(x)); return x;
+  });
+  return list?.[a - 1] ?? null;
+}
+module.exports = { font, all, progress, recite, tafsir, reciters, TAFSIR };
