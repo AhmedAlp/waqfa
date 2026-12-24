@@ -26,13 +26,15 @@ const sound = (b) => b.length > 1000 && (b.subarray(0, 3).toString('latin1') ===
 let kept = 0;
 function tidy() {
   if (kept++ % 200) return; const list = [];
-  for (const r of reciters) { const d = place('recitations', r.id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
+  let ids = []; try { ids = fs.readdirSync(place('recitations')); } catch {}
+  for (const id of ids) { const d = place('recitations', id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
   let size = list.reduce((a, x) => a + x[1], 0); for (const x of list.sort((a, b) => a[0] - b[0])) { if (size <= MOST) break; try { fs.unlinkSync(x[2]); size -= x[1]; } catch {} }
 }
-// The bytes of a verse. 'n' is the verse, from 0 to 6235.
-function recite(n, id) {
+// Where a verse of a reciter is. 'n' is the verse, from 0 to 6235, and 'key' its surah and number. Reciters with a folder come from everyayah.com, the others from the Islamic Network.
+const three = (x) => String(x).padStart(3, '0'), source = (r, n, key) => (r.folder ? `https://everyayah.com/data/${r.folder}/${three(key[0])}${three(key[1])}.mp3` : `https://cdn.islamic.network/quran/audio/${r.rate}/${r.id}/${n + 1}.mp3`);
+function recite(n, id, key) {
   const r = reciters.find((x) => x.id === id); if (!r) return null; const f = place('recitations', id, `${n + 1}.mp3`);
-  return once(f, async () => { let b = read(f); if (!b || !sound(b)) { b = await get(`https://cdn.islamic.network/quran/audio/${r.rate}/${id}/${n + 1}.mp3`); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return b; });
+  return once(f, async () => { let b = read(f); if (!b || !sound(b)) { b = await get(source(r, n, key)); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return b; });
 }
 // Sayyid Qutb's tafsir comes a verse at a time, when it is opened. Where a verse has no words of its own, the nearest one before it that has them stands in: 'from' is its number.
 const page = (s, a) => { const f = place('tafsir', `ar.qutb-${s}-${a}.txt`); return once(f, async () => { const old = read(f); if (old) return String(old).trim(); const t = qutb.read(String(await get(qutb.address(s, a), 20000)), s, a); if (t == null) throw Error(f); keep(f, t || ' '); return t; }); };
@@ -46,4 +48,4 @@ async function tafsir(s, a, count, id) {
   });
   return list ? { text: list[a - 1] } : null;
 }
-module.exports = { font, all, progress, recite, tafsir, reciters, TAFSIR };
+module.exports = { font, all, progress, recite, source, tafsir, reciters, TAFSIR };

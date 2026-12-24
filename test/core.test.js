@@ -284,3 +284,12 @@ test('verses are joined without a hole: a steady voice stays steady across the j
   for (let i = 1000; i < all.length - P.OVER - 300; i += 220) assert.ok(level(all, i) > full * 0.3, `quiet at ${i / sec} s`); assert.ok(Math.abs(all.at(-1)) < 50, 'the end fades');
   const [c, d] = [P.part(two, 0, 5000, P.tail(one))[0], P.part(two, 5000, two.size, null)[0]]; assert.equal(c.length + d.length, two.size); // a long verse goes out in pieces
 });
+
+test('the basmala before a surah joins the verse and leaves out what is said before it', () => {
+  const Pcm = require('../src/ui/pcm.js'), tone = (parts) => { const o = new Int16Array(parts.reduce((a, [s]) => a + Math.round(s * Pcm.RATE), 0)); let k = 0; for (const [s, on] of parts) for (let i = 0; i < Math.round(s * Pcm.RATE); i++, k++) o[k] = on ? Math.round(9000 * Math.sin(k / 9)) : 0; return { l: o, r: o, size: o.length }; };
+  const two = tone([[3, 1], [1.5, 0], [2, 1]]), one = tone([[2, 1], [0.6, 0], [1, 1]]); assert.ok(Math.abs(Pcm.last(two).size / Pcm.RATE - 2) < 0.05); assert.equal(Pcm.last(one), one);
+  const j = Pcm.join(one, two); assert.equal(j.size, one.size + two.size - Pcm.OVER); assert.equal(j.l.length, j.size); assert.equal(j.l[1000], one.l[1000]); assert.equal(j.l[j.size - 1000], two.l[two.size - 1000]);
+});
+test('every reciter has a source and an own name', () => {
+  const { reciters, source } = require('../src/mushaf.js'); assert.equal(new Set(reciters.map((r) => r.id)).size, reciters.length); for (const r of reciters) { assert.ok(r.en && r.tr && r.ar && !!r.folder !== !!r.rate, r.id); assert.match(source(r, 261, [2, 255]), r.folder ? /^https:\/\/everyayah\.com\/data\/[\w.-]+\/002255\.mp3$/ : /^https:\/\/cdn\.islamic\.network\/quran\/audio\/\d+\/ar\.\w+\/262\.mp3$/); }
+});
