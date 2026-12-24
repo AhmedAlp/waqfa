@@ -1,0 +1,13 @@
+on: { push: { branches: ['probe-lock'] } }
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - shell: bash
+        run: for s in 1 1.25 1.5; do node_modules/.bin/electron probe.js --force-device-scale-factor=$s 2>&1 | grep PROBE; done

@@ -34,15 +34,16 @@ function flaw(win) {
     api.about(api.monitor(h, 2), i); api.box(h, r); const m = i.monitor; if (['left', 'top', 'right', 'bottom'].some((k) => r[k] !== m[k])) return 'size';
     const cx = (m.left + m.right) >> 1, cy = (m.top + m.bottom) >> 1, e = 6;
     return [[cx, m.bottom - e], [m.left + 20, m.bottom - e], [m.right - 20, m.bottom - e], [cx, m.top + e], [m.left + e, cy], [m.right - e, cy], [cx, cy]].some(([x, y]) => { const w = look(api.root(api.at({ x, y }), 2)); return w && !w.mine; }) ? 'under' : '';
-  } catch { return ''; }
+  } catch (e) { error = String(e); return ''; }
 }
+let error = '';
 // Puts the window on top, exactly as large as its monitor, in one step and without taking the keyboard.
 function cover(win) {
   if (!real) return win.moveTop();
   try {
     api ??= load(); const h = handle(win), z = { left: 0, top: 0, right: 0, bottom: 0 }, i = { size: 40, monitor: { ...z }, work: { ...z }, flags: 0 }; api.about(api.monitor(h, 2), i); const m = i.monitor;
     for (const after of [-1, 0]) api.place(h, after, m.left, m.top, m.right - m.left, m.bottom - m.top, 0x10);
-  } catch { win.moveTop(); }
+  } catch (e) { error = String(e); win.moveTop(); }
 }
 // Windows only lets the program with the last input come forward, so this first sends a mouse move of nothing (PowerToys does the same).
 // True when a window of this app is in front. The taskbar and the Start menu then go behind the lock.
@@ -55,4 +56,4 @@ function toFront(win) {
     api.move(1, 0, 0, 0, 0); api.setFront(win.getNativeWindowHandle().readBigUInt64LE()); return !!look(api.front())?.mine;
   } catch { return true; }
 }
-module.exports = { flaw, cover, app: () => waiting, toFront, fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: { ...look(api.front()), h: undefined }, w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };
+module.exports = { flaw, cover, why: () => error, rect: (win) => { api ??= load(); return look(win.getNativeWindowHandle().readBigUInt64LE()); }, app: () => waiting, toFront, fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: { ...look(api.front()), h: undefined }, w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };
