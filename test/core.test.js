@@ -103,7 +103,7 @@ test('a break waits for a game or full-screen app to close, then gives one minut
   const e = mk({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }); e.tick(T, { full }); e.tick(T + 90 * M, { full }); assert.equal(e.view(T + 90 * M), null);
   assert.deepEqual(e.tick(T + 91 * M), [{ soon: true, label: 'Walk' }]); assert.equal(e.view(T), null); assert.equal(e.tick(T + 91 * M + 1000).length, 0); e.tick(T + 92 * M); assert.equal(e.view(T + 92 * M).label, 'Walk');
   const b = mk({}, { workMs: 90 * M }); b.tick(T, { full }); b.tick(T + M, { full }); assert.equal(b.view(T), null); assert.equal(b.tick(T + 2 * M).length, 1); b.tick(T + 3 * M); assert.equal(b.view(T + 3 * M).kind, 'break');
-  const p = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t, { full }); assert.ok(p.view(t), 'a prayer does not wait for a game');
+  const p = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t, { full }); assert.equal(p.view(t), null, 'a prayer waits for a game too');
 });
 test('any break counts as a walk and starts the walk timer again', () => {
   const T = at('2026-12-22T10:00'), day = '2026-12-22', mk = (o, st) => make({ dhikr: false, breakMinutes: 10, ...o }, { activeFrom: at('2026-12-22T09:00'), workMs: 60 * M, ...st }), taken = (e) => e.log[day]?.breaks.taken || 0;
@@ -119,14 +119,14 @@ test('switching between programs gives one walk notice, and the minute keeps run
   for (let i = 11; i < 200 && !locked; i++) { const now = T + i * S, game = Math.floor(i / 7) % 2 === 1; notices += e.tick(now, game ? { full } : {}).filter((x) => x.soon).length; if (e.view(now)) { locked = i; assert.ok(!game, 'locked over the game'); } }
   assert.equal(notices, 1); assert.ok(locked >= 71 && locked < 95, `locked after ${locked} s`);
   // Alt+Tab looks like a full-screen window for a moment: no notice, no waiting.
-  const b = mk(); b.tick(T, { full }); assert.equal(b.tick(T + S).length, 0); assert.equal(b.view(T + S).kind, 'break');
+  const b = mk(); b.tick(T, { full }); assert.equal(b.tick(T + S).length, 0); assert.equal(b.view(T + S), null, 'not in the first seconds'); assert.equal(b.tick(T + 5 * S).length, 0); assert.equal(b.view(T + 5 * S).kind, 'break');
   // Back in the game for long: a new notice, never a lock without one.
   const g = mk(); g.tick(T, { full }); g.tick(T + 10 * S, { full }); assert.equal(g.tick(T + 11 * S).length, 1); g.tick(T + 20 * S, { full }); g.tick(T + 40 * M, { full });
   assert.equal(g.tick(T + 41 * M).length, 1); assert.equal(g.view(T + 41 * M), null); g.tick(T + 42 * M); assert.ok(g.view(T + 42 * M));
 });
 test('a full-screen app is a window without a title bar that fills the screen', () => {
   const { isFull } = require('../src/fullscreen'), w = { name: 'UnityWndClass', style: 0x94000000 | 0, left: 0, top: 0, right: 1920, bottom: 1080 }, is = (o) => isFull({ ...w, ...o }, 1920, 1080);
-  assert.ok(is()); assert.ok(!is({ style: 0x14cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ ex: 0x80020 }), 'an overlay that clicks pass through'); assert.ok(!is({ ex: 0x80 }), 'a tool window'); assert.ok(is({ ex: 8 }), 'a game kept on top'); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
+  assert.ok(is()); assert.ok(is({ style: 0x14cf0000 }), 'a game that keeps the style of a title bar'); assert.ok(!is({ style: 0x17cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ ex: 0x80020 }), 'an overlay that clicks pass through'); assert.ok(!is({ ex: 0x80 }), 'a tool window'); assert.ok(is({ ex: 8 }), 'a game kept on top'); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
 });
 test('statistics count each prayer once, by where it was prayed', () => {
   const S = require('../src/core/stats'), day = (o) => ({ prayers: Object.fromEntries(Object.entries(o).map(([p, k]) => [p, ['mosque', 'home'].includes(k) ? { status: 'prayed', place: k } : { status: k }])), breaks: { taken: 2, skipped: 0 } }), all = (k) => day(Object.fromEntries(PRAYERS.map((p) => [p, k])));
@@ -261,4 +261,11 @@ test('a card is hidden only by the full-screen app in front, and uses a free mon
   const video = W(0, 0, 1920, 1080), small = W(100, 100, 700, 500, { style: 0xc00000 }), over = W(1920, 0, 3840, 1080), side = W(2000, 100, 2700, 700, { style: 0xc00000 }), desk = { ...W(0, 0, 3840, 1080), name: 'Progman' }, at = (a, b) => (m) => (m.id === 1 ? a : b);
   assert.equal(choose([A], small, at(small))?.id, 1); assert.equal(choose([A], video, at(video)), null); assert.equal(choose([A], small, at(video))?.id, 1, 'working over the video'); assert.equal(choose([A], { ...video, mine: true }, at(video))?.id, 1);
   assert.equal(choose([A, B], video, at(video, desk))?.id, 2, 'the other monitor is free'); assert.equal(choose([A, B], side, at(video, side))?.id, 2, 'where the person works'); assert.equal(choose([A, B], over, at(desk, over))?.id, 1); assert.equal(choose([A, B], over, at(video, over)), null); assert.equal(choose([A], { ...desk, name: 'Shell_TrayWnd', top: 1040 }, at(video)), null);
+});
+test('a prayer lock waits for a full-screen game, announces the prayer, and comes once the game is closed', () => {
+  const e = make({ breakEnabled: false, dhikr: false }, { activeFrom: at('2026-12-22T09:00') }), t = asr(e), on = { full: () => true }, ok = (l) => l.filter((x) => x.full);
+  assert.deepEqual(ok(e.tick(t, on)).map((x) => x.name), ['asr']); assert.equal(e.state.session, null); assert.equal(ok(e.tick(t + M, on)).length, 0); assert.equal(ok(e.tick(t + 15 * M, on)).length, 1, 'said again');
+  e.tick(t + 15 * M + 2000); assert.equal(e.state.session, null, 'only passing by'); e.tick(t + 15 * M + 3000, on); e.tick(t + 15 * M + 7000); assert.equal(e.state.session, null); e.tick(t + 15 * M + 8000); assert.equal(e.state.session.name, 'asr');
+  e.snooze(t + 20 * M); e.tick(t + 26 * M, on); assert.equal(e.state.session, null, 'after extra time too');
+  const f = make({}, { activeFrom: at('2026-12-22T09:00'), workMs: 60 * M }); f.tick(at('2026-12-22T10:00'), on); f.state.workMs = 90 * M; f.tick(at('2026-12-22T10:00') + 1000); assert.equal(f.state.session, null, 'a walk due just as the game loses the screen for a second');
 });
