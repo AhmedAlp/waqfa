@@ -62,7 +62,9 @@ function openLocks() {
 }
 // The taskbar is an always-on-top window too, and comes back over a lock that is not the active window. So the lock goes
 // above it again and again, and fills the whole screen again if Windows changed its size.
+let signedOut = false; // Windows' own lock screen is up: leave it alone
 function raiseLocks() {
+  if (signedOut) return;
   for (const w of locks) {
     if (w.isDestroyed() || !w.isVisible()) continue; const b = screen.getAllDisplays().find((d) => d.id === w.screenId)?.bounds, a = w.getBounds();
     if (b && ['x', 'y', 'width', 'height'].some((k) => Math.abs(a[k] - b[k]) > 1)) { w.setKiosk(false); w.setBounds(b); w.setKiosk(true); }
@@ -352,6 +354,7 @@ app.whenReady().then(() => {
   muteKey = globalShortcut.register(MUTE_KEY, muteByKey);
   watchCalls(); wallpaper.start(wallView); if (data.auth && data.settings.wall) wallpaper.set(true);
   updateTray(); beat(); if (data.auth) sync();
+  powerMonitor.on('lock-screen', () => { signedOut = true; }); powerMonitor.on('unlock-screen', () => { signedOut = false; raiseLocks(); });
   setInterval(beat, 1000); setInterval(raiseLocks, 300);
 });
 if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sees: () => ({ full: full(), lib: wallpaper.fullscreen(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; } };
