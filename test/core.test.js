@@ -103,11 +103,11 @@ test('reads microphone use from the Windows registry output', () => {
   assert.ok(inUse(row('0x0'))); assert.ok(!inUse(row('0x1db54a0f3c1d2e0'))); assert.ok(!inUse(''));
 });
 
-test('reminders come after active time, and never idle, in a call, in extra time or just before a lock', () => {
+test('reminders come after active time, and never idle, in extra time or just before a lock', () => {
   const T = at('2026-12-22T10:00'), run = (e, t, o) => e.tick(t, o).filter((x) => x.remind).length, mk = (o = {}) => make({ breakEnabled: false, ...o }, { activeFrom: at('2026-12-22T09:00'), remindMs: 60 * M });
   const e = mk(); assert.equal(run(e, T), 1); assert.equal(run(e, T + M), 0, 'starts counting again');
   for (let i = 0; i < 59; i++) assert.equal(run(e, T + i * M, { activeMs: M }), 0); assert.equal(run(e, T + 60 * M, { activeMs: M }), 1);
-  assert.equal(run(mk(), T, { idleMs: 5 * M }), 0); assert.equal(run(mk(), T, { busy: true }), 0); assert.equal(run(mk({ dhikr: false }), T), 1); assert.equal(run(mk({ dhikr: false, verses: false }), T), 0);
+  assert.equal(run(mk(), T, { idleMs: 5 * M }), 0); assert.equal(run(mk(), T, { busy: true }), 1, 'silent in a call, but shown'); assert.equal(run(mk({ dhikr: false }), T), 1); assert.equal(run(mk({ dhikr: false, verses: false }), T), 0);
   const noon = e.windows(T).find((w) => w.key === '2026-12-22:dhuhr').start; assert.equal(run(mk(), noon - 5 * M), 0); assert.equal(run(mk(), noon), 0, 'locked');
   const x = mk(); x.tick(noon); x.snooze(noon); assert.equal(run(x, noon + M), 0, 'extra time');
 });
@@ -126,4 +126,9 @@ test("Al-Ma'thurat is complete, with its counts, its short version and the sunse
   assert.equal(a.morning.filter((d) => d.short).length, 24); assert.ok(a.evening.slice(-2).every((d) => d.rabita && !d.short)); assert.ok(a.morning.every((d) => !d.rabita));
   assert.ok(text(a.morning).includes('أَصْبَحْنَا') && !text(a.morning).includes('أَمْسَيْنَا')); assert.ok(text(a.evening).includes('أَمْسَيْنَا') && !text(a.evening).includes('أَصْبَحْنَا'));
   for (const d of [...a.morning, ...a.evening]) { assert.ok(d.parts.length === 1 || d.count === 1); assert.ok(!d.quran || d.refAr); for (const p of d.parts) for (const k of ['ar', 'en', 'tr']) assert.ok(p[k] && !/[|[\]]{2}/.test(p[k]), d.ref + k); }
+});
+test('meetings are recognised by their window title, and other windows are not', () => {
+  const { isMeeting } = require('../src/meeting');
+  for (const t of ['Meet – abc-defg-hij - Google Chrome', 'Meet - Weekly sync', 'Zoom Meeting', 'Zoom Webinar', 'Weekly | Microsoft Teams meeting']) assert.ok(isMeeting(t), t);
+  for (const t of ['Google Meet - Google Chrome', 'Zoom Workplace', 'Meeting notes - Notepad', 'Meet the team - Chrome', 'Chat | Microsoft Teams', 'Discord', '']) assert.ok(!isMeeting(t), t);
 });

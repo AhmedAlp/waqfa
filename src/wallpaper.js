@@ -30,14 +30,16 @@ function open() {
 function close() { const old = wins; wins = []; for (const { w } of old) if (!w.isDestroyed()) w.destroy(); }
 function push() { for (const x of wins) if (!x.w.isDestroyed()) x.w.webContents.send('wall', full(x)); }
 function full({ m }) {
-  const why = seen[m.name]?.reasons || [], away = why.some((r) => ['fullscreen', 'locked', 'displayOff'].includes(r)), v = view();
-  return { ...v, primary: m.primary, words: m.primary ? v.words : null, panel: m.primary ? v.panel : null, paused: away || why.includes('covered'), motion: v.motion && !why.includes('batterySaver'), sound: v.sound && m.primary && !away, hear: v.hear && m.primary && !away };
+  const why = seen[m.name]?.reasons || [], away = why.some((r) => ['locked', 'displayOff'].includes(r)), v = view();
+  return { ...v, primary: m.primary, words: m.primary ? v.words : null, panel: m.primary ? v.panel : null, paused: away || why.includes('fullscreen') || why.includes('covered'), motion: v.motion && !why.includes('batterySaver'), sound: v.sound && m.primary && !away, hear: v.hear && m.primary && !away };
 }
 module.exports = {
   // makeView is asked for what to show whenever something changes.
   start(makeView) { view = makeView; const again = () => retry(1500); screen.on('display-added', again); screen.on('display-removed', again); app.on('before-quit', close); },
   set(on) { wanted = on; if (on && !wins.length) open(); else if (!on) { clearTimeout(again); close(); } push(); },
   push, view: (sender) => { const x = wins.find(({ w }) => !w.isDestroyed() && w.webContents === sender); return x ? full(x) : null; },
+  // Whether a full-screen app or game covers the main screen. Works without a wallpaper too.
+  fullscreen() { if (!real) return false; try { load(); const main = lib.monitors().find((m) => m.primary)?.device; return lib.visibility().some((m) => m.monitor === main && m.reasons.includes('fullscreen')); } catch { return false; } },
   get state() { return { on: wins.length > 0, failed }; },
   info: () => (real && lib ? { ...lib.capabilities(), wins: wins.map(({ w }) => lib.getState(w)), seen: Object.values(seen).map((s) => [s.monitor, s.visible, s.reasons]) } : { wins: wins.length }),
 };

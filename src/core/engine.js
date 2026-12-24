@@ -76,10 +76,10 @@ class Engine {
     // A prayer about to start is the break.
     const prayerSoon = next && s.lockPrayers[next.name] && next.start - now < 10 * MIN;
     const b = st.waitingBreak;
-    // Reminders come only while someone is at the PC, and never in a call, in extra time or just before a lock.
+    // Reminders come only while someone is at the PC, never in extra time or just before a lock. In a call they come without sound.
     if (idleMs < MIN) st.remindMs += activeMs;
     const extra = w && s.lockPrayers[w.name] && st.prayers[w.key]?.until > now && !st.prayers[w.key].released;
-    if ((s.dhikr || s.verses) && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !busy && !prayerSoon && !b && !extra) { st.remindMs = 0; out.push({ remind: true }); }
+    if ((s.dhikr || s.verses) && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra) { st.remindMs = 0; out.push({ remind: true }); }
     if (b) { if (now >= b.at && !prayerSoon && !onCall) this.startBreak(now, b); }
     else {
       const today = dateKey(new Date(now));

@@ -61,6 +61,9 @@ jobs:
       - name: Keep the wallpaper moving in the background
         if: always()
         run: node scripts/desktop-motion.js
+      - name: Show cards over programs, and stay quiet in calls
+        if: always()
+        run: node scripts/desktop-card.js
       - name: Drive the wallpaper and the 3D backgrounds
         if: always()
         shell: bash

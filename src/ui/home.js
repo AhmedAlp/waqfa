@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id), P = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 let L = I18N.lang('en'), NAME = L.p, MARK = L.mark;
 const ROWS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
-function setLang(c) { L = I18N.lang(c); NAME = L.p; MARK = L.mark; document.documentElement.lang = c; document.documentElement.dir = L.dir; document.querySelectorAll('nav button').forEach((b) => (b.textContent = L.t(b.dataset.tab))); $('askNo').textContent = L.t('cancel'); $('askL').textContent = L.t('password'); }
+function setLang(c) { L = I18N.lang(c); NAME = L.p; MARK = L.mark; document.documentElement.lang = c; document.documentElement.dir = L.dir; document.querySelectorAll('[data-tab]').forEach((b) => (b.textContent = L.t(b.dataset.tab))); $('askNo').textContent = L.t('cancel'); $('askL').textContent = L.t('password'); }
 let info, log = {}, draft = null, part = 'general', tab = 'today', month = null, day = null;
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? (n[k] = v) : n.setAttribute(k, v); n.append(...kids.filter((x) => x != null)); return n; };
 const pad = (n) => String(n).padStart(2, '0'), key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -17,12 +17,14 @@ async function refresh() {
 }
 function render() {
   $('nav').hidden = false; document.body.className = tab;
-  document.querySelectorAll('nav button').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
-  if (tab !== 'today') $('hero').replaceChildren();
+  document.querySelectorAll('[data-tab]').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+  face(); if (tab !== 'today') $('hero').replaceChildren();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
   if (tab !== 'scenes') thumbs(); ({ today, calendar, adhkar, scenes, settings })[tab](); sky();
 }
+function face() { const b = $('mute'), m = info.settings.muted, t = L.t(m ? 'unmute' : 'mute'); b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', t); b.title = info.muteKey ? `${t} (${info.muteKey})` : t; b.lastChild.textContent = m ? L.t('mutedT') : ''; }
+$('mute').onclick = async () => { info.settings.muted = await waqfa.home('mute'); face(); };
 const ms = () => Object.fromEntries(Object.entries(info.times).map(([k, v]) => [k, v.ms ?? v]));
 function sky() {
   if (!info) return; const { width: w, height: h } = $('top').getBoundingClientRect(), t = ms(), rtl = L.dir === 'rtl', full = tab === 'today' && !info.setup;
@@ -37,8 +39,8 @@ function sky() {
 }
 const layer = Scenes.attach($('scene'));
 addEventListener('resize', sky);
-document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
+waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 function marks(date, name) {
@@ -130,7 +132,7 @@ function settings() {
     general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('startup'), chk(s, 'startWithWindows')),
       el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw'))),
       el('div', { className: 'f' }, el('span', {}, L.t('version', { v: info.version }), el('br'), el('small', { className: 'soft' }, info.update.status === 'idle' ? '' : L.t(`upd${info.update.status[0].toUpperCase()}${info.update.status.slice(1)}`, { v: info.update.version }))), ['off', 'checking', 'downloading', 'ready'].includes(info.update.status) ? null : el('button', { onclick: () => waqfa.home('update') }, L.t('updCheck')))]],
-    remind: ['sSound', () => [f(L.t('dhikrOn'), chk(s, 'dhikr')), f(L.t('versesOn'), chk(s, 'verses')), f(L.t('remindEvery'), num('remindEvery', 15, 240, min, 15)), f(L.t('remindSound'), chk(s, 'remindSound')), f(L.t('sound'), chk(s, 'sound')), f(L.t('sceneSound'), chk(s, 'sceneSound')),
+    remind: ['sSound', () => [f(L.t('dhikrOn'), chk(s, 'dhikr')), f(L.t('versesOn'), chk(s, 'verses')), f(L.t('remindEvery'), num('remindEvery', 15, 240, min, 15)), f(L.t('remindSound'), el('select', { id: 'remindWith', onchange: (e) => { s.remindSound = e.target.value !== 'none'; if (s.remindSound) s.remindVoice = e.target.value === 'voice'; touch(); } }, ...[['voice', 'rsVoice'], ['bell', 'rsBell'], ['none', 'rsNone']].map(([k, t]) => el('option', { value: k, selected: k === (!s.remindSound ? 'none' : s.remindVoice ? 'voice' : 'bell') }, L.t(t))))), f(L.t('sound'), chk(s, 'sound')), f(L.t('sceneSound'), chk(s, 'sceneSound')),
       el('div', { className: 'f' }, el('span', {}, L.t('adhan'), el('bdi', { className: 'soft' }, file)), el('span', {}, el('button', { onclick: async () => { info.settings.soundFile = s.soundFile = await waqfa.home('sound'); settings(); } }, L.t('choose')), ' ', s.soundFile ? el('button', { onclick: () => { s.soundFile = ''; settings(); } }, L.t('useChime')) : null)),
       f(L.t('volume'), el('input', { type: 'range', min: 0, max: 100, step: 5, value: s.volume, onchange: (e) => { s.volume = +e.target.value; Sounds.play('remind', s.volume); touch(); } })),
       el('div', { className: 'fx' }, el('button', { onclick: () => waqfa.home('remind') }, L.t('showOne')))]],

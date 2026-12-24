@@ -64,13 +64,15 @@ function tickView() {
     else if (i.disabled) { i.disabled = false; $('msg').textContent = ''; i.focus(); }
   }
 }
+let adhan;
 function sound() {
   if (played || !main || !v.sound) return; played = true;
   const chime = () => Sounds.play('lock', v.volume);
-  if (v.adhan) { const a = new Audio(v.adhan); a.volume = v.volume / 100; adhanOn = true; a.onended = a.onerror = () => (adhanOn = false); a.play().catch(() => { adhanOn = false; chime(); }); } else chime();
+  if (v.adhan) { const a = (adhan = new Audio(v.adhan)); a.volume = v.volume / 100; adhanOn = true; a.onended = a.onerror = () => (adhanOn = false); a.play().catch(() => { adhanOn = false; chime(); }); } else chime();
 }
 function take(n) { if (!n) return; v = n; if (L.code !== n.lang) { L = I18N.lang(n.lang); shown = ''; } document.documentElement.lang = L.code; document.documentElement.dir = L.dir; drift = n.now - Date.now(); draw(); sound(); }
 $('note').oninput = () => waqfa.lock('note', $('note').value);
 $('pass').onsubmit = async (e) => { e.preventDefault(); const i = $('pw'); if (i.disabled) return; if (!(await waqfa.lock('password', i.value))) { $('msg').textContent = L.t('wrongLock'); i.select(); } };
+waqfa.on('hush', () => waqfa.lock('view').then((n) => { take(n); if (adhan && n) adhan.volume = n.volume / 100; }));
 waqfa.on('lock', take); waqfa.lock('view').then(take);
 setInterval(tickView, 500); setInterval(() => waqfa.lock('view').then(take), 15000);
