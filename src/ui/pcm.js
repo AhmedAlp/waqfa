@@ -49,6 +49,12 @@ const Pcm = (() => {
     const line = ([...loud].sort((a, b) => a - b)[Math.floor(n * 0.95)] || 0) * 0.06; let from = 0, still = 0; loud.forEach((x, i) => { if (x > line) { if (still > 100 && i > still) from = i * size - Math.round(LEAD * RATE); still = 0; } else still++; });
     return from ? { l: v.l.slice(from), r: v.r.slice(from), size: v.size - from } : v;
   }
+  // Pauses of more than a second inside a verse become 0.7 s. No voice is ever taken out.
+  function tight(v) {
+    const size = 441, n = Math.floor(v.size / size), loud = Array.from({ length: n }, (_, i) => { let e = 0; for (let k = i * size; k < (i + 1) * size; k++) { const x = v.l[k] + v.r[k]; e += x * x; } return Math.sqrt(e / size); });
+    const line = ([...loud].sort((a, b) => a - b)[Math.floor(n * 0.95)] || 0) * QUIET, keep = []; let from = 0, still = 0; loud.forEach((x, i) => { if (x <= line) return void still++; if (still > 100 && i > still) { keep.push([from, (i - still + 35) * size]); from = (i - 35) * size; } still = 0; });
+    return [...keep, [from, v.size]].map(([a, b]) => ({ l: v.l.slice(a, b), r: v.r.slice(a, b), size: b - a })).reduce((a, b) => join(a, b));
+  }
   // Two voices as one, joined like the verses of the stream.
   function join(a, b) {
     const size = a.size + b.size - OVER, put = (s) => { const o = new Int16Array(size), end = tail(a); o.set(a[s].subarray(0, a.size - OVER)); o.set(b[s], a.size - OVER); for (let i = 0; i < OVER; i++) o[a.size - OVER + i] = Math.max(-32768, Math.min(32767, Math.round(b[s][i] * Math.min(1, (i + 1) / IN) + end[s][i] * (1 - (i + 1) / OVER)))); return o; };
@@ -56,12 +62,13 @@ const Pcm = (() => {
   }
   const tail = (v) => ({ l: v.l.slice(-OVER), r: v.r.slice(-OVER) });
   // Samples 'from' to 'to' of a verse. The first ones carry the end of the verse before it, the last ones fade when nothing follows.
+  // With 'flow' the verse begins with the very sound that ended the one before it, so the two together must not be louder than one.
   function part(v, from, to, before) {
     const out = ['l', 'r'].map((s) => {
-      const o = v[s].slice(from, to); for (let i = from; i < Math.min(to, OVER); i++) o[i - from] = Math.max(-32768, Math.min(32767, Math.round(o[i - from] * Math.min(1, (i + 1) / IN) + (before ? before[s][i] * (1 - (i + 1) / OVER) : 0))));
+      const o = v[s].slice(from, to); for (let i = from; i < Math.min(to, OVER); i++) o[i - from] = Math.max(-32768, Math.min(32767, Math.round(o[i - from] * Math.min(1, (i + 1) / (v.flow && before ? OVER : IN)) + (before ? before[s][i] * (1 - (i + 1) / OVER) : 0))));
       for (let i = Math.max(from, v.size - OVER); i < to; i++) o[i - from] = Math.round(o[i - from] * ((v.size - 1 - i) / OVER)); return o;
     }); return out;
   }
-  return { RATE, OVER, head, piece, trim, last, join, tail, part, type: 'audio/mp4; codecs="flac"' };
+  return { RATE, OVER, head, piece, trim, last, tight, join, tail, part, type: 'audio/mp4; codecs="flac"' };
 })();
 if (typeof module !== 'undefined') module.exports = Pcm;
