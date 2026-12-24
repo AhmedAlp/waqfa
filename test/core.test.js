@@ -240,3 +240,9 @@ test('a backup has no password in it, comes back whole, and a damaged one is ref
   const bad = B.read(JSON.stringify({ app: 'waqfa', kind: 'backup', settings: [], log: { __proto__x: 1, '2026-12-20': { prayers: { fajr: { status: '<b>' }, x: 1 }, quran: -4, kahf: ['a', 300] }, '2026-12-19': null }, quran: { page: 9999 }, owed: 7 }));
   assert.deepEqual(bad.log['2026-12-20'], { prayers: {}, breaks: { taken: 0, skipped: 0 }, kahf: [300] }); assert.equal(bad.days, 2); assert.equal(bad.quran.page, 604); assert.equal(bad.owed.fasts, 0);
 });
+test('a card is hidden only by the full-screen app in front, and uses a free monitor', () => {
+  const { choose } = require('../src/fullscreen'), A = { id: 1, primary: true, x: 0, y: 0, w: 1920, h: 1080 }, B = { id: 2, x: 1920, y: 0, w: 1920, h: 1080 }, W = (l, t, r, b, o) => ({ name: 'Chrome_WidgetWin_1', style: 0, ex: 0, left: l, top: t, right: r, bottom: b, ...o });
+  const video = W(0, 0, 1920, 1080), small = W(100, 100, 700, 500, { style: 0xc00000 }), over = W(1920, 0, 3840, 1080), side = W(2000, 100, 2700, 700, { style: 0xc00000 }), desk = { ...W(0, 0, 3840, 1080), name: 'Progman' }, at = (a, b) => (m) => (m.id === 1 ? a : b);
+  assert.equal(choose([A], small, at(small))?.id, 1); assert.equal(choose([A], video, at(video)), null); assert.equal(choose([A], small, at(video))?.id, 1, 'working over the video'); assert.equal(choose([A], { ...video, mine: true }, at(video))?.id, 1);
+  assert.equal(choose([A, B], video, at(video, desk))?.id, 2, 'the other monitor is free'); assert.equal(choose([A, B], side, at(video, side))?.id, 2, 'where the person works'); assert.equal(choose([A, B], over, at(desk, over))?.id, 1); assert.equal(choose([A, B], over, at(video, over)), null); assert.equal(choose([A], { ...desk, name: 'Shell_TrayWnd', top: 1040 }, at(video)), null);
+});

@@ -44,3 +44,4 @@ body.quran main{height:100vh}body.quran #update:not([hidden])+main{height:calc(1
 .wk-bar{position:relative;width:24px;height:100%;border-bottom:2px solid var(--line)}.wk-bar i{position:absolute;inset:auto 0 0;background:var(--k-mosque);border-radius:4px 4px 0 0}.active .wk-bar i{background:var(--k-home)}.wk-bar u{position:absolute;inset-inline:-6px;height:3px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--bg)}.wk-key{display:flex;align-items:center;gap:9px;font-size:13px;margin-top:-10px}.wk-key u{width:24px;height:3px;border-radius:2px;background:var(--ink)}
 .bk{display:flex;gap:8px;flex:none}
 @media(max-height:740px){.wk-row{min-height:0;padding:9px 0}.wk-cols{height:120px}.wk-charts{gap:14px}}
+#whyNot{margin-inline-start:14px}

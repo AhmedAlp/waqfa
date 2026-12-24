@@ -14,6 +14,24 @@ function look(h) {
   if (!h) return null; const r = {}, p = [0], s = new Uint16Array(128); api.rect(h, r); api.pid(h, p); const n = api.name(h, s, 128);
   return { ...r, mine: p[0] === process.pid, name: String.fromCharCode(...s.subarray(0, n)), style: api.style(h, -16), ex: api.style(h, -20), h };
 }
+// The monitor a card can use, or null when every one shows a full-screen app the person is watching. Only what is in front counts:
+// someone who works in a small window over a video, or on the other monitor, still gets the card.
+// 'list' is the monitors as { id, primary, x, y, w, h } in real pixels, 'at' gives the window in the middle of one.
+function choose(list, front, at) {
+  const on = (m, w) => !!w && !w.mine && isFull({ ...w, left: w.left - m.x, top: w.top - m.y, right: w.right - m.x, bottom: w.bottom - m.y }, m.w, m.h);
+  const cx = front && (front.left + front.right) / 2, cy = front && (front.top + front.bottom) / 2, here = front && !SHELL.test(front.name) ? list.find((m) => cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h) : null;
+  const free = (m) => (m === here ? !on(m, front) : !on(m, at(m)));
+  const main = list.find((m) => m.primary); return (main && free(main) ? main : here && free(here) ? here : list.find(free)) || null;
+}
+let hiding = '';
+function spot(list) {
+  hiding = ''; const main = list.find((m) => m.primary) || list[0] || null; if (!real) return main;
+  try {
+    api ??= load(); const front = api.front(), s = [0]; const at = (m) => look(api.root(api.at({ x: m.x + (m.w >> 1), y: m.y + (m.h >> 1) }), 2));
+    if (api.state(s) === 0 && s[0] === 3) { hiding = title(front); return null; } // a game that owns the screen
+    const m = choose(list, look(front), at); if (!m) hiding = title(front); return m;
+  } catch { return main; }
+}
 // The name of the program in front is kept, so Today can say what a walk is waiting for.
 let waiting = '';
 const title = (h) => { const s = new Uint16Array(256), n = api.title(h, s, 256); return String.fromCharCode(...s.subarray(0, n)).split(/ [-–—] /).pop().trim().slice(0, 40); };
@@ -55,4 +73,4 @@ function toFront(win) {
     api.move(1, 0, 0, 0, 0); api.setFront(win.getNativeWindowHandle().readBigUInt64LE()); return !!look(api.front())?.mine;
   } catch { return true; }
 }
-module.exports = { flaw, cover, app: () => waiting, toFront, fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: { ...look(api.front()), h: undefined }, w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };
+module.exports = { choose, spot, hiddenBy: () => hiding, flaw, cover, app: () => waiting, toFront, fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: { ...look(api.front()), h: undefined }, w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };
