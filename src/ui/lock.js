@@ -21,7 +21,7 @@ function draw() {
   if (!v) return;
   const id = JSON.stringify([v.key, v.stage, v.marked, v.can, openPass, v.snoozesLeft]);
   if (id !== shown) {
-    shown = id;     $('preview').hidden = !v.preview; $('preview').textContent = v.preview ? L.t('previewL') : '';
+    shown = id; $('preview').hidden = !v.preview; $('preview').textContent = v.preview ? L.t('previewL') : '';
     [$('title').textContent, $('line').textContent] = words();
     const a = [], c = v.can, where = c.prayed ? [button(L.t('prayedM'), 'prayed', 'main', 'mosque'), button(L.t('prayedH'), 'prayed', 'main', 'home')] : [];
     if (c.goPray) a.push(button(L.t('go'), 'goPray', c.prayed ? '' : 'main'));
@@ -29,7 +29,7 @@ function draw() {
     if (c.snooze) a.push(button(L.t('more', { n: v.snoozeMinutes, k: v.snoozesLeft }), 'snooze'));
     if (!openPass) a.push(button(L.t('usePw'), 'pass', 'quiet'));
     $('actions').replaceChildren(...[where, a].filter((x) => x.length).map((x) => { const d = document.createElement('div'); d.append(...x); return d; })); $('pass').hidden = !openPass;
-    $('ar').textContent = v.verse.ar; $('en').textContent = L.code === 'ar' ? '' : v.verse[L.code]; $('ref').textContent = L.t('quran', { ref: L.code === 'ar' ? v.verse.refAr : v.verse.ref });
+    quote(tune?.item);
     $('noteBox').hidden = !!v.preview || v.stage === 'confirm' || v.marked; $('notel').textContent = L.t('noteL'); $('note').placeholder = L.t('noteP'); if (document.activeElement !== $('note')) $('note').value = v.note || '';
     $('pwl').textContent = L.t('password'); $('openb').textContent = L.t('open');
   }
@@ -40,10 +40,11 @@ function draw() {
   }
   tickView(); sky();
 }
-const stage = Stage($('sky'), $('scene'), $('photo')), amb = Sounds.ambience();
+const stage = Stage($('sky'), $('scene'), $('photo')), amb = Sounds.ambience(), reader = Sounds.reader();
 function sky() {
   if (!v) return; const now = Date.now() + drift, { night } = stage.update(v.scene, now, v.times, { w: innerWidth, h: innerHeight, rtl: L.dir === 'rtl', own: v.own });
-  amb.set(main && v.sceneSound && !v.preview && !adhanOn && now - v.start > 5000 ? v.scene : '', night, v.volume * 0.7);
+  // The sound of the place on the photo, softer under a recitation.
+  amb.set(main && !silent && !adhanOn && (tune || (v.sceneSound && !v.preview && now - v.start > 5000)) ? v.scene : '', night, v.volume * (reader.on ? 0.25 : 0.7));
 }
 addEventListener('resize', sky); setInterval(sky, 5000);
 function tickView() {
@@ -60,11 +61,30 @@ function tickView() {
     else if (i.disabled) { i.disabled = false; $('msg').textContent = ''; i.focus(); }
   }
 }
-let adhan;
+let adhan, tune = null, silent = false, REST = 8000;
+// The words under the clock: the dhikr that is being recited, or the verse of this lock.
+function quote(x) {
+  $('ar').textContent = (x || v.verse).ar; $('en').textContent = L.code === 'ar' ? '' : (x || v.verse)[L.code]; const r = x || v.verse, ref = L.code === 'ar' ? r.refAr : (L.code === 'tr' && r.refTr) || r.ref; $('ref').textContent = x ? ref : L.t('quran', { ref });
+}
+function turnTo(x) { $('verse').className = 'turn'; setTimeout(() => { quote(x); $('verse').className = ''; }, 600); }
+// When a lock opens: a minute or two of recited azkar with quiet between them, over the sound of the photo's place.
+function startTune() {
+  if (tune || silent || !v?.calm || !v.volume || v.stage === 'adhkar') return;
+  tune = { end: Date.now() + v.calm * 60000, i: 0, item: null }; $('snd').hidden = false; $('snd').textContent = L.t('sndOff'); sky(); tune.next = setTimeout(recite, 2500);
+}
+function recite() {
+  if (!tune) return; if (Date.now() >= tune.end || v.stage === 'adhkar') return endTune();
+  const t = tune, x = (t.item = v.azkar[t.i++ % v.azkar.length]), wait = (ms) => { if (tune === t) t.next = setTimeout(recite, Math.max(1500, Math.min(ms, t.end - Date.now()))); };
+  turnTo(x); if (!x.voice) return wait(15000); // no recording on this PC yet: the words alone
+  t.next = setTimeout(() => { if (tune !== t) return; reader.play(x.voice, v.volume, () => { sky(); wait(REST); }); sky(); }, 900);
+}
+function endTune() { if (!tune) return; clearTimeout(tune.next); const had = tune.item; tune = null; reader.stop(); if (had) turnTo(null); $('snd').hidden = !v.sceneSound; sky(); }
+$('snd').onclick = () => { silent = true; endTune(); $('snd').hidden = true; sky(); };
 function sound() {
-  if (played || !main || !v.sound) return; played = true;
-  const chime = () => Sounds.play('lock', v.volume);
-  if (v.adhan) { const a = (adhan = new Audio(v.adhan)); a.volume = v.volume / 100; adhanOn = true; a.onended = a.onerror = () => (adhanOn = false); a.play().catch(() => { adhanOn = false; chime(); }); } else chime();
+  if (tune && !v.volume) endTune(); else if (tune) reader.volume = v.volume;
+  if (played || !main) return; played = true;
+  const chime = () => { if (v.sound) Sounds.play('lock', v.volume); setTimeout(startTune, v.sound ? 3500 : 800); };
+  if (v.sound && v.adhan) { const a = (adhan = new Audio(v.adhan)); a.volume = v.volume / 100; adhanOn = true; a.onended = () => { adhanOn = false; startTune(); }; a.onerror = () => { adhanOn = false; chime(); }; a.play().catch(() => {}); } else chime();
 }
 function take(n) { if (!n) return; v = n; if (L.code !== n.lang) { L = I18N.lang(n.lang); shown = ''; } document.documentElement.lang = L.code; document.documentElement.dir = L.dir; drift = n.now - Date.now(); draw(); sound(); }
 $('note').oninput = () => waqfa.lock('note', $('note').value);

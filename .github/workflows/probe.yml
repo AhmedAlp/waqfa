@@ -9,5 +9,6 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node node_modules/electron/install.js
-      - shell: bash
-        run: for s in 1 1.25 1.5; do node_modules/.bin/electron probe.js --force-device-scale-factor=$s 2>&1 | grep PROBE; done
+      - run: node scripts/desktop-calm.js
+      - if: always()
+        run: node scripts/desktop-start.js
