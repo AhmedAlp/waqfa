@@ -9,13 +9,13 @@ const P = 'HKLM\\SOFTWARE\\Policies\\', shut = l.names[0], rare = l.names.slice(
 
 // Every address with what the browser did: '' when the page opened.
 async function chrome(channel) {
-  const b = await chromium.launch({ channel, headless: true }), page = await b.newPage(), out = {};
-  const go = async (u) => { try { const r = await page.goto(u, { timeout: 30000, waitUntil: 'domcontentloaded' }); return { ok: true, ip: (await r.serverAddr())?.ipAddress, text: await page.locator('body').innerText().catch(() => '') }; } catch (e) { return { ok: false, why: (/net::(\w+)/.exec(e.message) || [])[1] || e.message.slice(0, 120) }; } };
+  const b = await chromium.launch({ channel, headless: true }), out = {};
+  const go = async (u) => { const page = await b.newPage(); try { const r = await page.goto(u, { timeout: 30000, waitUntil: 'domcontentloaded' }); return { ok: true, ip: (await r.serverAddr())?.ipAddress, text: await page.locator('body').innerText().catch(() => '') }; } catch (e) { return { ok: false, why: (/net::(\w+)/.exec(e.message) || [])[1] || e.message.slice(0, 120) }; } };
   for (const [k, u] of Object.entries(LOOK)) out[k] = await go(u); await b.close(); return out;
 }
 async function firefox() {
   const exe = path.join(process.env.GECKOWEBDRIVER || '', 'geckodriver.exe'); if (!fs.existsSync(exe)) { console.log('no geckodriver'); return null; }
-  const p = spawn(exe, ['--port', '4455'], { stdio: 'ignore' }); await wait(3000); const call = async (m, u, b) => (await (await fetch(`http://127.0.0.1:4455${u}`, { method: m, body: b && JSON.stringify(b) })).json()).value;
+  const p = spawn(exe, ['--port', '4455'], { stdio: 'ignore' }); await wait(3000); const call = async (m, u, b) => (await (await fetch(`http://127.0.0.1:4455${u}`, { method: m, headers: { 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) })).json()).value;
   const s = await call('POST', '/session', { capabilities: { alwaysMatch: { 'moz:firefoxOptions': { args: ['-headless'] }, timeouts: { pageLoad: 30000 } } } }), at = `/session/${s.sessionId}`, out = {}; if (!s.sessionId) console.log('firefox', s);
   for (const [k, u] of Object.entries(LOOK)) { const r = await call('POST', `${at}/url`, { url: u }), text = await call('POST', `${at}/execute/sync`, { script: 'return document.body.innerText + " " + document.documentURI', args: [] }).catch(() => ''); out[k] = { ok: !r?.error && !String(text).includes('about:neterror') && !String(text).includes('blockedByPolicy'), why: r?.message?.slice(0, 160), text: String(text) }; }
   await call('DELETE', at); p.kill(); return out;
@@ -40,6 +40,7 @@ const speed = async () => { const t = []; for (const n of ['example.com', 'githu
     const bad = []; for (const [name, run] of [['chrome', () => chrome('chrome')], ['msedge', () => chrome('msedge')], ['firefox', firefox]]) {
       const r = await run(); if (!r) { bad.push(name); continue; } for (const [k, v] of Object.entries(r)) console.log('SHIELD', name, k, v.ok ? 'opened' : 'stopped', v.ip || '', v.why || '', k === 'youtube' ? JSON.stringify(v.text) : '');
       for (const k of ['shut', 'under', 'rare', 'ending']) if (r[k].ok) bad.push(`${name} opened ${k}`); for (const k of ['free', 'code', 'google', 'youtube', 'bing', 'duck']) if (!r[k].ok) bad.push(`${name} stopped ${k}`);
+      if (!/DNS restrictions are on\s+Strict/.test(r.youtube.text)) bad.push(`${name} youtube is not strict`);
       if (r.google.ip && r.google.ip !== x.pins.google) bad.push(`${name} google at ${r.google.ip}`);
     }
     // Windows' own antivirus must not take the file for an attack.
