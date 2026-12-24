@@ -10,7 +10,7 @@ const Widgets = (() => {
     const date = el('p', 'w-date', `${L.date(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${L.hijri(h, { day: 'numeric', month: 'long', year: 'numeric' })}`);
     if (p.clock) out.push(el('section', 'w-clock', el('b', '', `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`), date));
     if (p.times) out.push(el('section', 'w-times', p.clock ? null : date, el('h2', '', p.times.next), el('ul', '', ...p.times.list.map((x) => el('li', x.state, el('span', '', x.name, mark(x.kind, L)), el('time', '', x.at))))));
-    else if (!p.clock) out.push(el('section', '', date));
+    else if (!p.clock && !p.dated) out.push(el('section', '', date));
     if (p.month) {
       const t = p.month.total, bar = el('div', 'w-bar'), seen = ['mosque', 'home', 'prayed', 'madeup', 'missed'].filter((k) => t[k]); for (const k of [...seen, ...(t.none ? ['none'] : [])]) { const i = el('i', k); i.style.flexGrow = t[k]; bar.append(i); }
       out.push(el('section', 'w-month', el('h3', '', L.t('wMonth', { m: L.date(d, { month: 'long' }) }), p.month.streak > 1 ? el('span', '', L.t('wStreak', { n: p.month.streak })) : null), p.month.due ? bar : null,

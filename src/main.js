@@ -29,7 +29,8 @@ function load() {
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
   data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, auth: d.auth || null };
-  if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // 0.6.0 had other pictures
+  if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // some pictures of older versions are gone
+  if (data.settings.scene !== 'auto' && !Scenes.ALL.includes(data.settings.scene)) data.settings.scene = 'auto'; if (!METHODS.includes(data.settings.method)) data.settings.method = defaults.method;
   engine = new Engine(data); data.state = engine.state;
 }
 function save() {
@@ -231,8 +232,8 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    // Tall enough for the whole Today page. Smaller screens get a shorter sky instead of a scroll bar.
-    home = new BrowserWindow({ width: 1120, height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#eef3f4', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    // Tall enough for the whole Today page. Smaller screens get a tighter page instead of a scroll bar.
+    home = new BrowserWindow({ width: Math.min(1200, screen.getPrimaryDisplay().workArea.width - 24), height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#101a33', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -288,7 +289,7 @@ function apply(s) {
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
-  return { muteKey: muteKey ? MUTE_KEY : '', own: ownUrl(), voices: voices.state, wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), lockScene: lockScene(), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
+  return { muteKey: muteKey ? MUTE_KEY : '', own: ownUrl(), voices: voices.state, wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), lockScene: lockScene(), panel: panelView({ wallMonth: true, wallDays: true }), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
     times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000) };
 });

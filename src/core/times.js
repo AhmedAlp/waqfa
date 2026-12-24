@@ -6,7 +6,7 @@ const CITIES = {
   Bursa: [40.1885, 29.061], Antalya: [36.8969, 30.7133], Konya: [37.8746, 32.4932],
   Adana: [37.0, 35.3213], Gaziantep: [37.0662, 37.3833],
 };
-const METHODS = ['Turkey', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura', 'Dubai',
+const METHODS = ['Turkey', 'MuslimWorldLeague', 'Egyptian', 'Karachi', 'UmmAlQura',
   'Qatar', 'Kuwait', 'MoonsightingCommittee', 'Singapore', 'Tehran', 'NorthAmerica'];
 
 const pad = (n) => String(n).padStart(2, '0');

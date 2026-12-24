@@ -70,13 +70,6 @@
   "changes": "cropped, resized, small changes to light and colour"
  },
  {
-  "file": "zayed.jpg",
-  "by": "David Rodrigo",
-  "page": "https://unsplash.com/photos/sheikh-zayed-grand-mosque-in-abu-dhabi-kZ1zThg6G40",
-  "license": "Unsplash License",
-  "changes": "cropped, resized, small changes to light and colour"
- },
- {
   "file": "hassan.jpg",
   "by": "AJ Alao",
   "page": "https://unsplash.com/photos/the-grand-hassan-ii-mosque-stands-majestically-by-the-ocean-k0sdfXBGpk4",
@@ -126,16 +119,23 @@
   "changes": "cropped, resized, small changes to light and colour"
  },
  {
-  "file": "dunes.jpg",
-  "by": "Daniel Olah",
-  "page": "https://unsplash.com/photos/sand-dunes-under-starry-night-sky-6KQETG8J-zI",
+  "file": "stars.jpg",
+  "by": "Sergey Pesterev",
+  "page": "https://unsplash.com/photos/desert-during-nighttime-XaidrBZfEwU",
   "license": "Unsplash License",
   "changes": "cropped, resized, small changes to light and colour"
  },
  {
-  "file": "stars.jpg",
-  "by": "Sergey Pesterev",
-  "page": "https://unsplash.com/photos/desert-during-nighttime-XaidrBZfEwU",
+  "file": "autumn.jpg",
+  "by": "Lewis J Goetz",
+  "page": "https://unsplash.com/photos/people-walking-on-park-near-brown-concrete-building-during-daytime-QLXwWbismFA",
+  "license": "Unsplash License",
+  "changes": "cropped, resized, small changes to light and colour"
+ },
+ {
+  "file": "inside.jpg",
+  "by": "Raimond Klavins",
+  "page": "https://unsplash.com/photos/brown-and-blue-dome-building-c_CfyjFGY_k",
   "license": "Unsplash License",
   "changes": "cropped, resized, small changes to light and colour"
  }

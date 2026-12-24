@@ -5,9 +5,9 @@
   const NAMES = ['sky', 'mosque', 'sea', 'lanterns', 'rain', 'pattern'], TAU = Math.PI * 2;
   const AUTO = { fajr: 'mosque', morning: 'sea', dhuhr: 'pattern', asr: 'rain', maghrib: 'mosque', isha: 'lanterns' };
   // Real photos, for the desktop and the full-screen player. Files are in photos/, credits in photos/credits.json. 'own' is the user's picture.
-  const PHOTOS = ['kaaba', 'madinah', 'quds', 'sultanahmet', 'suleymaniye', 'istanbul', 'lake', 'haram', 'nabawi', 'aqsa', 'zayed', 'hassan', 'kazan', 'domes', 'dome', 'golden', 'maiden', 'bridge', 'dunes', 'stars'], WALLS = [...PHOTOS, 'own'], ALL = [...WALLS, ...NAMES];
+  const PHOTOS = ['kaaba', 'madinah', 'quds', 'sultanahmet', 'suleymaniye', 'istanbul', 'lake', 'haram', 'nabawi', 'aqsa', 'autumn', 'inside', 'hassan', 'kazan', 'domes', 'dome', 'golden', 'maiden', 'bridge', 'stars'], WALLS = [...PHOTOS, 'own'], ALL = [...WALLS, ...NAMES];
   // With 'auto' each time of day has its own photos, and a new day brings the next one.
-  const WALL = { fajr: ['lake', 'dunes', 'zayed'], morning: ['sultanahmet', 'nabawi', 'hassan'], dhuhr: ['kaaba', 'dome', 'quds'], asr: ['quds', 'domes', 'aqsa'], maghrib: ['madinah', 'kazan', 'golden', 'maiden'], isha: ['suleymaniye', 'haram', 'stars', 'bridge'] };
+  const WALL = { fajr: ['lake', 'golden', 'istanbul'], morning: ['sultanahmet', 'nabawi', 'hassan', 'autumn'], dhuhr: ['kaaba', 'dome', 'inside'], asr: ['quds', 'domes', 'aqsa'], maghrib: ['madinah', 'kazan', 'maiden'], isha: ['suleymaniye', 'haram', 'stars', 'bridge'] };
   const ofDay = (list, now) => list[Math.floor((now + 3 * 3600000) / 86400000) % list.length];
   const pickWall = (name, prayer, now = 0) => (name === 'mix' ? PHOTOS[Math.floor(now / 600000) % PHOTOS.length] : name === 'auto' ? ofDay(WALL[prayer || 'morning'], now) : ALL.includes(name) ? name : 'suleymaniye');
   const pick = (name, prayer) => (name === 'auto' ? AUTO[prayer || 'morning'] : NAMES.includes(name) ? name : AUTO[prayer || 'morning']);
