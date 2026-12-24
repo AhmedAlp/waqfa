@@ -36,7 +36,8 @@ class Engine {
   }
 
   // Returns warnings to show. The lock itself is state.session.
-  tick(now, { activeMs = 0, idleMs = 0, busy = false } = {}) {
+  // full: whether a game or full-screen app is open. Breaks wait for it to close, prayers do not.
+  tick(now, { activeMs = 0, idleMs = 0, busy = false, full = () => false } = {}) {
     const s = this.settings, st = this.state, out = [];
     const w = this.current(now);
 
@@ -69,7 +70,7 @@ class Engine {
 
     if (st.session) return this.tidy(now), out;
 
-    if (idleMs >= s.breakMinutes * MIN) st.workMs = 0; // already away long enough
+    if (idleMs >= s.breakMinutes * MIN) { st.workMs = 0; if (!full()) st.breakHeld = false; } // already away long enough
     else if (idleMs < MIN) st.workMs += activeMs;
 
     const onCall = busy && s.waitForCalls;
@@ -79,25 +80,35 @@ class Engine {
     // Reminders come only while someone is at the PC, never in extra time or just before a lock. In a call they come without sound.
     if (idleMs < MIN) st.remindMs += activeMs;
     const extra = w && s.lockPrayers[w.name] && st.prayers[w.key]?.until > now && !st.prayers[w.key].released;
-    if ((s.dhikr || s.verses) && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra) { st.remindMs = 0; out.push({ remind: true }); }
-    if (b) { if (now >= b.at && !prayerSoon && !onCall) this.startBreak(now, b); }
+    if (s.dhikr && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra) { st.remindMs = 0; out.push({ remind: true }); }
+    if (b) { if (now >= b.at && !prayerSoon && !onCall && this.clear(now, b, full, out)) this.startBreak(now, b); }
     else {
       const today = dateKey(new Date(now));
       for (const f of s.fixedLocks) {
         const at = +new Date(`${today}T${f.time}:00`), id = `${today} ${f.time}`;
-        if (now < at || now >= at + (st.held[id] ? LONGEST_HOLD : 5) * MIN || at < st.activeFrom || st.fixedDone[id]) continue;
-        if (onCall) st.held[id] = true;
+        if (now < at || (st.held[id] !== 'full' && now >= at + (st.held[id] ? LONGEST_HOLD : 5) * MIN) || at < st.activeFrom || st.fixedDone[id]) continue;
+        if (onCall) st.held[id] = st.held[id] || true;
+        else if (!this.clear(now, f, full, out)) { st.held[id] = 'full'; return this.tidy(now), out; }
         else {
           st.fixedDone[id] = now; this.startBreak(now, { label: f.label, minutes: f.minutes, snoozes: 0 });
           return this.tidy(now), out;
         }
       }
-      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon && !onCall) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
+      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon && !onCall && this.clear(now, { label: '' }, full, out)) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
     }
     return this.tidy(now), out;
   }
 
+  // A break never starts over a game or full-screen app. Once that closes there is a notice, then a minute to get ready.
+  clear(now, b, full, out) {
+    const st = this.state;
+    if (full()) { st.breakHeld = true; st.breakAt = 0; return false; }
+    if (!st.breakHeld) return true;
+    if (!st.breakAt) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label }); }
+    return now >= st.breakAt;
+  }
   startBreak(now, b) {
+    this.state.breakHeld = false; this.state.breakAt = 0;
     this.state.waitingBreak = null;
     this.state.session = { kind: 'break', key: `break:${now}`, stage: 'resting', label: b.label, minutes: b.minutes, snoozes: b.snoozes, start: now, until: now + b.minutes * MIN };
   }

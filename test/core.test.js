@@ -98,6 +98,17 @@ test('a call holds the lock, says so once, and never for more than an hour', () 
   const off = make({ waitForCalls: false }); off.tick(t, { busy: true }); assert.ok(off.view(t));
   const g = make({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }), k = at('2026-12-22T10:00'); g.tick(k, { busy: true }); g.tick(k + 30 * M); assert.equal(g.view(k)?.label, 'Walk');
 });
+test('a break waits for a game or full-screen app to close, then gives one minute', () => {
+  const T = at('2026-12-22T10:00'), full = () => true, mk = (o, st) => make({ dhikr: false, ...o }, { activeFrom: at('2026-12-22T09:00'), ...st });
+  const e = mk({ breakEnabled: false, fixedLocks: [{ time: '10:00', label: 'Walk', minutes: 10 }] }); e.tick(T, { full }); e.tick(T + 90 * M, { full }); assert.equal(e.view(T + 90 * M), null);
+  assert.deepEqual(e.tick(T + 91 * M), [{ soon: true, label: 'Walk' }]); assert.equal(e.view(T), null); assert.equal(e.tick(T + 91 * M + 1000).length, 0); e.tick(T + 92 * M); assert.equal(e.view(T + 92 * M).label, 'Walk');
+  const b = mk({}, { workMs: 90 * M }); b.tick(T, { full }); assert.equal(b.view(T), null); b.tick(T + M); b.tick(T + 90000, { full }); assert.equal(b.tick(T + 3 * M).length, 1, 'opened again: the minute starts over'); b.tick(T + 4 * M); assert.equal(b.view(T + 4 * M).kind, 'break');
+  const p = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t, { full }); assert.ok(p.view(t), 'a prayer does not wait for a game');
+});
+test('a full-screen app is a window without a title bar that fills the screen', () => {
+  const { isFull } = require('../src/fullscreen'), w = { name: 'UnityWndClass', style: 0x94000000 | 0, left: 0, top: 0, right: 1920, bottom: 1080 }, is = (o) => isFull({ ...w, ...o }, 1920, 1080);
+  assert.ok(is()); assert.ok(!is({ style: 0x14cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
+});
 test('reads microphone use from the Windows registry output', () => {
   const { inUse } = require('../src/meeting'), row = (v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\C:#zoom.exe\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\nEnd of search: 1 match(es) found.\r\n`;
   assert.ok(inUse(row('0x0'))); assert.ok(!inUse(row('0x1db54a0f3c1d2e0'))); assert.ok(!inUse(''));
@@ -107,7 +118,7 @@ test('reminders come after active time, and never idle, in extra time or just be
   const T = at('2026-12-22T10:00'), run = (e, t, o) => e.tick(t, o).filter((x) => x.remind).length, mk = (o = {}) => make({ breakEnabled: false, ...o }, { activeFrom: at('2026-12-22T09:00'), remindMs: 60 * M });
   const e = mk(); assert.equal(run(e, T), 1); assert.equal(run(e, T + M), 0, 'starts counting again');
   for (let i = 0; i < 59; i++) assert.equal(run(e, T + i * M, { activeMs: M }), 0); assert.equal(run(e, T + 60 * M, { activeMs: M }), 1);
-  assert.equal(run(mk(), T, { idleMs: 5 * M }), 0); assert.equal(run(mk(), T, { busy: true }), 1, 'silent in a call, but shown'); assert.equal(run(mk({ dhikr: false }), T), 1); assert.equal(run(mk({ dhikr: false, verses: false }), T), 0);
+  assert.equal(run(mk(), T, { idleMs: 5 * M }), 0); assert.equal(run(mk(), T, { busy: true }), 1, 'silent in a call, but shown'); assert.equal(run(mk({ dhikr: false }), T), 0);
   const noon = e.windows(T).find((w) => w.key === '2026-12-22:dhuhr').start; assert.equal(run(mk(), noon - 5 * M), 0); assert.equal(run(mk(), noon), 0, 'locked');
   const x = mk(); x.tick(noon); x.snooze(noon); assert.equal(run(x, noon + M), 0, 'extra time');
 });

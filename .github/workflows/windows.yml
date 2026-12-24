@@ -64,6 +64,9 @@ jobs:
       - name: Show cards over programs, and stay quiet in calls
         if: always()
         run: node scripts/desktop-card.js
+      - name: Cover the taskbar with the lock, and start before the desktop
+        if: always()
+        run: node scripts/desktop-start.js
       - name: Drive the wallpaper and the 3D backgrounds
         if: always()
         shell: bash
