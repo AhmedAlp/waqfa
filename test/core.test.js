@@ -268,3 +268,10 @@ test('a prayer lock waits for a full-screen game, announces the prayer, and come
   e.snooze(t + 20 * M); e.tick(t + 26 * M, on); assert.equal(e.state.session, null, 'after extra time too');
   const f = make({}, { activeFrom: at('2026-12-22T09:00'), workMs: 60 * M }); f.tick(at('2026-12-22T10:00'), on); f.state.workMs = 90 * M; f.tick(at('2026-12-22T10:00') + 1000); assert.equal(f.state.session, null, 'a walk due just as the game loses the screen for a second');
 });
+
+test("Sayyid Qutb's tafsir: only the words about the verse are taken from its page", () => {
+  const { read, address } = require('../src/core/qutb'), page = (body, a = 31) => `<body><div>menu</div><div class="nass" id="div_qotb"><div><span class="aya_text">{verse} (${a}) </span></div><hr><div style="padding:10px 0">${body}</div></div><div>other verses</div>`;
+  assert.equal(address(2, 31), 'https://quran-tafsir.net/qotb/sura2-aya31.html');
+  assert.equal(read(page('<p><span id="p1"></span>30<a href="#p1" class="btn_tag btn"><span class="fa"></span></a></p><p><span class="nc2">( one ,  two )</span> .  . <a href="#p2" class="btn_tag btn">x</a></p><div><p>three&nbsp;&quot;four&quot; .</p></div>'), 2, 31), '(one, two)..\n\nthree "four".'.replace(', two', ', two'));
+  assert.equal(read(page(''), 2, 31), ''); assert.equal(read(page('<p>x</p>', 32), 2, 31), null, 'another verse'); assert.equal(read('<html>error</html>', 2, 31), null);
+});
