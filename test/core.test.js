@@ -284,3 +284,20 @@ test('verses are joined without a hole: a steady voice stays steady across the j
   for (let i = 1000; i < all.length - P.OVER - 300; i += 220) assert.ok(level(all, i) > full * 0.3, `quiet at ${i / sec} s`); assert.ok(Math.abs(all.at(-1)) < 50, 'the end fades');
   const [c, d] = [P.part(two, 0, 5000, P.tail(one))[0], P.part(two, 5000, two.size, null)[0]]; assert.equal(c.length + d.length, two.size); // a long verse goes out in pieces
 });
+test('the blocking: it goes into the hosts file and comes out again, and leaves what others wrote alone', () => {
+  const C = require('../src/core/shield'), l = C.list(require('fs').readFileSync(require('path').join(__dirname, '../src/content/adult.gz'))), pins = { google: '216.239.38.120', youtube: '216.239.38.120' };
+  assert.equal(l.names.length, l.count); assert.ok(l.count > 100000 && l.top > 900); assert.equal(new Set(l.names).size, l.count); assert.ok(l.names.every((d) => /^[a-z0-9_-]+(\.[a-z0-9_-]+)*\.[a-z][a-z0-9-]+$/.test(d)));
+  for (const d of ['google.com', 'www.google.com', 'youtube.com', 'reddit.com', 'github.com', 'mail.ru', 'vk.com', 'www.kinopoisk.ru', 'xxx.lanl.gov', 'localhost', 'islamweb.net', '1337x.to']) assert.ok(!l.names.includes(d), d);
+  for (const old of ['', '# caf\xe9\r\n127.0.0.1 localhost\r\n10.0.0.5 dev.local', '127.0.0.1 a\n\n\n']) {
+    const one = C.write(old, l, 'strict', pins), x = C.read(one); assert.ok(one.startsWith(old.replace(/\n+$/, ''))); assert.equal(x.id, l.id); assert.equal(x.youtube, 'strict'); assert.equal(x.names, Math.ceil(l.count / 9));
+    assert.equal(C.write(one, l, 'strict', pins), one, 'twice is the same as once'); assert.equal(C.read(C.write(one, l, 'moderate', pins)).youtube, 'moderate');
+    const back = C.strip(one); assert.equal(back.trimEnd(), old.trimEnd()); assert.ok(!back.includes('Waqfa')); const more = C.strip(`${one}1.2.3.4 later\r\n`); assert.ok(more.includes('1.2.3.4 later') && !more.includes('0.0.0.0')); if (old) assert.match(more, /\n1\.2\.3\.4 later/);
+  }
+  assert.ok(C.write('', l, 'strict', pins).split('\r\n').every((x) => x.startsWith('#') || x.split(' ').length <= 10));
+  assert.equal(C.read('127.0.0.1 localhost'), null); assert.equal(C.read('# BEGIN Waqfa {"id":"x"}\r\n0.0.0.0 a.com'), null); assert.equal(C.strip('1 a\r\n\r\n# BEGIN Waqfa {}\r\n0.0.0.0 b.com'), '1 a\r\n');
+  // Only what the app itself would ask for is accepted by the part that runs as administrator.
+  assert.deepEqual(C.parse(C.word('moderate', pins)), { act: 'on', level: 'moderate', pins }); assert.deepEqual(C.parse('--shield=off'), { act: 'off' });
+  for (const bad of ['--shield=on,strict', '--shield=on,loose,google:1.1.1.1,youtube:1.1.1.1', '--shield=on,strict,google:127.0.0.1,youtube:1.1.1.1', '--shield=on,strict,google:1.1.1.1,youtube:1.1.1.1,bank:1.1.1.1', '--shield=x']) assert.equal(C.parse(bad), null, bad);
+  const r = C.rules(l, 'moderate'); assert.ok(r.lists.every((x) => x.values.length <= 1000)); assert.ok(r.single.filter((x) => x.name === 'ForceYouTubeRestrict').every((x) => x.value === 1));
+  const s = { on: true, offAt: 100 }; assert.deepEqual([99, 100, 100 + C.OPEN].map((t) => C.state(s, t)), ['waiting', 'open', 'on']); assert.equal(C.state({ on: false, offAt: 0 }, 5), 'off');
+});

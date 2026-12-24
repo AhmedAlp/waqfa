@@ -30,6 +30,15 @@ Verses are recited from one stream (`Play` in `src/ui/quran.js`): each recording
 ## Make-up prayers, fasts, Ramadan and Friday
 `src/core/owed.js` counts prayers and fasts to make up and says whether today is a day of fasting. `src/core/moments.js` gives the messages of the day: suhoor, a Sunnah fast tomorrow, Al-Kahf on Friday. While fasting, walks come half as often and the Maghrib lock leaves time for iftar. On Fridays the lock comes `fridayTravel` minutes before the adhan. The iftar dua is Abu Dawud 2357, from sunnah.com.
 
+## Blocking adult sites
+Settings, "Adult sites". It is off until the person turns it on, and works for the whole PC, also while the app is closed.
+- **The hosts file** (`src/core/shield.js` says what goes in it, between two marked lines): every name of `src/content/adult.gz` leads nowhere, and Google, YouTube, Bing and DuckDuckGo lead to their own strict addresses. This covers every browser. A VPN or a proxy gets around it.
+- **The browsers' rules** in the registry: the 990 busiest sites with every address under them, the endings .xxx, .porn, .adult and .sex, and the strict search filters, for Chrome, Edge, Brave, Vivaldi and Firefox (Firefox has no rule for the filters, so there the hosts file does it). The browsers then say they are managed by an organisation. Rules that were there before are kept.
+
+`src/shield-admin.js` is the only part that runs as administrator: the app starts itself with `--shield=on,...` or `--shield=off` and Windows asks the person. Switching off takes the password, a wait (`WAIT` at the top of `src/core/shield.js`) and a second click. Uninstalling takes the blocking out (`build/installer.nsh`); a backup does not carry it. The app looks every ten minutes whether something removed it.
+
+`scripts/make-adult.py` builds the list from StevenBlack/hosts (MIT), with ordinary sites that were in it left out by hand. `scripts/e2e-shield.js` tries it with real browsers and **changes the PC it runs on** when that is Windows.
+
 ## Weeks and backups
 `stats.week` counts a week from Monday for the week view and the Monday card. Screen time is `log[day].active`, in milliseconds. `src/core/backup.js` writes the records and settings to a file without the password and checks everything it reads back. Before a restore the old file is kept as `waqfa.json.before-restore`.
 

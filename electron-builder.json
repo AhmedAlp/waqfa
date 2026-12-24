@@ -28,6 +28,7 @@
   "allowToChangeInstallationDirectory": true,
   "artifactName": "Waqfa-Setup-${version}.${ext}",
   "installerIcon": "build/icon.ico",
-  "uninstallerIcon": "build/icon.ico"
+  "uninstallerIcon": "build/icon.ico",
+  "include": "build/installer.nsh"
  }
 }

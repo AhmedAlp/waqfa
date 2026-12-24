@@ -41,3 +41,4 @@
 .bk{display:flex;gap:8px;flex:none}
 @media(max-height:740px){.wk-row{min-height:0;padding:9px 0}.wk-cols{height:120px}.wk-charts{gap:14px}}
 #whyNot{margin-inline-start:14px}
+.sh-top{background:var(--card);border-radius:20px;padding:22px 26px;margin-bottom:8px}.sh-top h2{margin:0 0 6px;display:flex;align-items:center;gap:12px}.sh-top h2::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}.sh-top.on h2::before{background:var(--ok)}.sh-top.bad h2::before{background:#d08a1c}.sh-top p{max-width:56ch}.sh-top button{margin-top:16px}#shMsg:empty{display:none}#shMsg{margin-top:12px}#shield .f>:last-child{flex:none}
