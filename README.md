@@ -13,7 +13,7 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 - Data lives in `%APPDATA%\waqfa\waqfa.json`. Deleting it resets the app, including the password.
 
 ## Sound and notifications
-`src/ui/art.js` paints the page of the mushaf, and `src/ui/pcm.js` joins the recited verses into one lossless stream: spliced MP3 files leave a short hole at every join.
+`src/ui/art.js` paints the page of the mushaf, and `src/ui/pcm.js` joins the recited verses into one lossless stream: spliced MP3 files leave a short hole at every join. `src/ui/pick.js` is the window where the reciter and the tafsir are chosen; the reciters are in `src/content/reciters.json`, from the Islamic Network or, those with a `folder`, from everyayah.com.
 
 `src/main.js` shows every notification as one card (daytime reminders are dhikr only, and every card sounds with a recited dhikr, from `reminders.json` and al-Banna's collection), `src/ui/card.html`. In a call or meeting (`src/meeting.js`) it comes without sound. While a full-screen app is in front only the sound comes, and what was missed is shown afterwards. Every lock waits for that app to close; a prayer is announced at its time and every 15 minutes after it. A window over that app, or a free monitor, still gets the card (`choose` in `src/fullscreen.js`). Ctrl+Alt+Shift+M, the tray, the card and the app's top bar mute everything.
 

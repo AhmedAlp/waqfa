@@ -300,4 +300,12 @@ test('the blocking: it goes into the hosts file and comes out again, and leaves 
   for (const bad of ['--shield=on,strict', '--shield=on,loose,google:1.1.1.1,youtube:1.1.1.1', '--shield=on,strict,google:127.0.0.1,youtube:1.1.1.1', '--shield=on,strict,google:1.1.1.1,youtube:1.1.1.1,bank:1.1.1.1', '--shield=x']) assert.equal(C.parse(bad), null, bad);
   const r = C.rules(l, 'moderate'); assert.ok(r.lists.every((x) => x.values.length <= 1000)); assert.ok(r.single.filter((x) => x.name === 'ForceYouTubeRestrict').every((x) => x.value === 1));
   const s = { on: true, offAt: 100 }; assert.deepEqual([99, 100, 100 + C.OPEN].map((t) => C.state(s, t)), ['waiting', 'open', 'on']); assert.equal(C.state({ on: false, offAt: 0 }, 5), 'off');
+
+test('the basmala before a surah joins the verse and leaves out what is said before it', () => {
+  const Pcm = require('../src/ui/pcm.js'), tone = (parts) => { const o = new Int16Array(parts.reduce((a, [s]) => a + Math.round(s * Pcm.RATE), 0)); let k = 0; for (const [s, on] of parts) for (let i = 0; i < Math.round(s * Pcm.RATE); i++, k++) o[k] = on ? Math.round(9000 * Math.sin(k / 9)) : 0; return { l: o, r: o, size: o.length }; };
+  const two = tone([[3, 1], [1.5, 0], [2, 1]]), one = tone([[2, 1], [0.6, 0], [1, 1]]); assert.ok(Math.abs(Pcm.last(two).size / Pcm.RATE - 2) < 0.05); assert.equal(Pcm.last(one), one);
+  const j = Pcm.join(one, two); assert.equal(j.size, one.size + two.size - Pcm.OVER); assert.equal(j.l.length, j.size); assert.equal(j.l[1000], one.l[1000]); assert.equal(j.l[j.size - 1000], two.l[two.size - 1000]);
+});
+test('every reciter has a source and an own name', () => {
+  const { reciters, source } = require('../src/mushaf.js'); assert.equal(new Set(reciters.map((r) => r.id)).size, reciters.length); for (const r of reciters) { assert.ok(r.en && r.tr && r.ar && !!r.folder !== !!r.rate, r.id); assert.match(source(r, 261, [2, 255]), r.folder ? /^https:\/\/everyayah\.com\/data\/[\w.-]+\/002255\.mp3$/ : /^https:\/\/cdn\.islamic\.network\/quran\/audio\/\d+\/ar\.\w+\/262\.mp3$/); }
 });

@@ -43,6 +43,17 @@ const Pcm = (() => {
     const cut = (x) => { const o = new Int16Array(to - from); for (let i = 0; i < o.length; i++) o[i] = Math.max(-32768, Math.min(32767, Math.round(x[from + i] * 32767))); return o; };
     return { l: cut(l), r: cut(r), size: to - from };
   }
+  // What comes after the last pause of more than a second: two reciters seek refuge first in their recording of the basmala.
+  function last(v) {
+    const size = 441, n = Math.floor(v.size / size), loud = Array.from({ length: n }, (_, i) => { let e = 0; for (let k = i * size; k < (i + 1) * size; k++) { const x = v.l[k] + v.r[k]; e += x * x; } return Math.sqrt(e / size); });
+    const line = ([...loud].sort((a, b) => a - b)[Math.floor(n * 0.95)] || 0) * 0.06; let from = 0, still = 0; loud.forEach((x, i) => { if (x > line) { if (still > 100 && i > still) from = i * size - Math.round(LEAD * RATE); still = 0; } else still++; });
+    return from ? { l: v.l.slice(from), r: v.r.slice(from), size: v.size - from } : v;
+  }
+  // Two voices as one, joined like the verses of the stream.
+  function join(a, b) {
+    const size = a.size + b.size - OVER, put = (s) => { const o = new Int16Array(size), end = tail(a); o.set(a[s].subarray(0, a.size - OVER)); o.set(b[s], a.size - OVER); for (let i = 0; i < OVER; i++) o[a.size - OVER + i] = Math.max(-32768, Math.min(32767, Math.round(b[s][i] * Math.min(1, (i + 1) / IN) + end[s][i] * (1 - (i + 1) / OVER)))); return o; };
+    return { l: put('l'), r: put('r'), size };
+  }
   const tail = (v) => ({ l: v.l.slice(-OVER), r: v.r.slice(-OVER) });
   // Samples 'from' to 'to' of a verse. The first ones carry the end of the verse before it, the last ones fade when nothing follows.
   function part(v, from, to, before) {
@@ -51,6 +62,6 @@ const Pcm = (() => {
       for (let i = Math.max(from, v.size - OVER); i < to; i++) o[i - from] = Math.round(o[i - from] * ((v.size - 1 - i) / OVER)); return o;
     }); return out;
   }
-  return { RATE, OVER, head, piece, trim, tail, part, type: 'audio/mp4; codecs="flac"' };
+  return { RATE, OVER, head, piece, trim, last, join, tail, part, type: 'audio/mp4; codecs="flac"' };
 })();
 if (typeof module !== 'undefined') module.exports = Pcm;

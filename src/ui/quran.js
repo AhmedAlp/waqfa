@@ -69,7 +69,7 @@ function plain(q) {
 }
 
 async function quran(turned = 0) {
-  const turn = ++Q.busy; if (!Q.index || Q.index.lang !== L.code) Q.index = { ...(await waqfa.home('mushafIndex')), lang: L.code };
+  const turn = ++Q.busy; if (!Q.index || Q.index.lang !== L.code) Q.index = { ...(await waqfa.home('mushafIndex')), lang: L.code }; if (!Q.index.reciters.some((r) => r.id === Play.opt('who'))) delete localStorage.qr_who; // a reciter who left the list
   const q = await waqfa.home('quran', qShown); if (tab !== 'quran' || !q || turn !== Q.busy) return;
   Q.two = twoOn() && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || (Q.two && !roomy()); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
   const pages = await waqfa.home('mushaf', Q.two ? [first, first + 1] : [q.shown]); if (tab !== 'quran' || turn !== Q.busy) return;
@@ -166,7 +166,7 @@ async function verse(box) {
   const note = el('textarea', { id: 'qNote', rows: 2, maxLength: 2000, value: saved?.note || '', placeholder: L.t('qNoteL'), 'aria-label': L.t('qNoteL'), onchange: async (e) => { await waqfa.home('quranNote', v.n, e.target.value); await loadMarks(); } });
   const id = Q.index.tafsir.includes(pref('qTaf')) ? pref('qTaf') : Q.index.tafsir[0], out = el('p', { className: 'taf', dir: 'rtl', lang: 'ar' }), from = el('p', { className: 'soft taf-from' });
   const load = async () => { out.textContent = L.t('qWait'); const t = await waqfa.home('tafsir', v.n, id); if (Q.sel === v.n) { out.textContent = t ? t.text || L.t('qTafNone') : L.t('qNoTaf'); out.dir = t?.text ? 'rtl' : L.dir; from.textContent = [t?.from ? L.t('qTafFrom', { v: `${v.s}:${t.from}` }) : '', t && id === 'ar.qutb' ? L.t('qTafBy', { s: 'quran-tafsir.net' }) : ''].filter(Boolean).join(' '); } };
-  const taf = el('details', { id: 'qTaf', open: (localStorage.qTafOpen ?? (L.code === 'ar' ? '1' : '')) === '1', ontoggle: (e) => { localStorage.qTafOpen = e.target.open ? '1' : ''; if (e.target.open && !out.textContent) load(); } }, el('summary', {}, L.t('qTaf')), el('select', { 'aria-label': L.t('qTafPick'), onchange: (e) => { pref('qTaf', e.target.value); panel(); } }, ...Q.index.tafsir.map((t) => el('option', { value: t, selected: t === id }, L.t(`t_${t.slice(3)}`)))), from, out);
+  const taf = el('details', { id: 'qTaf', open: (localStorage.qTafOpen ?? (L.code === 'ar' ? '1' : '')) === '1', ontoggle: (e) => { localStorage.qTafOpen = e.target.open ? '1' : ''; if (e.target.open && !out.textContent) load(); } }, el('summary', {}, L.t('qTaf')), Pick.tafsir(id), from, out);
   if (taf.open) load();
   box.replaceChildren(el('header', { className: 'v-head' }, tool('up', 'qPrevV', { id: 'qPrevV', disabled: v.n === 0, onclick: () => step1(-1) }), el('h2', {}, verseName(v)), tool('down', 'qNextV', { id: 'qNextV', disabled: v.n === 6235, onclick: () => step1(1) }), tool('stop', 'close', { id: 'qShut', onclick: () => pick(null) })),
     el('div', { className: 'v-acts' }, el('button', { className: 'main', id: 'qPlay', onclick: () => (on ? Play.toggle() : Play.start(v.n)) }, svg(on && !Play.held ? GI.pause : GI.play), L.t(on && !Play.held ? 'qPause' : 'qListen')), tool('copy', 'qCopy', { id: 'qCopy', onclick: async (e) => { const b = e.currentTarget; if (await waqfa.home('verseCopy', v.n)) { b.title = L.t('qCopied'); b.classList.add('done'); } } })),
@@ -227,9 +227,20 @@ function verseSound(n, who) {
   }).catch(() => null).then((x) => { if (!x) ready.delete(k); return x; })); if (ready.size > 4) ready.delete(ready.keys().next().value); }
   return ready.get(k);
 }
+// A surah opens with the basmala, but for the first, whose first verse it is, and the ninth, which has none. A few recordings hold it in the first verse already.
+const opens = (n, who) => { const s = Q.index.surahs.findIndex((x) => x.first === n); return s > 0 && s !== 8 && !Q.index.reciters.find((r) => r.id === who)?.basmala; };
+// One recording is not whole: these are the surahs, from and to, that it has not or that miss verses.
+const lacks = (n, who) => { const no = Q.index.reciters.find((r) => r.id === who)?.without, s = Q.index.surahs.findLastIndex((x) => x.first <= n) + 1; return !!no?.some(([a, b]) => s >= a && s <= b); };
+async function voice({ n, each }, who) {
+  if (lacks(n, who)) return null;
+  if (each > 1 || Play.opt('part') === 'verse' || !opens(n, who)) return verseSound(n, who);
+  const [a, b] = await Promise.all([verseSound(0, who), verseSound(n, who)]); return a && b && Pcm.join(Pcm.last(a), b);
+}
+// Two reciters moved to another source in 0.18: under the first one's name was another recording.
+if (['ar.minshawimujawwad', 'ar.husarymujawwad'].includes(localStorage.qr_who)) localStorage.qr_who = localStorage.qr_who.replace('ar.', 'ea.');
 const Play = {
   on: false, held: false, n: null, sound: null, turn: 0, from: 0, to: 0, fail: false, parts: [],
-  opt(k, v) { const d = { who: 'ar.alafasy', part: 'on', each: '1', loop: '1', speed: '1', gap: '' }; if (v === undefined) return localStorage[`qr_${k}`] || d[k]; localStorage[`qr_${k}`] = v; },
+  opt(k, v) { const d = { who: 'ar.husary', part: 'on', each: '1', loop: '1', speed: '1', gap: '' }; if (v === undefined) return localStorage[`qr_${k}`] || d[k]; localStorage[`qr_${k}`] = v; },
   // What is recited: on and on, or one verse, page, surah, juz or a passage the person chose.
   async bounds(n) {
     const v = await waqfa.home('verse', n), s = Q.index.surahs[v.s - 1], part = Play.opt('part');
@@ -247,7 +258,7 @@ const Play = {
     Play.buf = box.addSourceBuffer(Pcm.type); a.onerror = () => turn === Play.turn && Play.broke(); a.onended = () => turn === Play.turn && Play.stop(); Play.buf.appendBuffer(Pcm.head()); await Play.settled(Play.buf); if (turn !== Play.turn) return;
     await Play.feed(); if (turn !== Play.turn || !Play.parts.length) return; a.playbackRate = +Play.opt('speed'); if (!Play.held) a.play().catch(() => {}); player(); Play.clock = setInterval(() => Play.tick(), 40);
   },
-  broke() { Play.stop(); Play.fail = true; player(); },
+  broke() { const n = Play.plan?.n ?? Play.n; Play.stop(); Play.fail = lacks(n, Play.opt('who')) ? 'lacks' : true; player(); },
   after({ n, each, round }) {
     const many = (k) => (Play.opt(k) === 'on' ? Infinity : +Play.opt(k)); if (each < many('each')) return { n, each: each + 1, round };
     if (n < Play.to) return { n: n + 1, each: 1, round }; return round < many('loop') ? { n: Play.from, each: 1, round: round + 1 } : null;
@@ -262,8 +273,8 @@ const Play = {
     while (Play.end - now() < 30) {
       if (!Play.src) {
         if (!Play.plan || (Play.opt('gap') && Play.parts.length && !Play.dry())) break;
-        const p = Play.plan, x = await verseSound(p.n, Play.opt('who')); if (!live()) return; if (!x) { if (Play.parts.length && !Play.dry()) { Play.lost = true; return; } return Play.broke(); }
-        Play.src = { ...p, x, done: 0, from: Play.end, to: (Play.at + x.size - Pcm.OVER) / Pcm.RATE, last: Play.at + x.size - Pcm.OVER, tail: Pcm.tail(x) }; Play.parts.push(Play.src); Play.plan = Play.after(p); Play.lost = false; if (Play.plan) verseSound(Play.plan.n, Play.opt('who'));
+        const p = Play.plan, x = await voice(p, Play.opt('who')); if (!live()) return; if (!x) { if (Play.parts.length && !Play.dry()) { Play.lost = true; return; } return Play.broke(); }
+        Play.src = { ...p, x, done: 0, from: Play.end, to: (Play.at + x.size - Pcm.OVER) / Pcm.RATE, last: Play.at + x.size - Pcm.OVER, tail: Pcm.tail(x) }; Play.parts.push(Play.src); Play.plan = Play.after(p); Play.lost = false; if (Play.plan) voice(Play.plan, Play.opt('who'));
       }
       if (now() > 15) { b.remove(0, now() - 5); await Play.settled(b); if (!live()) return; Play.parts = Play.parts.filter((q) => q.to > now() - 5); }
       const s = Play.src, alone = !Play.plan || Play.opt('gap'), stop = alone ? s.x.size : s.x.size - Pcm.OVER, to = Math.min(stop, s.done + 2 * Pcm.RATE), [l, r] = Pcm.part(s.x, s.done, to, Play.tail);
@@ -297,8 +308,8 @@ function player() {
   const own = Play.opt('part') === 'own' ? el('span', { className: 'own' }, el('span', {}, base.name), num('a', 1, base.count), el('span', {}, '–'), num('b', 1, base.count)) : '';
   const active = document.activeElement?.closest('#player') ? document.activeElement.id : '';
   bar.replaceChildren(el('div', { className: 'pl' }, el('div', { className: 'pl-go', dir: 'ltr' }, tool('prev', 'qPrevV', { disabled: !Play.on, id: 'plPrev', onclick: () => Play.skip(-1) }), tool(Play.on && !Play.held ? 'pause' : 'play', Play.on && !Play.held ? 'qPause' : 'qListen', { className: 'ib go', id: 'plPlay', onclick: () => Play.toggle() }), tool('next', 'qNextV', { disabled: !Play.on, id: 'plNext', onclick: () => Play.skip(1) })),
-    el('button', { className: 'pl-at', id: 'plAt', disabled: !Play.on, onclick: () => { const go = () => goVerse(Play.n); if (tab === 'quran') go(); else { tab = 'quran'; refresh().then(() => setTimeout(go, 200)); } } }, Play.fail ? L.t('qNoSound') : Play.on ? `${S[s].name} ${s + 1}:${v - S[s].first + 1}` : L.t('qStartAt', { v: `${base.name} ${S.indexOf(base) + 1}:${(Q.sel ?? Q.pages[0]?.from ?? 0) - base.first + 1}` })),
-    choose('who', 'qWho', Q.index.reciters.map((r) => [r.id, r.name]), () => { if (Play.on) Play.say(Play.n); else player(); }), choose('each', 'qEach', times), el('button', { id: 'plMore', 'aria-expanded': !!Play.more, onclick: () => { Play.more = !Play.more; player(); } }, svg(GI.more), L.t('qMore')), Play.on ? tool('stop', 'qStop', { id: 'plStop', onclick: () => Play.stop() }) : ''),
+    el('button', { className: 'pl-at', id: 'plAt', disabled: !Play.on, onclick: () => { const go = () => goVerse(Play.n); if (tab === 'quran') go(); else { tab = 'quran'; refresh().then(() => setTimeout(go, 200)); } } }, Play.fail === 'lacks' ? L.t('qLacks') : Play.fail ? L.t('qNoSound') : Play.on ? `${S[s].name} ${s + 1}:${v - S[s].first + 1}` : L.t('qStartAt', { v: `${base.name} ${S.indexOf(base) + 1}:${(Q.sel ?? Q.pages[0]?.from ?? 0) - base.first + 1}` })),
+    Pick.reciter(), choose('each', 'qEach', times), el('button', { id: 'plMore', 'aria-expanded': !!Play.more, onclick: () => { Play.more = !Play.more; player(); } }, svg(GI.more), L.t('qMore')), Play.on ? tool('stop', 'qStop', { id: 'plStop', onclick: () => Play.stop() }) : ''),
     Play.more ? el('div', { className: 'pl more' }, choose('part', 'qPart', ['on', 'verse', 'page', 'surah', 'juz', 'own'].map((x) => [x, L.t(`qa_${x}`)])), own, choose('loop', 'qLoop', times), choose('speed', 'qSpeed', ['0.75', '1', '1.25', '1.5'].map((x) => [x, `${x}×`]), () => { if (Play.sound) Play.sound.playbackRate = +Play.opt('speed'); }), choose('gap', 'qGap', [['', L.t('qGap0')], ['1', L.t('qGap1')]])) : '');
   if (active) $(active)?.focus();
 }
@@ -306,7 +317,7 @@ waqfa.on('hush', () => { if (Play.on && !Play.held) { Play.held = true; Play.sou
 waqfa.on('mushaf', (p) => { if (Q.index) Q.index.fonts = p; const x = document.querySelector('.q-got'); if (x) { x.hidden = p.done >= p.of; x.textContent = L.t('qGot', { a: p.done, b: p.of }); } });
 addEventListener('resize', () => { clearTimeout(Q.sized); Q.sized = setTimeout(() => { if (tab === 'quran' && document.querySelector('.mu')) quran(); }, 150); });
 addEventListener('keydown', (e) => {
-  if (tab !== 'quran' || !document.querySelector('.mu') || $('ask').open || e.altKey || e.metaKey) return;
+  if (tab !== 'quran' || !document.querySelector('.mu') || document.querySelector('dialog[open]') || e.altKey || e.metaKey) return;
   if ((e.key === 'f' && e.ctrlKey) || (e.key === '/' && !/INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); return $('qFind').select(); }
   if (e.key === 'Escape') { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return e.target.blur(); if (Q.sel != null) return void pick(null); if (document.body.classList.contains('full')) waqfa.home('fullScreen', false); return; }
   if (e.key === 'F11') { e.preventDefault(); return void waqfa.home('fullScreen', !document.body.classList.contains('full')); }
