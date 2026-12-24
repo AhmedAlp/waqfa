@@ -1,0 +1,25 @@
+// Windows only: a real full-screen video in Edge. Cards stay away only while it is what the person sees.
+const { _electron, chromium } = require('playwright-core'), { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)), kids = [], probe = process.argv[2] === 'probe';
+// A window of another program. 'extra' is PowerShell that shapes it.
+const form = (title, extra = '') => { const p = spawn('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms; Add-Type -Name W -Namespace N -MemberDefinition '[DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr h, int i, int v); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);'; $f=New-Object Windows.Forms.Form; $f.Text='${title}'; $f.StartPosition='Manual'; $f.Left=40; $f.Top=40; $f.Width=520; $f.Height=300; ${extra} $f.Add_Shown({ [N.W]::mouse_event(1,0,0,0,[UIntPtr]::Zero); [N.W]::SetForegroundWindow($f.Handle); $f.Activate() }); [Windows.Forms.Application]::Run($f)`], { stdio: 'ignore' }); kids.push(p); return p; };
+(async () => {
+  const app = await _electron.launch({ executablePath: require('electron'), args: [path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')) } }), home = await app.firstWindow();
+  await home.waitForSelector('input[type=password]'); const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down');
+  await app.evaluate(({ BrowserWindow }) => { const T = global.waqfaTest, s = T.data.settings; T.idle(0); s.dhikr = s.eyes = s.water = s.stretch = false; s.breakEnabled = false; T.to(+new Date('2026-12-23T14:00:00+03:00')); BrowserWindow.getAllWindows()[0].minimize(); });
+  // Asks for a card, and says whether it can be seen.
+  const look = async (name, want) => {
+    await wait(3500); await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (w.webContents.getURL().includes('card.html')) w.destroy(); }); await wait(300);
+    const s = await app.evaluate(() => global.waqfaTest.sees()); await home.evaluate(() => waqfa.home('remind')); let shown = false; for (let i = 0; i < 25 && !shown; i++) { await wait(100); shown = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('card.html') && w.isVisible())); }
+    console.log(`PROBE ${name}: card ${shown ? 'shown' : 'hidden'}, wanted ${want ? 'shown' : 'hidden'}, full=${s.full} lib=${s.lib}`, JSON.stringify(s.win)); if (!probe) assert.equal(shown, want, name);
+  };
+  await look('nothing open', true);
+  const open = async () => { const b = await chromium.launch({ channel: 'msedge', headless: false, args: ['--start-maximized', '--no-first-run'] }), p = await (await b.newContext({ viewport: null })).newPage(); await p.setContent('<body style="margin:0;background:#234"><video id="v" controls style="width:640px;height:360px;background:#000"></video><script>v.onclick=()=>v.requestFullscreen()</script>'); return { b, p, on: async () => { await p.bringToFront(); await p.click('#v'); await p.waitForFunction(() => document.fullscreenElement); }, off: () => p.evaluate(() => document.exitFullscreen()) }; };
+  let v = await open(); await look('video page, maximised', true); await v.on(); await look('video full screen', false); await v.off(); await look('video left full screen', true);
+  await v.on(); let f = form('Editor'); await look('small window over the video', true); f.kill(); await look('window over the video closed', false);
+  f = form('Editor', "$f.WindowState='Maximized';"); await look('maximised window over the video', true); f.kill(); await wait(1500); await v.b.close(); await look('video closed in full screen', true);
+  f = form('Overlay', "$f.FormBorderStyle='None'; $f.TopMost=$true; $f.Opacity=0.01; $f.WindowState='Maximized'; $f.Add_Load({ [N.W]::SetWindowLong($f.Handle,-20,[N.W]::GetWindowLong($f.Handle,-20) -bor 0x20 -bor 0x80 -bor 0x8000000) });"); await look('invisible overlay of another program', true); f.kill();
+  f = form('Borderless', "$f.FormBorderStyle='None'; $f.Left=0; $f.Top=0; $f.Width=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Width; $f.Height=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Height;"); await look('borderless game', false);
+  const g = form('Notes'); await look('small window over the game', true); g.kill(); f.kill(); await look('all closed', true);
+  console.log('desktop passed: video'); for (const k of kids) k.kill(); await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); process.exit(0);
+})().catch((e) => { console.error(e); for (const k of kids) k.kill(); process.exit(1); });
