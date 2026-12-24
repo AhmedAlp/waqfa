@@ -106,15 +106,17 @@ function showNote() {
   noteWin = new BrowserWindow({ ...BARE, width: 600, height: 160 }); noteWin.loadFile(path.join(__dirname, 'ui/note.html'));
 }
 // Bottom centre of the main screen, just above the taskbar. A card stands on top of the note when both are open.
-function place(w, size) {
-  const a = screen.getPrimaryDisplay().workArea, width = Math.ceil(Math.min(a.width, Math.max(200, size.w))), height = Math.ceil(Math.min(a.height, Math.max(80, size.h)));
-  const floor = w !== noteWin && noteWin && !noteWin.isDestroyed() && noteWin.isVisible() ? noteWin.getBounds().y + 22 : a.y + a.height; // 22: the room for the shadow
+function place(w, size, id) {
+  const main = screen.getPrimaryDisplay(), d = screen.getAllDisplays().find((x) => x.id === id) || main, a = d.workArea, width = Math.ceil(Math.min(a.width, Math.max(200, size.w))), height = Math.ceil(Math.min(a.height, Math.max(80, size.h)));
+  const floor = d.id === main.id && w !== noteWin && noteWin && !noteWin.isDestroyed() && noteWin.isVisible() ? noteWin.getBounds().y + 22 : a.y + a.height; // 22: the room for the shadow
   w.setBounds({ width, height, x: Math.round(a.x + (a.width - width) / 2), y: Math.max(a.y, floor - height) });
 }
 const sized = (z) => Number.isFinite(z?.w) && Number.isFinite(z?.h);
 // ---- when to be quiet, and when not to show anything ----
 // In a call a card comes without sound. Over a full-screen app or game the sound comes without the card.
-const quiet = () => data.settings.muted || onCall || meetingOpen, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? (wallpaper.fullscreen() || screenState.fullscreen());
+const quiet = () => data.settings.muted || onCall || meetingOpen, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
+// The monitor for a card, or null while the person watches something in full screen. Locks use full(), which is stricter.
+const cardSpot = () => { const list = screen.getAllDisplays().map((d) => { const r = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; return { id: d.id, primary: d.id === screen.getPrimaryDisplay().id, x: r.x, y: r.y, w: r.width, h: r.height }; }); return testFull ? null : testFull === false ? list.find((m) => m.primary) : screenState.spot(list); };
 const MUTE_KEY = 'Ctrl+Alt+Shift+M'; let muteKey = false;
 function setMuted(on) {
   data.settings.muted = !!on; save(); hush(); updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'mute');
@@ -123,7 +125,7 @@ function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wa
 function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
 
 // Every notification is this one small card: dhikr, prayer warnings and the end of a break. It never takes the keyboard.
-let card, cardView, cardAt = 0, missed = [], line = []; // line: cards that wait for their turn, so none takes the place of another
+let card, cardView, cardId, cardAt = 0, missed = [], line = []; // line: cards that wait for their turn, so none takes the place of another
 const cardUp = () => !!card && !card.isDestroyed(), rank = (x) => (x.until ? 0 : x.v.ar ? 2 : 1); // a prayer first, dhikr last
 const closeCard = () => { if (card && !card.isDestroyed()) card.destroy(); card = null; };
 function openCard(v, until = 0) {
@@ -131,17 +133,17 @@ function openCard(v, until = 0) {
   // A prayer warning is kept through a lock. Pressing 'Show one now' twice shows the next dhikr at once.
   if (engine.state.session ? until : cardUp() && !(rank(item) === 2 && cardView.ar)) { line = [...line.filter((x) => rank(x) !== rank(item) || !same(x)), item].sort((a, b) => rank(a) - rank(b)); return; }
   if (engine.state.session) return; closeCard();
-  const unseen = full(), s = data.settings, wall = s.wall ? Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()) : Scenes.pickWall('auto', engine.current(now())?.name, now());
-  if (unseen) { if (until) missed.push(item); if (!loud(v.volume ?? s.volume)) return; }
+  const at = cardSpot(), unseen = !at, s = data.settings, wall = s.wall ? Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()) : Scenes.pickWall('auto', engine.current(now())?.name, now());
+  if (unseen) { if (until || (rank(item) === 1 && !v.stay)) missed = [...missed.filter((x) => x.v.title !== v.title), { ...item, seenBy: now() + 30 * 60000 }].slice(-3); if (!loud(v.volume ?? s.volume)) return; }
   cardView = { ...v, unseen, muted: s.muted, lang: L().code, volume: loud(v.volume ?? s.volume), pic: wall === 'own' && ownUrl() ? ownUrl() : `photos/small/${wall === 'own' ? 'kaaba' : wall}.jpg` };
-  cardAt = Date.now(); card = new BrowserWindow({ ...BARE, width: 740, height: 260 }); card.webContents.on('render-process-gone', () => setImmediate(closeCard)); card.setAlwaysOnTop(true, 'screen-saver'); card.loadFile(path.join(__dirname, 'ui/card.html'));
+  cardId = at?.id; cardAt = Date.now(); card = new BrowserWindow({ ...BARE, width: 740, height: 260 }); card.webContents.on('render-process-gone', () => setImmediate(closeCard)); card.setAlwaysOnTop(true, 'screen-saver'); card.loadFile(path.join(__dirname, 'ui/card.html'));
 }
 // Every second: the next card in line, once the one before it has gone.
 function nextCard(t) {
   if (engine.state.session) { line = line.filter((x) => x.until); return; }
   if (cardUp()) { if (Date.now() - cardAt > 180000) closeCard(); return; }
-  if (missed.length && !full()) { line = [...missed.map((x) => ({ ...x, v: { ...x.v, volume: 0 } })), ...line]; missed = []; } // the full-screen app has closed
-  line = line.filter((x) => !x.until || x.until > t); missed = missed.filter((x) => x.until > t);
+  if (missed.length && cardSpot()) { line = [...missed.map((x) => ({ ...x, v: { ...x.v, volume: 0 } })), ...line]; missed = []; } // the full-screen app has closed
+  line = line.filter((x) => !x.until || x.until > t); missed = missed.filter((x) => (x.until || x.seenBy) > t);
   const x = line.shift(); if (x) openCard(x.v, x.until);
 }
 // Eyes, water, stretching: a card that asks for a few seconds at the desk.
@@ -160,7 +162,7 @@ function askQuran() {
 }
 ipcMain.handle('card:act', (e) => { if (from(e, [card]) && cardView.act) { const a = cardView.act; setImmediate(closeCard); openHome('tab:' + a); } });
 ipcMain.handle('card:view', (e) => (from(e, [card]) ? cardView : null));
-ipcMain.handle('card:size', (e, z) => { if (!from(e, [card]) || !sized(z) || cardView.unseen) return; place(card, z); card.showInactive(); });
+ipcMain.handle('card:size', (e, z) => { if (!from(e, [card]) || !sized(z) || cardView.unseen) return; place(card, z, cardId); card.showInactive(); });
 ipcMain.handle('card:mute', (e) => { if (from(e, [card])) setMuted(!data.settings.muted); });
 ipcMain.handle('card:close', (e) => { if (from(e, [card])) setImmediate(closeCard); });
 ipcMain.handle('card:settings', (e) => { if (from(e, [card])) { setImmediate(closeCard); openHome('reminders'); } });
@@ -355,7 +357,7 @@ onHome('ownPhoto', async () => {
   data.settings.wallOwn = name; if (old) fs.rmSync(old, { force: true }); setWall({ wall: true, wallScene: 'own' }); return true;
 });
 onHome('play', (n) => openShow(n));
-onHome('remind', () => showCard());
+onHome('remind', () => { showCard(); return cardUp() && cardView.unseen ? { by: screenState.hiddenBy() } : null; });
 onHome('mute', () => { setMuted(!data.settings.muted); return data.settings.muted; });
 onHome('markAll', (d, place) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, ['mosque', 'home'].includes(place) ? place : 'prayed', now()); sync(); });
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
@@ -443,4 +445,4 @@ app.whenReady().then(() => {
   powerMonitor.on('lock-screen', () => { signedOut = true; }); powerMonitor.on('unlock-screen', () => { signedOut = false; raiseLocks(); });
   setInterval(beat, 1000); setInterval(raiseLocks, 300);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sees: () => ({ full: full(), lib: wallpaper.fullscreen(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; }, get raises() { return raises; }, flaws: () => locks.map((w) => screenState.flaw(w)), sizes: () => locks.map((w) => ({ win: w.getBounds(), screen: screen.getDisplayMatching(w.getBounds()).bounds, scale: screen.getPrimaryDisplay().scaleFactor })) };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sees: () => ({ full: full(), spot: cardSpot()?.id ?? null, by: screenState.hiddenBy(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; }, get raises() { return raises; }, flaws: () => locks.map((w) => screenState.flaw(w)), sizes: () => locks.map((w) => ({ win: w.getBounds(), screen: screen.getDisplayMatching(w.getBounds()).bounds, scale: screen.getPrimaryDisplay().scaleFactor })) };

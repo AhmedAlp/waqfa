@@ -64,6 +64,9 @@ jobs:
       - name: Show cards over programs, and stay quiet in calls
         if: always()
         run: node scripts/desktop-card.js
+      - name: Hide cards only while a full-screen video is being watched
+        if: always()
+        run: node scripts/desktop-video.js
       - name: Switch programs with Alt+Tab while a walk is due
         if: always()
         run: node scripts/desktop-switch.js

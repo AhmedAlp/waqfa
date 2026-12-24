@@ -47,8 +47,6 @@ module.exports = {
   start(makeView) { view = makeView; const again = () => retry(1500); screen.on('display-added', again); screen.on('display-removed', again); app.on('before-quit', () => { wanted = false; close(); }); powerMonitor.on('unlock-screen', check); powerMonitor.on('resume', () => setTimeout(check, 3000)); setInterval(check, 15000); },
   set(on) { wanted = on; tries = 0; if (on && !wins.length) open(); else if (!on) { clearTimeout(again); close(); } push(); },
   push, view: (sender) => { const x = wins.find(({ w }) => !w.isDestroyed() && w.webContents === sender); return x ? full(x) : null; },
-  // Whether a full-screen app or game covers the main screen. Works without a wallpaper too.
-  fullscreen() { if (!real) return false; try { load(); const main = lib.monitors().find((m) => m.primary)?.device; return lib.visibility().some((m) => m.monitor === main && m.reasons.includes('fullscreen')); } catch { return false; } },
   get state() { return { on: wins.length > 0, failed }; },
   info: () => (real && lib ? { ...lib.capabilities(), wins: wins.map(({ w }) => lib.getState(w)), seen: Object.values(seen).map((s) => [s.monitor, s.visible, s.reasons]) } : { wins: wins.length }),
 };
