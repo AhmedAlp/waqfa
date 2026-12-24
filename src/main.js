@@ -290,8 +290,8 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    // Large, with some desktop around it. The size the person gives it is kept for the next time.
-    const area = screen.getPrimaryDisplay().workArea, kept = data.settings.homeSize, w = Math.round(Math.min(area.width - 24, kept?.w || Math.min(1760, area.width * 0.88))), h = Math.round(Math.min(area.height - 16, kept?.h || Math.min(1100, area.height * 0.92)));
+    // Large, with some desktop around it; a small screen gives nearly all it has. The size the person gives it is kept for the next time.
+    const area = screen.getPrimaryDisplay().workArea, kept = data.settings.homeSize, w = Math.round(Math.min(area.width - 24, kept?.w || Math.min(1760, Math.max(1200, area.width * 0.88)))), h = Math.round(Math.min(area.height - 1, kept?.h || Math.min(1100, Math.max(830, area.height * 0.92))));
     home = new BrowserWindow({ width: w, height: h, center: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1529' : '#ffffff', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     if (kept?.max) home.maximize(); const sized = () => { if (home.isDestroyed() || home.isMinimized() || home.isFullScreen()) return; const b = home.getNormalBounds(); data.settings.homeSize = { w: b.width, h: b.height, max: home.isMaximized() }; save(); }; for (const e of ['resized', 'maximize', 'unmaximize']) home.on(e, sized);
     home.on('closed', () => { quranOn = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
