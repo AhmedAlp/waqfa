@@ -1,4 +1,5 @@
 const { app, BrowserWindow, screen } = require('electron'), S = require('./src/fullscreen'), koffi = require('koffi');
+app.on('window-all-closed', () => {});
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 app.whenReady().then(async () => {
   const u = koffi.load('user32.dll'), find = u.func('uintptr_t __stdcall FindWindowW(str16 c, str16 t)'), pos = u.func('bool __stdcall SetWindowPos(uintptr_t h, intptr_t a, int x, int y, int w, int e, uint32 f)');
