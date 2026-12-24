@@ -1,8 +1,8 @@
 'use strict';
-// Human recitations of the verses and dhikr. They are not part of the app: it downloads each one once,
+// Human recitations of the dhikr. They are not part of the app: it downloads each one once,
 // checks that it is exactly the file that was reviewed, and plays it from this PC from then on.
 const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { pathToFileURL } = require('url');
-const list = require('./content/voices.json'), all = [...list.dhikr, ...list.verses], ok = new Set(), state = { ready: false, failed: false };
+const list = require('./content/voices.json'), all = list.dhikr, ok = new Set(), state = { ready: false, failed: false };
 const file = (c) => path.join(app.getPath('userData'), 'voices', c.id + '.mp3'), good = (b, c) => crypto.createHash('sha256').update(b).digest('hex') === c.sha256;
 let busy = false, again, changed = () => {};
 async function get() {
@@ -21,4 +21,4 @@ async function get() {
   }
   busy = false; state.ready = ok.size === all.length; if (!state.ready) again = setTimeout(get, 5 * 60000); changed();
 }
-module.exports = { get, state, start: (fn) => { changed = fn; }, of: (kind, i) => { const c = list[kind][i]; return ok.has(c.id) ? { src: pathToFileURL(file(c)).href, from: c.from || 0, to: c.to || 0, gain: c.gain } : null; } };
+module.exports = { get, state, index: (id) => list.dhikr.findIndex((c) => c.id === id), start: (fn) => { changed = fn; }, of: (kind, i) => { const c = list[kind][i]; return ok.has(c.id) ? { src: pathToFileURL(file(c)).href, from: c.from || 0, to: c.to || 0, gain: c.gain } : null; } };

@@ -115,8 +115,8 @@ function place(w, size, id) {
 const sized = (z) => Number.isFinite(z?.w) && Number.isFinite(z?.h);
 // ---- when to be quiet, and when not to show anything ----
 // In a call a card comes without sound. Over a full-screen app or game the sound comes without the card.
-let reciting = false; // the Quran is being recited in the app: nothing speaks over it
-const quiet = () => data.settings.muted || onCall || meetingOpen || reciting, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
+let quranOn = false; // the Quran is being recited in the app: nothing speaks over it
+const quiet = () => data.settings.muted || onCall || meetingOpen || quranOn, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
 // The monitor for a card, or null while the person watches something in full screen. Locks use full(), which is stricter.
 const cardSpot = () => { const list = screen.getAllDisplays().map((d) => { const r = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; return { id: d.id, primary: d.id === screen.getPrimaryDisplay().id, x: r.x, y: r.y, w: r.width, h: r.height }; }); return testFull ? null : testFull === false ? list.find((m) => m.primary) : screenState.spot(list); };
 const MUTE_KEY = 'Ctrl+Alt+Shift+M'; let muteKey = false;
@@ -124,13 +124,17 @@ function setMuted(on) {
   data.settings.muted = !!on; save(); hush(); updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'mute');
 }
 function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); if (onCall || meetingOpen) stopReciting(); }
-function stopReciting() { if (!reciting) return; reciting = false; if (home && !home.isDestroyed()) home.webContents.send('hush', { stop: true }); }
-function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
+function stopReciting() { if (!quranOn) return; quranOn = false; if (home && !home.isDestroyed()) home.webContents.send('hush', { stop: true }); }
+function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', bell: true, title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
 
 // Every notification is this one small card: dhikr, prayer warnings and the end of a break. It never takes the keyboard.
 let card, cardView, cardId, cardAt = 0, missed = [], line = []; // line: cards that wait for their turn, so none takes the place of another
 const cardUp = () => !!card && !card.isDestroyed(), rank = (x) => (x.until ? 0 : x.v.ar ? 2 : 1); // a prayer first, dhikr last
-const closeCard = () => { if (card && !card.isDestroyed()) card.destroy(); card = null; };
+const reciting = () => cardUp() && !!cardView?.voice && !!cardView.volume;
+const closeCard = () => { const was = reciting(); if (card && !card.isDestroyed()) card.destroy(); card = null; if (was) wallpaper.push(); }; // the desktop may recite again
+// Every notification sounds with a recited dhikr, never verses: about a prayer always the same one, otherwise a short one in turn.
+const SHORT = ['dhikr-91', 'dhikr-96', 'dhikr-97', 'dhikr-98']; let shortTurn = 0;
+const noticeVoice = (prayer) => voices.of('dhikr', voices.index(prayer ? 'dhikr-22' : SHORT[shortTurn++ % SHORT.length]));
 function openCard(v, until = 0) {
   const item = { v, until }, same = (x) => (rank(x) === 1 ? x.v.title === v.title : rank(x) === rank(item));
   // A prayer warning is kept through a lock. Pressing 'Show one now' twice shows the next dhikr at once.
@@ -138,8 +142,10 @@ function openCard(v, until = 0) {
   if (engine.state.session) return; closeCard();
   const at = cardSpot(), unseen = !at, s = data.settings, wall = s.wall ? Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()) : Scenes.pickWall('auto', engine.current(now())?.name, now());
   if (unseen) { if (until || (rank(item) === 1 && !v.stay)) missed = [...missed.filter((x) => x.v.title !== v.title), { ...item, seenBy: now() + 30 * 60000 }].slice(-3); if (!loud(v.volume ?? s.volume)) return; }
-  cardView = { ...v, unseen, muted: s.muted, lang: L().code, volume: loud(v.volume ?? s.volume), pic: wall === 'own' && ownUrl() ? ownUrl() : `photos/small/${wall === 'own' ? 'kaaba' : wall}.jpg` };
+  const volume = loud(v.volume ?? s.volume), voice = !volume || !s.remindVoice || v.bell ? null : v.voice || (v.ar ? null : noticeVoice(until || v.prayer));
+  cardView = { ...v, voice, unseen, muted: s.muted, lang: L().code, volume, pic: wall === 'own' && ownUrl() ? ownUrl() : `photos/small/${wall === 'own' ? 'kaaba' : wall}.jpg` };
   cardId = at?.id; cardAt = Date.now(); card = new BrowserWindow({ ...BARE, width: 740, height: 260 }); card.webContents.on('render-process-gone', () => setImmediate(closeCard)); card.setAlwaysOnTop(true, 'screen-saver'); card.loadFile(path.join(__dirname, 'ui/card.html'));
+  if (reciting()) wallpaper.push(); // never two readings at once
 }
 // Every second: the next card in line, once the one before it has gone.
 function nextCard(t) {
@@ -155,8 +161,8 @@ function showCare(k) { const s = data.settings, T = L().t, list = T(k + 'L').spl
 function showCard(kind) {
   if (engine.state.session) return; const s = data.settings, c = L().code, t = L().t;
   if (kind === 'break') return tell(t('breakDoneT'), t('breakDoneL')), openCard({ sound: 'done', title: t('breakDoneT'), text: t('breakDoneL'), volume: s.remindSound ? s.volume : 0 });
-  const i = engine.state.reminded++ % dhikr.length, x = dhikr[i], reading = s.wall && wallView().hear; // never two readings at once
-  openCard({ sound: 'remind', voice: s.remindVoice && !reading ? voices.of('dhikr', i) : null, volume: s.remindSound ? s.volume : 0, ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] });
+  const i = engine.state.reminded++ % dhikr.length, x = dhikr[i];
+  openCard({ sound: 'remind', voice: voices.of('dhikr', i), volume: s.remindSound ? s.volume : 0, ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] });
 }
 // Once a prayer is recorded and the PC is open, the pages that go with it.
 function askQuran() {
@@ -169,7 +175,7 @@ ipcMain.handle('card:size', (e, z) => { if (!from(e, [card]) || !sized(z) || car
 ipcMain.handle('card:mute', (e) => { if (from(e, [card])) setMuted(!data.settings.muted); });
 ipcMain.handle('card:close', (e) => { if (from(e, [card])) setImmediate(closeCard); });
 ipcMain.handle('card:settings', (e) => { if (from(e, [card])) { setImmediate(closeCard); openHome('reminders'); } });
-// A background played full screen, with dhikr and verses passing over it.
+// A background played full screen, with dhikr passing over it.
 let show, showName = 'sky';
 const closeShow = () => { if (show && !show.isDestroyed()) show.destroy(); show = null; wallpaper.push(); };
 function openShow(name) {
@@ -179,7 +185,7 @@ function openShow(name) {
   show.loadFile(path.join(__dirname, 'ui/show.html')); show.on('closed', () => { show = null; wallpaper.push(); }); wallpaper.push(); needVoices();
 }
 // A dhikr, then a verse, until every verse has had its turn.
-const words = () => { const c = L().code; return verses.day.flatMap((y, i) => { const k = i % dhikr.length, x = dhikr[k]; return [{ voice: voices.of('dhikr', k), ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] }, { voice: voices.of('verses', i), ar: y.ar, text: c === 'ar' ? '' : y[c], ref: L().t('quran', { ref: c === 'ar' ? y.refAr : y.ref }) }]; }); };
+const words = () => { const c = L().code; return dhikr.map((x, k) => ({ voice: voices.of('dhikr', k), ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] })); };
 // The user's own picture is copied next to the settings, so moving the original does not break the wallpaper.
 const ownFile = () => { const n = data.settings.wallOwn, f = n && path.join(app.getPath('userData'), path.basename(n)); return f && fs.existsSync(f) ? f : ''; }, ownUrl = () => (ownFile() ? pathToFileURL(ownFile()).href : '');
 // The last notice also stays on the wallpaper for a while, for someone who was away from the screen.
@@ -200,8 +206,8 @@ function panelView(s = data.settings) {
     month: s.wallMonth ? { ...monthView(today.slice(0, 7)), streak: stats.streak(data.log, today) } : null, azkar: s.wallAzkar ? { morning: !!log.adhkar?.morning, evening: !!log.adhkar?.evening, after: log.adhkar?.after || 0 } : null,
     days: s.wallDays ? { ahead: days.ahead(t, off), fast: days.fast(t, off) } : null };
 }
-const wallView = () => { const s = data.settings, free = s.wallSound && !quiet() && !engine.state.session && !show, wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: panelView(), own: ownUrl() }; };
-const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); if (data.settings.calmMinutes) voices.get(); if (data.settings.remindSound && data.settings.remindVoice && data.settings.dhikr) voices.get(); };
+const wallView = () => { const s = data.settings, free = s.wallSound && !quiet() && !engine.state.session && !show && !reciting(), wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: panelView(), own: ownUrl() }; };
+const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); if (data.settings.calmMinutes) voices.get(); if (data.settings.remindSound && data.settings.remindVoice) voices.get(); };
 const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel', 'wallMonth', 'wallAzkar', 'wallDays', 'wallClock'];
 function setWall(p) {
   const s = data.settings; for (const k of WALL) if (typeof p[k] === 'boolean') s[k] = p[k];
@@ -248,7 +254,7 @@ function beat() {
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, full, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
   if (wasBreak && !engine.state.session) showCard('break'); // before any dhikr of the same second
-  for (const w of warnings) if (w.remind) showCard(); else if (w.care) showCare(w.care); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), w.full ? L().t('heldFull', { at: hhmm(w.end) }) : L().t('heldL')); else if (w.name === 'maghrib' && fastingAt(t)) notify(L().t('iftarIn', { t: span(w.minutes * 60000) }), L().t('iftarL'), t + Math.max(1, w.minutes - 1) * 60000); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
+  for (const w of warnings) if (w.remind) showCard(); else if (w.care) showCare(w.care); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), w.full ? L().t('heldFull', { at: hhmm(w.end) }) : L().t('heldL'), 0, true); else if (w.name === 'maghrib' && fastingAt(t)) notify(L().t('iftarIn', { t: span(w.minutes * 60000) }), L().t('iftarL'), t + Math.max(1, w.minutes - 1) * 60000); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
   if (!engine.state.session && t >= engine.state.pausedUntil && idleMs < 60000) for (const m of moments.due(data, t, fastingAt(t))) {
     const T = L().t; if (m.id === 'suhoor') notify(T('suhoorT', { t: span(m.until - t) }), T('suhoorL', { at: hhmm(m.until) }), m.until);
     else if (m.id === 'fast') notify(T('fTomorrow', { d: L().fast[m.kind] }), T('fastL', { at: hhmm(m.fajr) }));
@@ -258,7 +264,7 @@ function beat() {
   nextCard(t);
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
 }
-function notify(title, text, until) { tell(title, text); openCard({ sound: 'remind', title, text }, until); }
+function notify(title, text, until, prayer) { tell(title, text); openCard({ sound: 'remind', title, text, prayer }, until); }
 
 // ---- tray and main window ----
 let tray, home, quitting = false;
@@ -285,7 +291,7 @@ function openHome(ask) {
   if (!home || home.isDestroyed()) {
     // Tall enough for the whole Today page. Smaller screens get a tighter page instead of a scroll bar.
     home = new BrowserWindow({ width: Math.min(1200, screen.getPrimaryDisplay().workArea.width - 24), height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#101a33', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
-    home.on('closed', () => { reciting = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
+    home.on('closed', () => { quranOn = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -306,7 +312,7 @@ onLock('view', () => lockView());
 for (const a of ['goPray', 'notYet', 'snooze']) onLock(a, () => engine[a](now()));
 onLock('prayed', (place) => {
   const ok = engine.prayed(now(), place);
-  if (ok && !engine.state.session) { const v = pick(dhikr), c = L().code; tell(L().t('welcome'), c === 'ar' ? v.ar : v[c]); openCard({ sound: 'remind', title: L().t('welcome'), ar: v.ar, text: c === 'ar' ? '' : v[c], ref: { ar: v.refAr, tr: v.refTr, en: v.ref }[c] }); }
+  if (ok && !engine.state.session) { const v = pick(dhikr), c = L().code, voice = voices.of('dhikr', dhikr.indexOf(v)); tell(L().t('welcome'), c === 'ar' ? v.ar : v[c]); openCard({ sound: 'remind', voice, title: L().t('welcome'), ar: v.ar, text: c === 'ar' ? '' : v[c], ref: { ar: v.refAr, tr: v.refTr, en: v.ref }[c] }); }
   return ok;
 });
 onLock('endAdhkar', (finished) => engine.endAdhkar(now(), !!finished));
@@ -407,7 +413,7 @@ onHome('verse', (n) => (quranFinder().ok(n) ? verseView(n) : null));
 onHome('verseCopy', (n) => { if (!quranFinder().ok(n)) return false; const v = verseView(n), s = quranFinder().book.surahs[v.s - 1]; clipboard.writeText([v.ar, v.tr, `${L().code === 'ar' ? s.ar : s[L().code]} ${v.s}:${v.a}`].filter(Boolean).join('\n')); return true; });
 onHome('tafsir', (n, id) => { if (!quranFinder().ok(n)) return null; const v = verseView(n); return mushaf.tafsir(v.s, v.a, v.count, id); });
 onHome('recite', (n, id) => (quranFinder().ok(n) ? mushaf.recite(n, id) : null));
-onHome('reciting', (on) => { if (reciting === !!on) return; reciting = !!on && !engine.state.session; hush(); return reciting; });
+onHome('reciting', (on) => { if (quranOn === !!on) return; quranOn = !!on && !engine.state.session; hush(); return quranOn; });
 onHome('quranFind', (q) => { if (typeof q !== 'string') return null; const m = quranFinder(), r = m.find(q, meaning()); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(h.n) })) }; });
 const kept = (field) => (data.quran[field] ??= {});
 onHome('quranMarks', () => { const m = quranFinder(), all = { ...data.quran.marks, ...data.quran.notes }; return Object.keys(all).map((k) => { const [s, a] = k.split(':').map(Number), n = m.at(s, a); return n < 0 ? null : { ...verseView(n), colour: data.quran.marks?.[k] || '', note: data.quran.notes?.[k] || '' }; }).filter(Boolean).sort((a, b) => a.n - b.n); });

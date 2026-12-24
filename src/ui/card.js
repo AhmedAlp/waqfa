@@ -12,7 +12,7 @@ waqfa.card('view').then(async (n) => {
   await Promise.all([document.fonts.load('23px "Amiri Quran"', v.ar || 'ا'), document.fonts.load('14px Readex', v.text || 'ا'), $('pic').decode()]).catch(() => {});
   const reading = 8000 + 45 * ((v.ar || '').length / 2 + (v.title || '').length + (v.text || '').length) + (v.act ? 12000 : 0), ms = Math.max(reading, v.stay || 0); document.body.className = 'in';
   await waqfa.card('size', { w: Math.ceil(document.body.getBoundingClientRect().width), h: Math.ceil(document.body.getBoundingClientRect().height) });
-  if (v.voice && v.volume) { count(120000); bar.pause(); reader.play(v.voice, v.volume, () => (v.unseen ? waqfa.card('close') : count(6000))); }
+  if (v.voice && v.volume) { const from = Date.now(); count(120000); bar.pause(); reader.play(v.voice, v.volume, () => (v.unseen ? waqfa.card('close') : count(v.ar ? 6000 : Math.max(6000, ms - Date.now() + from)))); }
   else { Sounds.play(v.sound, v.volume); if (v.unseen) setTimeout(() => waqfa.card('close'), 3500); else count(ms); }
 });
 // A call started or the sound was muted while the card was up.
