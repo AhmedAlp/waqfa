@@ -170,6 +170,7 @@ function settings() {
       el('div', { className: 'fx' }, el('button', { onclick: () => waqfa.home('preview') }, L.t('preview')))]],
     worship: ['sWorship', () => [f(L.t('ramMode'), chk(s, 'ramadanMode')), f(L.t('fastRemind'), chk(s, 'fastRemind')), f(L.t('kahfOn'), chk(s, 'kahf')), f(L.t('qAfter'), num('quranEvery', 0, 10, L.t('uPages')))]],
     shield: ['sShield', () => [shieldBox()]],
+    blur: ['sBlur', () => blurRows(s, { f, chk, touch, redraw: settings })],
     care: ['sCare', () => [f(L.t('careEyes'), chk(s, 'eyes')), f(L.t('careWater'), chk(s, 'water')), f(L.t('careStretch'), chk(s, 'stretch')), f(L.t('careEvery'), num('careEvery', 15, 120, min, 5)), el('div', { className: 'fx soft' }, L.t('careL'))]],
     breaks: ['sBreak', () => [f(L.t('breakOn'), chk(s, 'breakEnabled')), f(L.t('every'), num('breakEvery', 15, 480, min, 15)), f(L.t('length'), num('breakMinutes', 1, 60)), el('div', { className: 'fx' }, el('p', {}, L.t('fixed')), fixed, el('button', { onclick: () => { s.fixedLocks.push({ time: '15:00', label: L.t('walk'), minutes: 10 }); drawFixed(); touch(); } }, L.t('addTime')))]],
   };

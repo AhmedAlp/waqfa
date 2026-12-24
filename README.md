@@ -39,6 +39,14 @@ Settings, "Adult sites". It is off until the person turns it on, and works for t
 
 `scripts/make-adult.py` builds the list from StevenBlack/hosts (MIT), with ordinary sites that were in it left out by hand. `scripts/e2e-shield.js` tries it with real browsers and **changes the PC it runs on** when that is Windows.
 
+## Blurring sexual pictures
+Settings, "Blur images", off by default. `src/extension` is a browser extension for Chrome, Edge and Brave; `src/blur.js` copies it to `%APPDATA%\waqfa\browser-extension`, where the person adds it once with "Load unpacked". Chrome takes extensions by itself only from its Web Store, so that step goes away once it is published there.
+- The app writes the choices to `state.json` in that folder and the extension reads it once a minute. While it is off, no script is in any page and no model is in memory. While it is on, the extension reports how much it checked to a port on 127.0.0.1.
+- `page.js` picks what is on the screen and larger than 90 pixels, and one frame of a playing video every two seconds. `model.js` runs MobileNet v2 from `nsfwjs` 4.4.0 (MIT) with TensorFlow.js 4.22 (Apache 2.0) on one processor thread, and closes itself after a minute without work. No picture leaves the PC. A picture from another site is fetched a second time, usually small, because a page may not read it.
+- `level.js` holds the three levels. Wrong on 708 everyday photos of COCO val2017: 1, 3 and 15 in 100. How many sexual pictures it misses was not measured here; the makers of the model say about 90% of pictures are judged right.
+- Not covered: Firefox, pictures drawn on a canvas or inside closed shadow roots, and small thumbnails.
+- When a file in `src/extension` changes, raise the version in its `manifest.json`, or installed copies are not replaced.
+
 ## Weeks and backups
 `stats.week` counts a week from Monday for the week view and the Monday card. Screen time is `log[day].active`, in milliseconds. `src/core/backup.js` writes the records and settings to a file without the password and checks everything it reads back. Before a restore the old file is kept as `waqfa.json.before-restore`.
 

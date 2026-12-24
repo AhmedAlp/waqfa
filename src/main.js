@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), shield = require('./shield'), Shield = require('./core/shield'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), shield = require('./shield'), Shield = require('./core/shield'), blur = require('./blur'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -332,9 +332,10 @@ function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], careEvery: [15, 120], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'eyes', 'water', 'stretch', 'weekly', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['blur', 'blurHide', 'blurCover', 'blurVideo', 'hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'eyes', 'water', 'stretch', 'weekly', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (sceneOk(s.scene)) o.scene = s.scene;
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
+  if (['light', 'normal', 'strict'].includes(s.blurLevel)) o.blurLevel = s.blurLevel; if (typeof s.blurSkip === 'string') o.blurSkip = blur.sites(s.blurSkip).join(', ');
   if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
   for (const p of PRAYERS) { if (s.lockPrayers && p in s.lockPrayers) o.lockPrayers[p] = !!s.lockPrayers[p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
@@ -347,7 +348,7 @@ function installUpdate() { if (engine.state.session) return false; save(); retur
 function startup() { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] }); }
 function apply(s) {
   Object.assign(data.settings, s); engine.settings = data.settings;
-  startup(); if (data.auth) needVoices();
+  startup(); if (data.auth) { needVoices(); blur.set(data.settings); }
 }
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
@@ -398,6 +399,8 @@ async function shieldOn(level) {
   const why = await shield.on(level, handleOf()); if (!why || why === 'part') { Object.assign(data.shield, { on: true, youtube: level }); save(); } return { why, view: shieldView() };
 }
 onHome('shield', shieldView);
+onHome('blur', () => blur.view());
+onHome('blurCopy', (what) => { const x = { folder: blur.view().folder, chrome: 'chrome://extensions', edge: 'edge://extensions' }[what]; if (x) clipboard.writeText(x); return !!x; });
 onHome('shieldOn', (level) => (Shield.LEVELS.includes(level) && (level === 'strict' || stage() === 'off') ? shieldOn(level) : null));
 onHome('shieldEase', (password) => (passwordOk(password) ? shieldOn('moderate') : null));
 onHome('shieldFix', () => (data.shield.on ? shieldOn(data.shield.youtube) : null));
@@ -498,7 +501,7 @@ app.whenReady().then(() => {
   const rebuild = () => { if (locks.length && builtFor !== monitors()) { closeLocks(); sync(); } };
   screen.on('display-added', rebuild); screen.on('display-removed', rebuild); screen.on('display-metrics-changed', rebuild);
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
-  if (data.auth) startup();
+  blur.start(path.join(app.getPath('userData'), 'browser-extension')); if (data.auth) { startup(); blur.set(data.settings); }
   updater.start(() => { updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'update'); });
   voices.start(() => { wallpaper.push(); if (show && !show.isDestroyed()) show.webContents.send('wall'); if (home && !home.isDestroyed()) home.webContents.send('changed', 'voices'); }); if (data.auth) needVoices();
   muteKey = globalShortcut.register(MUTE_KEY, muteByKey);

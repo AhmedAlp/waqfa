@@ -322,3 +322,8 @@ test('a verse that runs on into the next one joins without a mark', () => {
   const Pcm = require('../src/ui/pcm.js'), x = Int16Array.from({ length: 44100 }, (_, i) => 9000 * Math.sin(i / 9)), v = (a, b) => ({ l: x.slice(a, b), r: x.slice(a, b), size: b - a, flow: true }), a = v(0, 20000), b = v(20000 - Pcm.OVER, 44100);
   const one = Pcm.part(a, 0, a.size - Pcm.OVER, null)[0], two = Pcm.part(b, 0, b.size, Pcm.tail(a))[0]; for (let i = 0; i < 9000; i++) assert.ok(Math.abs(two[i] - x[one.length + i]) <= 1, String(i));
 });
+test('the blur: each level is stricter than the one before, and sites are read however they are typed', () => {
+  const { bad } = require('../src/extension/level.js'), { sites } = require('../src/blur.js'), all = [[0, 0, 0.95, 0.03, 0.02], [0, 0.02, 0.2, 0.08, 0.7], [0, 0.1, 0.2, 0.5, 0.2], [0, 0, 0.05, 0.9, 0.05]];
+  assert.deepEqual(['light', 'normal', 'strict'].map((l) => all.map((p) => bad(p, l))), [[false, false, false, true], [false, false, true, true], [false, true, true, true]]); assert.equal(bad(all[3], 'unknown'), true);
+  assert.deepEqual(sites('https://www.GitHub.com/a?b, docs.example.org;  *.site.co.uk\nlocalhost:3000 <x> github.com'), ['github.com', 'docs.example.org', 'site.co.uk', 'localhost']); assert.deepEqual(sites(''), []);
+});
