@@ -18,12 +18,12 @@ async function refresh() {
   log = await waqfa.home('log'); render();
 }
 function render() {
-  $('nav').hidden = false; document.body.className = tab;
+  $('nav').hidden = false; document.body.className = tab + (fullOn ? ' full' : '');
   document.querySelectorAll('[data-tab]').forEach((b) => (b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
   face(); $('soon').textContent = tab === 'today' ? '' : untilNext();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
-  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings })[tab](); sky();
+  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings })[tab](); sky(); player();
 }
 function face() { const b = $('mute'), m = info.settings.muted, t = L.t(m ? 'unmute' : 'mute'); b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', t); b.title = info.muteKey ? `${t} (${info.muteKey})` : t; b.lastElementChild.textContent = L.t(m ? 'mutedT' : 'mute'); }
 $('mute').onclick = async () => { info.settings.muted = await waqfa.home('mute'); face(); };
@@ -35,7 +35,7 @@ function untilNext() { const m = Math.max(0, Math.ceil((info.next.start - info.n
 const head = (title, sub, ...side) => el('header', { className: 'head' }, el('div', {}, el('h1', {}, title), sub ? el('p', { className: 'soft' }, sub) : null), ...side);
 addEventListener('resize', sky);
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
-waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes', 'quran', 'owed'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
+waqfa.on('changed', (why) => { if (why === 'full') return void waqfa.home('isFull').then((on) => { document.body.classList.toggle('full', on); fullOn = on; if (tab === 'quran') quran(); }); if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes', 'quran', 'owed'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a.startsWith('tab:') ? (tab = a.slice(4), draft = null, tab === 'kahf' ? (tab = 'quran', readKahf()) : tab === 'week' ? (tab = 'stats', stWeek = 1, refresh()) : refresh()) : a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 const kind = (e) => (e?.status === 'prayed' ? e.place || 'prayed' : e?.status || 'none');
@@ -45,6 +45,7 @@ function marks(date, name) {
 }
 function note(date, name) { const e = log[date]?.prayers[name]; if (!e) return ''; return [kind(e) === 'prayed' ? L.t('whereQ') : '', e.snoozes ? L.t('extra', { n: e.snoozes }) : '', e.password ? L.t('openedPw') : ''].filter(Boolean).join(L.code === 'ar' ? '، ' : ', '); }
 function row(date, p) { return el('div', { className: 'row' }, el('b', {}, NAME[p]), el('small', { className: 'soft' }, note(date, p)), marks(date, p)); }
+let fullOn = false; // the window fills the screen, for reading
 let change = ''; // the prayer whose answer is being changed
 // Today is an arcade of five arches, one for each prayer. An arch fills in when its prayer is recorded.
 function arch(p) {

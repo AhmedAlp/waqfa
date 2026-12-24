@@ -12,7 +12,7 @@ const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(
   const over = () => home.evaluate(() => ({ down: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth, nav: document.querySelector('nav').scrollHeight - innerHeight }));
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-22T14:00:00+03:00')); });
   const pw = home.locator('input[type=password]'); await home.waitForSelector('#view input[type=password]').catch(async (e) => { console.log('NO SETUP', errs, await home.evaluate(() => [document.body.className, document.readyState, typeof info === 'undefined' ? 'no script' : JSON.stringify(info)?.slice(0, 200), document.getElementById('view').textContent.slice(0, 200)])); throw e; }); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down'); await home.waitForSelector('.arch');
-  await size(1200, 810);
+  await size(1200, 810); await home.evaluate(() => { localStorage.qView = 'text'; }); // scripts/e2e-quran.js drives the mushaf itself
   if (process.argv[3] === 'fast') {
     // ---- Make-up prayers and fasts ----
     await tab('owed'); await home.waitForSelector('#owGo'); await shot(home, 'owed-empty'); await home.fill('#owY', '1'); await home.fill('#owM', '2'); await home.click('#owGo'); await home.waitForSelector('.ow-rows'); assert.match(await home.textContent('.ow-big b'), /2,130/);
@@ -56,9 +56,9 @@ const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(
   // ---- Quran ----
   await tab('quran'); await home.waitForSelector('.q-sheet'); await shot(home, 'quran-1'); assert.match(await home.textContent('.q-count'), /0 of 5 pages/);
   for (let i = 2; i <= 4; i++) { await home.click('#qRead'); await home.waitForSelector(`text=page ${i} of 604`); }
-  await home.waitForFunction(() => document.querySelector('.q-count').textContent.includes('3 of 5')); await home.click('text=Next page'); await home.waitForSelector('text=page 5 of 604'); await home.click('#qHere'); await home.waitForSelector('text=page 4 of 604');
-  await home.selectOption('#qGo', '18'); await home.waitForSelector('text=page 293 of 604'); await home.waitForSelector('h1:has-text("Al-Kahf")'); await shot(home, 'quran-kahf'); await home.click('#qTr'); await home.waitForSelector('.q-tr'); await shot(home, 'quran-en'); await home.click('#qTr');
-  await home.evaluate(() => { qShown = 604; quran(); }); await home.waitForSelector('text=page 604 of 604'); await shot(home, 'quran-last'); assert.equal((await data(app)).quran.page, 4, 'looking around keeps the place');
+  await home.waitForFunction(() => document.querySelector('.q-count').textContent.includes('3 of 5')); await home.click('.turn.fore'); await home.waitForSelector('text=page 5 of 604'); await home.click('#qHere'); await home.waitForSelector('text=page 4 of 604');
+  await home.click('#q_list'); await home.click('#qList .it:nth-child(18)'); await home.waitForSelector('text=page 293 of 604'); await home.waitForSelector('h1:has-text("Al-Kahf")'); await shot(home, 'quran-kahf'); await home.click('#qTr'); await home.waitForSelector('.q-tr'); await shot(home, 'quran-en'); await home.click('#qTr');
+  await home.click('#q_mine'); await home.evaluate(() => { qShown = 604; quran(); }); await home.waitForSelector('text=page 604 of 604'); await shot(home, 'quran-last'); assert.equal((await data(app)).quran.page, 4, 'looking around keeps the place');
   await home.click('.q-goal [aria-label=More]').catch(() => home.click('.q-goal .step button:last-child')); await home.waitForFunction(() => document.querySelector('.q-count').textContent.includes('3 of 10'));
   for (const [w, h] of [[1200, 700], [1000, 640], [780, 560]]) { await size(w, h); await home.waitForTimeout(300); for (const t of ['quran', 'focus']) { await tab(t); await home.waitForTimeout(400); const o = await over(); console.log(w, h, t, o); await shot(home, `${t}-${w}`); assert.ok(o.side <= 0 && o.nav <= 0, `${t} ${w}`); if (t === 'quran') assert.ok(o.down <= 0, `quran scrolls inside ${w}`); } }
   await size(1200, 810);

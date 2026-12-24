@@ -1,6 +1,6 @@
 'use strict';
 // The records and choices as a file for a new PC. The password is never in it, nor anything that points to a file on this PC.
-const { PRAYERS } = require('./times');
+const { PRAYERS } = require('./times'), { saved } = require('./mushaf');
 const LOCAL = ['soundFile', 'wallOwn'], MOST = 40 * 1024 * 1024, DATE = /^\d{4}-\d\d-\d\d$/;
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), int = (x, hi = 1e9) => (Number.isFinite(x) && x >= 0 ? Math.min(hi, Math.round(x)) : 0);
 
@@ -22,6 +22,6 @@ function read(text) {
   if (obj(x).app !== 'waqfa' || x.kind !== 'backup') return null;
   const log = {}; for (const [d, l] of Object.entries(obj(x.log))) if (DATE.test(d)) log[d] = day(l);
   const q = obj(x.quran), o = obj(x.owed), counts = (c) => Object.fromEntries([...PRAYERS, 'witr'].filter((k) => int(obj(c)[k], 99999)).map((k) => [k, int(obj(c)[k], 99999)])), s = { ...obj(x.settings) }; for (const k of LOCAL) delete s[k];
-  return { saved: Number.isNaN(Date.parse(x.saved)) ? 0 : Date.parse(x.saved), days: Object.keys(log).length, settings: s, log, quran: { page: Math.min(604, Math.max(1, int(q.page))), done: int(q.done, 9999) }, owed: { left: counts(o.left), done: counts(o.done), fasts: Number.isFinite(o.fasts) ? Math.max(-99999, Math.min(99999, Math.round(o.fasts))) : 0 } };
+  return { saved: Number.isNaN(Date.parse(x.saved)) ? 0 : Date.parse(x.saved), days: Object.keys(log).length, settings: s, log, quran: { page: Math.min(604, Math.max(1, int(q.page))), done: int(q.done, 9999), ...saved(q) }, owed: { left: counts(o.left), done: counts(o.done), fasts: Number.isFinite(o.fasts) ? Math.max(-99999, Math.min(99999, Math.round(o.fasts))) : 0 } };
 }
 module.exports = { pack, read };

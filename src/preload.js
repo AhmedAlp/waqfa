@@ -7,5 +7,5 @@ contextBridge.exposeInMainWorld('waqfa', {
   wall: () => ipcRenderer.invoke('wall:view'),
   show: (name) => ipcRenderer.invoke('show:' + name),
   note: (name, v) => ipcRenderer.invoke('note:' + name, v),
-  on: (name, fn) => { if (['lock', 'changed', 'ask', 'wall', 'hush'].includes(name)) ipcRenderer.on(name, (_, v) => fn(v)); },
+  on: (name, fn) => { if (['lock', 'changed', 'ask', 'wall', 'hush', 'mushaf'].includes(name)) ipcRenderer.on(name, (_, v) => fn(v)); },
 });
