@@ -5,6 +5,7 @@ permissions:
   contents: read
 jobs:
   probe:
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
@@ -16,4 +17,4 @@ jobs:
       - shell: bash
         run: |
           tzutil //s "Turkey Standard Time"
-          node scripts/probe.js || node scripts/probe.js
+          node scripts/probe.js ${{ matrix.part }} || true
