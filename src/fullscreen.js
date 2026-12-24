@@ -1,6 +1,7 @@
 'use strict';
-// Asks Windows whether a game or full-screen app covers the main screen: a window without a title bar, as large as the screen.
-const real = process.platform === 'win32', CAPTION = 0xc00000, OVERLAY = 0x20 | 0x80 | 0x8000000; // clicks pass through, tool window, never takes the keyboard
+// Asks Windows whether a game or full-screen app covers the main screen: a window as large as the screen that is not just maximised.
+// Some games keep the style of a title bar while they fill the screen, so the size decides and only a maximised window is left out.
+const real = process.platform === 'win32', CAPTION = 0xc00000, MAXIMISED = 0x1000000, OVERLAY = 0x20 | 0x80 | 0x8000000; // clicks pass through, tool window, never takes the keyboard
 const SHELL = /^(Progman|WorkerW|Shell_|Windows\.UI\.Core\.CoreWindow|XamlExplorerHostIslandWindow|MultitaskingViewFrame|ForegroundStaging|TaskSwitcher)/;
 let api;
 function load() {
@@ -9,7 +10,7 @@ function load() {
   return { monitor: u.func('void* __stdcall MonitorFromWindow(uintptr_t h, uint32 f)'), about: u.func('bool __stdcall GetMonitorInfoW(void* m, _Inout_ MONITORINFO* i)'), place: u.func('bool __stdcall SetWindowPos(uintptr_t h, intptr_t after, int x, int y, int w, int e, uint32 f)'), box: u.func('bool __stdcall GetWindowRect(uintptr_t h, _Out_ RECT* r)'), key: u.func('void __stdcall keybd_event(uint8 k, uint8 s, uint32 f, uintptr_t e)'), setFront: u.func('bool __stdcall SetForegroundWindow(uintptr_t h)'), move: u.func('void __stdcall mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr_t e)'), front: u.func('void* __stdcall GetForegroundWindow()'), at: u.func('void* __stdcall WindowFromPoint(POINT p)'), root: u.func('void* __stdcall GetAncestor(void* h, uint32 f)'), rect: u.func('bool __stdcall GetWindowRect(void* h, _Out_ RECT* r)'),
     name: u.func('int __stdcall GetClassNameW(void* h, _Out_ uint16_t* s, int n)'), style: u.func('long __stdcall GetWindowLongW(void* h, int i)'), pid: u.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* p)'), title: u.func('int __stdcall GetWindowTextW(void* h, _Out_ uint16_t* s, int n)'), size: u.func('int __stdcall GetSystemMetrics(int i)'), state: s.func('long __stdcall SHQueryUserNotificationState(_Out_ int* s)') };
 }
-const isFull = (w, width, height) => !SHELL.test(w.name) && !((w.ex || 0) & OVERLAY) && (w.style & CAPTION) !== CAPTION && w.left <= 0 && w.top <= 0 && w.right >= width && w.bottom >= height;
+const isFull = (w, width, height) => !SHELL.test(w.name) && !((w.ex || 0) & OVERLAY) && ((w.style & CAPTION) !== CAPTION || !(w.style & MAXIMISED)) && w.left <= 0 && w.top <= 0 && w.right >= width && w.bottom >= height;
 function look(h) {
   if (!h) return null; const r = {}, p = [0], s = new Uint16Array(128); api.rect(h, r); api.pid(h, p); const n = api.name(h, s, 128);
   return { ...r, mine: p[0] === process.pid, name: String.fromCharCode(...s.subarray(0, n)), style: api.style(h, -16), ex: api.style(h, -20), h };
@@ -39,6 +40,8 @@ function fullscreen() {
   waiting = ''; if (!real) return false;
   try {
     api ??= load(); const w = api.size(0), h = api.size(1), s = [0]; if (api.state(s) === 0 && s[0] === 3) { waiting = title(api.front()); return true; } // 3: a game that owns the screen
+    const f = look(api.front()); // in front on any monitor: a lock covers them all
+    if (f && !f.mine) { const z = { left: 0, top: 0, right: 0, bottom: 0 }, i = { size: 40, monitor: { ...z }, work: { ...z }, flags: 0 }; api.about(api.monitor(f.h, 2), i); const m = i.monitor; if (isFull({ ...f, left: f.left - m.left, top: f.top - m.top, right: f.right - m.left, bottom: f.bottom - m.top }, m.right - m.left, m.bottom - m.top)) { waiting = title(f.h); return true; } }
     return [api.front(), api.root(api.at({ x: w >> 1, y: h >> 1 }), 2)].some((x) => { const i = look(x); if (!i || i.mine || !isFull(i, w, h)) return false; waiting = title(i.h); return true; });
   } catch { return false; }
 }

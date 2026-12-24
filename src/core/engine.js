@@ -7,6 +7,7 @@ const LONGEST_HOLD = 60; // minutes a call can hold a lock back
 const SETTLE = 5000; // how long a full-screen app must be open, or closed, before it counts
 const NOTICE_LASTS = 10 * MIN; // after this long back in full screen, the notice is given again
 const AWAY = 5, WORTH = 15; // minutes away from the PC that count as a walk, after at least this many minutes of work
+const REPEAT = 15; // minutes between the announcements of a prayer that waits for a game
 const EASE = 2, IFTAR = 15; // while fasting: walks come half as often, and Maghrib has time for iftar
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
@@ -45,8 +46,9 @@ class Engine {
   }
 
   // Returns warnings to show. The lock itself is state.session.
-  // full: whether a game or full-screen app is open. Breaks wait for it to close, prayers do not.
-  tick(now, { activeMs = 0, idleMs = 0, busy = false, full = () => false } = {}) {
+  // full: whether a game or full-screen app is open. Every lock waits for it to close. Prayers are still announced, and again every REPEAT minutes.
+  tick(now, { activeMs = 0, idleMs = 0, busy = false, full: look = () => false } = {}) {
+    const inFull = !!look(), full = () => inFull; if (inFull) this.state.lastFull = now;
     const s = this.settings, st = this.state, out = [];
     const w = this.lockWindow(now), key = dateKey(new Date(now));
     if (activeMs && (idleMs < MIN || busy || full())) { const d = this.day(key); d.active = Math.round((d.active || 0) + activeMs); } // time at the screen
@@ -63,6 +65,9 @@ class Engine {
       const p = this.prayerState(w.key);
       if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until && busy && s.waitForCalls && now < Math.min(w.start + LONGEST_HOLD * MIN, w.end - 20 * MIN)) {
         if (!st.held[w.key]) { st.held[w.key] = true; out.push({ held: true, name: w.name, friday: w.friday }); }
+      } else if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until && now - (st.lastFull || 0) < SETTLE) {
+        // Closing the game for a moment, as with Alt+Tab, does not count as leaving it.
+        if (now - (p.toldAt || 0) >= REPEAT * MIN) { p.toldAt = now; out.push({ held: true, full: true, name: w.name, friday: w.friday, end: w.end }); }
       } else if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until) {
         st.session = { kind: 'prayer', key: w.key, name: w.name, date: w.date, friday: w.friday, start: w.start, end: w.end, stage: 'ask', marked: false };
         st.waitingBreak = null; st.workMs = 0; this.endFocus(now);
@@ -138,7 +143,7 @@ class Engine {
       if (now - st.fullAt >= SETTLE) { st.breakHeld = true; st.closedAt = 0; } // shorter than this is only Alt+Tab passing by
       return false;
     }
-    st.fullAt = 0; if (!st.breakHeld) return true;
+    st.fullAt = 0; if (!st.breakHeld) return now - (st.lastFull || 0) >= SETTLE;
     st.closedAt = st.closedAt || now;
     if (!st.breakAt || now - st.breakAt > NOTICE_LASTS) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label, ...(b.focus ? { focus: b.focus } : {}) }); }
     return now >= st.breakAt && now - st.closedAt >= SETTLE;

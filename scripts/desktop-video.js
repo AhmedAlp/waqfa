@@ -26,5 +26,9 @@ const form = (title, extra = '') => { const p = spawn('powershell', ['-NoProfile
   f = form('Overlay', "$f.FormBorderStyle='None'; $f.TopMost=$true; $f.Opacity=0.01; $f.WindowState='Maximized'; $f.Add_Load({ [N.W]::SetWindowLong($f.Handle,-20,[N.W]::GetWindowLong($f.Handle,-20) -bor 0x20 -bor 0x80 -bor 0x8000000) });"); await look('invisible overlay of another program', true); f.kill();
   f = form('Borderless', "$f.FormBorderStyle='None'; $f.Left=0; $f.Top=0; $f.Width=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Width; $f.Height=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Height;"); await look('borderless game', false);
   const g = form('Notes'); await look('small window over the game', true); g.kill(); f.kill(); await look('all closed', true);
+  // A game that keeps the style of a title bar, at the time of a prayer: the lock comes only after the game is closed.
+  const h = form('Titled', "$f.Left=0; $f.Top=0; $f.Width=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Width; $f.Height=[Windows.Forms.Screen]::PrimaryScreen.Bounds.Height;"); await look('game with a title bar style', false);
+  const locks = () => app.evaluate(() => global.waqfaTest.locks); await app.evaluate(() => global.waqfaTest.to(+new Date('2026-12-23T15:40:00+03:00'))); await wait(8000); console.log('LOCKS over the game', await locks()); assert.equal(await locks(), 0);
+  h.kill(); await wait(2000); assert.equal(await locks(), 0, 'not at once'); let n = 0; for (let i = 0; i < 20 && !n; i++) { await wait(500); n = await locks(); } console.log('LOCKS after the game', n); assert.ok(n > 0);
   console.log('desktop passed: video'); for (const k of kids) k.kill(); await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); process.exit(0);
 })().catch((e) => { console.error(e); for (const k of kids) k.kill(); process.exit(1); });
