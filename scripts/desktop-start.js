@@ -8,7 +8,7 @@ public static class W { public struct P { public int X, Y; }
 [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int e, uint f); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 public static string At(int x, int y) { var s = new StringBuilder(99); GetClassName(GetAncestor(WindowFromPoint(new P { X = x, Y = y }), 2), s, 99); return s.ToString(); } }
 '@; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; `;
-const bottom = "[W]::At($b.Width/2, $b.Height-6) + ' ' + [W]::At(20, $b.Height-6) + ' ' + [W]::At($b.Width-20, $b.Height-6)";
+const bottom = "[W]::At($b.Width/2, $b.Height-6) + ' ' + [W]::At(20, $b.Height-6) + ' ' + [W]::At($b.Width-20, $b.Height-6) + ' middle ' + [W]::At($b.Width/2, $b.Height/2)";
 const photo = (n) => { const f = path.join(dir, n + '.jpg'); ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('${f}',[Drawing.Imaging.ImageFormat]::Jpeg)`); console.log(`PHOTO ${n} ${fs.readFileSync(f).toString('base64')}`); };
 const launch = (...args) => _electron.launch({ executablePath: require('electron'), args: [path.join(__dirname, '..'), ...args], env: { ...process.env, WAQFA_DATA: dir } });
 (async () => {
@@ -17,7 +17,7 @@ const launch = (...args) => _electron.launch({ executablePath: require('electron
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-23T14:30:00+03:00')); }); console.log('TASKBAR before:', ps(API + bottom));
   // Someone is typing in another program when the lock comes.
   const other = spawn('powershell', ['-NoProfile', '-Command', "Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.Form; $f.Text='Editor'; $f.Add_Shown({$f.Activate()}); [Windows.Forms.Application]::Run($f)"], { stdio: 'ignore' }); await wait(6000);
-  await app.evaluate(() => global.waqfaTest.to(+new Date('2026-12-23T15:40:00+03:00'))); await wait(4000); photo('lock');
+  await app.evaluate(() => { global.waqfaTest.data.state.activeFrom = 0; global.waqfaTest.to(+new Date('2026-12-23T15:40:00+03:00')); }); await wait(4000); assert.ok(await app.evaluate(() => global.waqfaTest.locks), 'no lock'); photo('lock');
   const bad = [], look = (what, c = '') => { const r = ps(API + c + bottom); console.log('TASKBAR', what, r); if (/Tray/.test(r)) bad.push(what); };
   look('with a lock'); look('raised', "$t=[W]::FindWindow('Shell_TrayWnd',$null); [void][W]::SetWindowPos($t,[IntPtr](-1),0,0,0,0,3); Start-Sleep -m 900; "); look('made active', "$t=[W]::FindWindow('Shell_TrayWnd',$null); [void][W]::SetForegroundWindow($t); Start-Sleep -m 900; ");
   look('after the Windows key', "[System.Windows.Forms.SendKeys]::SendWait('^{ESC}'); Start-Sleep -m 1500; "); photo('lock-after');
