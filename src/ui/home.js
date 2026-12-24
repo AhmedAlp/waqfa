@@ -201,4 +201,5 @@ function setup() {
   } }, el('h1', {}, L.t('setupT')), el('p', { style: 'margin-top:12px' }, L.t('setupL')), el('label', {}, L.t('language'), langSelect(setup)), el('label', {}, L.t('cityL'), c), el('label', {}, L.t('password'), a), el('label', {}, L.t('repeat'), b), m, el('button', { className: 'main' }, L.t('start'))));
   sky();
 }
-refresh(); setInterval(() => { if (['today', 'focus'].includes(tab) && info && !info.setup && !$('ask').open) refresh(); }, 20000);
+const first = () => refresh().catch((e) => { console.error('first page', e); setTimeout(first, 1000); }); // never leaves the window empty
+first(); setInterval(() => { if (['today', 'focus'].includes(tab) && info && !info.setup && !$('ask').open) refresh(); }, 20000);

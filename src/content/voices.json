@@ -9,12 +9,28 @@
    "to": 3.5
   },
   {
+   "id": "dhikr-94",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/94.mp3",
+   "sha256": "767b1db4e25319c31ad0e5fc526549c4c3c235b3445938e178428db8035b40c1",
+   "gain": 0.71,
+   "from": 0.2,
+   "to": 12.0
+  },
+  {
    "id": "dhikr-96",
    "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/96.mp3",
    "sha256": "056b361984d4550623043cca7c3599c9caf4d5008fa75ed1fa568abb69c30db5",
    "gain": 0.83,
    "from": 0.6,
    "to": 4.6
+  },
+  {
+   "id": "dhikr-97",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/97.mp3",
+   "sha256": "73ad9882959eec1fb8925247d9999b4c5aafa396ae4560d76faae0327cbe7e84",
+   "gain": 0.83,
+   "from": 0.4,
+   "to": 6.0
   },
   {
    "id": "dhikr-265",
@@ -25,12 +41,27 @@
    "to": 12.25
   },
   {
+   "id": "dhikr-86",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/86.mp3",
+   "sha256": "ba25e2c40ea87b9e9f767a2f0c5da71c38205bd4a8fecfbb652f8a957810c99c",
+   "gain": 0.73,
+   "from": 0.3,
+   "to": 9.2
+  },
+  {
    "id": "dhikr-98",
    "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/98.mp3",
    "sha256": "8fcd6a491203dff8c2ed635462c23b81e7079227464ea4cca719bf63b5bd20d2",
    "gain": 1,
    "from": 0.6,
    "to": 5.1
+  },
+  {
+   "id": "dhikr-15",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/15.mp3",
+   "sha256": "17ccd8c8ea5e4ca86654bf2ac2131d2d12795645adc8bec0e8766e54597877c7",
+   "gain": 0.81,
+   "to": 11.8
   },
   {
    "id": "dhikr-22",
@@ -40,11 +71,27 @@
    "from": 13.2
   },
   {
+   "id": "dhikr-82",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/82.mp3",
+   "sha256": "a92359c5def750f6801dd3138e6aa8f786b78b213f07c8af865bbdaaa7a3e65c",
+   "gain": 0.65,
+   "from": 0.4,
+   "to": 10.8
+  },
+  {
    "id": "dhikr-59",
    "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/59.mp3",
    "sha256": "2d16ca7655ed72525b8d461c1a1e939afab9214575f9325ca8773f461ee0582f",
    "gain": 0.8,
    "from": 1.1
+  },
+  {
+   "id": "dhikr-79",
+   "url": "https://raw.githubusercontent.com/rn0x/Adhkar-json/93dc3fc489e4291da8816265920b3cb7e2c3b569/audio/79.mp3",
+   "sha256": "a97f8c9b98712bddd5c50c8d33f1128028d92033ee3485728d1c37b9ac995766",
+   "gain": 0.81,
+   "from": 0.8,
+   "to": 26.4
   },
   {
    "id": "dhikr-93",
@@ -61,86 +108,6 @@
    "gain": 0.72,
    "from": 0.8,
    "to": 14.9
-  }
- ],
- "verses": [
-  {
-   "id": "verse-13-28",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/1735.mp3",
-   "sha256": "ae8528f2f86eece0b6370572d3a2b0fcd7d5b5927668ff5629946d344efd9744",
-   "gain": 0.67
-  },
-  {
-   "id": "verse-94-5",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/6095.mp3",
-   "sha256": "094585d3f7ce2dcba3808a95ce4b6be44e9d2602f981c93c909ccdbcffb1a782",
-   "gain": 0.58
-  },
-  {
-   "id": "verse-2-152",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/159.mp3",
-   "sha256": "e896a556e74da6fbbd61d63a3416aac2a6c5d10f4c03c6b7f592845c1cf15707",
-   "gain": 0.93
-  },
-  {
-   "id": "verse-39-53",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4111.mp3",
-   "sha256": "2451489da5b5193c43020a342922764209b8b40ed59ddf20353a9141f324fb42",
-   "gain": 0.58
-  },
-  {
-   "id": "verse-11-115",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/1588.mp3",
-   "sha256": "2947341739c2dbd01cc6ccd68fd6032a1f24d47218f46c44a2bff7efdf7bbc1c",
-   "gain": 0.65
-  },
-  {
-   "id": "verse-50-16",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4646.mp3",
-   "sha256": "2cfbdb8945b82974e4287ddba60e60860dbe292c03ce39ac679ef56f7b3bc607",
-   "gain": 0.6
-  },
-  {
-   "id": "verse-2-153",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/160.mp3",
-   "sha256": "046d5fd911af9cbd13629ce9ae3aa3e9609f691681578de162daa56c75b13a07",
-   "gain": 0.72
-  },
-  {
-   "id": "verse-3-139",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/432.mp3",
-   "sha256": "1f16d52d1f286fd315a0e01f362391b27688ebf8234731e24c2a946c8e06e336",
-   "gain": 0.74
-  },
-  {
-   "id": "verse-2-186",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/193.mp3",
-   "sha256": "65b38cd2622e355498fb5a86cb8efb7816504b70a56b18f25fa0ee48128138b6",
-   "gain": 0.74
-  },
-  {
-   "id": "verse-16-128",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/2029.mp3",
-   "sha256": "54a643c35f484ac05491eaad1241ed3ef674e32c2fc66235cc8a4c481620b6af",
-   "gain": 0.8
-  },
-  {
-   "id": "verse-53-39",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/4823.mp3",
-   "sha256": "6f393eb4673641530e07608bd9392eb71f66e2cfb4bdc4d3eb4387c25ee0df5f",
-   "gain": 0.56
-  },
-  {
-   "id": "verse-93-5",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/6084.mp3",
-   "sha256": "5241fc5e4c79c19e3248c5d5e7c255f9db46c977a52fbbbfcaa420e08464e13c",
-   "gain": 0.59
-  },
-  {
-   "id": "verse-3-8",
-   "url": "https://cdn.islamic.network/quran/audio/64/ar.hudhaify/301.mp3",
-   "sha256": "278a48fd7fcf50ba6982668289560730672b6a1c2e1581a6db96da3011ecc8e1",
-   "gain": 0.6
   }
  ]
 }

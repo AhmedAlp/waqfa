@@ -156,11 +156,10 @@ test('reminders come after active time, and never idle, in extra time or just be
 });
 test('every reminder has its text, translations and source', () => {
   for (const d of require('../src/content/reminders.json')) for (const k of ['ar', 'en', 'tr', 'ref', 'refAr', 'refTr']) assert.ok(d[k], d.en + ' ' + k);
-  assert.ok(require('../src/content/verses.json').day.length >= 10);
 });
-test('every dhikr and verse of the day has its own checked recording', () => {
-  const v = require('../src/content/voices.json'), all = [...v.dhikr, ...v.verses], day = require('../src/content/verses.json').day;
-  assert.equal(v.dhikr.length, require('../src/content/reminders.json').length); assert.deepEqual(v.verses.map((c) => c.id), day.map((x) => 'verse-' + x.ref.split(' ').at(-1).replace(':', '-')));
+test('every dhikr has its own checked recording, and none is a Quran verse', () => {
+  const v = require('../src/content/voices.json'), all = v.dhikr;
+  assert.equal(v.dhikr.length, require('../src/content/reminders.json').length); assert.ok(!v.verses && all.every((c) => c.id.startsWith('dhikr-')) && ['dhikr-22', 'dhikr-91', 'dhikr-96', 'dhikr-97', 'dhikr-98'].every((id) => all.some((c) => c.id === id)));
   assert.equal(new Set(all.map((c) => c.sha256)).size, all.length); for (const c of all) { assert.match(c.sha256, /^[0-9a-f]{64}$/); assert.match(c.url, /^https:/); assert.ok(c.gain > 0 && c.gain <= 1 && (!c.to || c.to > (c.from || 0))); }
 });
 test("Al-Ma'thurat is complete, with its counts, its short version and the sunset wird in the evening", () => {

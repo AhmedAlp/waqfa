@@ -48,7 +48,7 @@ class Engine {
   // Returns warnings to show. The lock itself is state.session.
   // full: whether a game or full-screen app is open. Every lock waits for it to close. Prayers are still announced, and again every REPEAT minutes.
   tick(now, { activeMs = 0, idleMs = 0, busy = false, full: look = () => false } = {}) {
-    const inFull = !!look(), full = () => inFull; if (inFull) this.state.lastFull = now;
+    const inFull = !!look(), full = () => inFull; if (inFull) this.state.lastFull = now; else if (this.state.lastFull > now) this.state.lastFull = 0; // the clock was set back
     const s = this.settings, st = this.state, out = [];
     const w = this.lockWindow(now), key = dateKey(new Date(now));
     if (activeMs && (idleMs < MIN || busy || full())) { const d = this.day(key); d.active = Math.round((d.active || 0) + activeMs); } // time at the screen

@@ -11,7 +11,7 @@ const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(
   const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')).setContentSize(w, h), [w, h]);
   const over = () => home.evaluate(() => ({ down: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth, nav: document.querySelector('nav').scrollHeight - innerHeight }));
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-22T14:00:00+03:00')); });
-  const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down'); await home.waitForSelector('.arch');
+  const pw = home.locator('input[type=password]'); await home.waitForSelector('#view input[type=password]').catch(async (e) => { console.log('NO SETUP', errs, await home.evaluate(() => [document.body.className, document.readyState, typeof info === 'undefined' ? 'no script' : JSON.stringify(info)?.slice(0, 200), document.getElementById('view').textContent.slice(0, 200)])); throw e; }); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down'); await home.waitForSelector('.arch');
   await size(1200, 810);
   if (process.argv[3] === 'fast') {
     // ---- Make-up prayers and fasts ----

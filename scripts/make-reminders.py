@@ -32,5 +32,8 @@ L=[
  item('92','BM','لا إله إلا الله وحده لا شريك له له الملك وله الحمد وهو على كل شيء قدير','None has the right to be worshipped except Allah, alone, without partner, to Him belongs all sovereignty and praise, and He is over all things omnipotent.',"Allah'tan başka ilah yoktur. O tektir, ortağı yoktur. Mülk O'nundur, hamd O'na mahsustur ve O her şeye gücü yetendir."),
  item('88','H','يا حي يا قيوم برحمتك أستغيث أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين','O Ever Living, O Self-Subsisting and Supporter of all, by Your mercy I seek assistance, rectify for me all of my affairs and do not leave me to myself, even for the blink of an eye.',"Ey Hayy, ey Kayyûm! Rahmetinle yardım diliyorum. Bütün işlerimi düzelt ve beni göz açıp kapayıncaya kadar bile nefsime bırakma."),
 ]
+# Every second one is from al-Banna's collection (built by make-mathurat.py), those with a recording of exactly the same words.
+B=json.load(open(os.path.join(os.path.dirname(__file__),'../src/content/adhkar.json')))['morning']
+for n,k in enumerate([25,28,26,37,30,32]): L.insert(2*n+1,{**{x:B[k]['parts'][0][x] for x in ('ar','en','tr')},'ref':"Al-Ma'thurat",'refAr':'المأثورات','refTr':"el-Me'sûrât"})
 json.dump(L,open(os.path.join(os.path.dirname(__file__),'../src/content/reminders.json'),'w'),ensure_ascii=False,indent=1)
 for x in L: print(x['ar'],'|',x['en'],'|',x['ref'])
