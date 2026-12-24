@@ -1,18 +1,19 @@
 'use strict';
 // Decides when the PC is locked and what opens it. No Electron here, so it can be tested with a fake clock.
-const { windows, dateKey } = require('./times');
+const { windows, dateKey, leaveAt } = require('./times');
 const MIN = 60000;
 const PLACES = ['mosque', 'home'];
 const LONGEST_HOLD = 60; // minutes a call can hold a lock back
 const SETTLE = 5000; // how long a full-screen app must be open, or closed, before it counts
 const NOTICE_LASTS = 10 * MIN; // after this long back in full screen, the notice is given again
 const AWAY = 5, WORTH = 15; // minutes away from the PC that count as a walk, after at least this many minutes of work
+const EASE = 2, IFTAR = 15; // while fasting: walks come half as often, and Maghrib has time for iftar
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
 class Engine {
   constructor({ settings, state, log }) {
     this.settings = settings;
-    this.log = log;
+    this.log = log; this.fasting = () => false; // set by main.js
     this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
   }
 
@@ -23,6 +24,10 @@ class Engine {
   windows(now) { return windows(new Date(now), this.settings); }
   current(now) { return this.windows(now).find((w) => w.start <= now && now < w.end); }
   next(now) { return this.windows(now).find((w) => w.start > now); }
+
+  // The prayer a lock is for. On Fridays that is Jumu'ah already when it is time to leave for the mosque.
+  lockWindow(now) { const n = this.next(now); return n && n.friday && this.settings.lockPrayers[n.name] && now >= leaveAt(n, this.settings) ? n : this.current(now); }
+  every(now) { return this.settings.breakEvery * (this.fasting(now) ? EASE : 1); }
 
   // Prayers that are usually postponed get an earlier warning.
   usualSnoozes(name, now) {
@@ -35,7 +40,7 @@ class Engine {
   }
   warnMinutes(w, now) {
     const base = this.settings.warnMinutes;
-    if (w.friday && this.settings.fridayPrayer) return Math.max(base, 30);
+    if (w.friday && this.settings.fridayPrayer) return Math.max(base, 30 - (this.settings.fridayTravel || 0));
     return base ? base + (this.usualSnoozes(w.name, now) >= 1 ? 10 : 0) : 0;
   }
 
@@ -43,7 +48,7 @@ class Engine {
   // full: whether a game or full-screen app is open. Breaks wait for it to close, prayers do not.
   tick(now, { activeMs = 0, idleMs = 0, busy = false, full = () => false } = {}) {
     const s = this.settings, st = this.state, out = [];
-    const w = this.current(now), key = dateKey(new Date(now));
+    const w = this.lockWindow(now), key = dateKey(new Date(now));
     if (activeMs && (idleMs < MIN || busy || full())) { const d = this.day(key); d.active = Math.round((d.active || 0) + activeMs); } // time at the screen
 
     if (st.session?.kind === 'prayer' && st.session.key !== w?.key) st.session = null; // that prayer's time is over
@@ -54,7 +59,7 @@ class Engine {
     }
     if (now < st.pausedUntil) { st.workMs = 0; return out; }
 
-    if (w && s.lockPrayers[w.name] && w.start >= st.activeFrom && st.session?.kind !== 'prayer') {
+    if (w && s.lockPrayers[w.name] && leaveAt(w, s) >= st.activeFrom && st.session?.kind !== 'prayer') {
       const p = this.prayerState(w.key);
       if (!p.released && !this.log[w.date]?.prayers[w.name]?.status && now >= p.until && busy && s.waitForCalls && now < Math.min(w.start + LONGEST_HOLD * MIN, w.end - 20 * MIN)) {
         if (!st.held[w.key]) { st.held[w.key] = true; out.push({ held: true, name: w.name, friday: w.friday }); }
@@ -67,7 +72,7 @@ class Engine {
     const next = this.next(now);
     if (next && s.lockPrayers[next.name] && !st.warned[next.key]) {
       const m = this.warnMinutes(next, now);
-      if (m && next.start - now <= m * MIN) {
+      if (m && leaveAt(next, s) > now && leaveAt(next, s) - now <= m * MIN) {
         st.warned[next.key] = true;
         out.push({ name: next.name, friday: next.friday, minutes: Math.ceil((next.start - now) / MIN), usual: this.usualSnoozes(next.name, now) >= 1 });
       }
@@ -77,12 +82,12 @@ class Engine {
 
     const onCall = busy && s.waitForCalls;
     // A prayer about to start is the break.
-    const prayerSoon = next && s.lockPrayers[next.name] && next.start - now < 10 * MIN;
+    const prayerSoon = next && s.lockPrayers[next.name] && leaveAt(next, s) - now < 10 * MIN;
     // A focus session ends with its walk. Until then walks wait, as they do for a full-screen app.
     let done = 0;
     if (st.focus && now >= st.focus.until) {
       done = st.focus.minutes; this.endFocus(now);
-      if (s.breakEnabled && !prayerSoon && !onCall && idleMs < MIN && !full()) { st.workMs = Math.max(st.workMs, s.breakEvery * MIN); st.breakHeld = true; st.breakAt = 0; }
+      if (s.breakEnabled && !prayerSoon && !onCall && idleMs < MIN && !full()) { st.workMs = Math.max(st.workMs, this.every(now) * MIN); st.breakHeld = true; st.breakAt = 0; }
       else { out.push({ focusDone: done }); done = 0; }
     }
     const held = () => !!st.focus || full();
@@ -113,7 +118,7 @@ class Engine {
           return this.tidy(now), out;
         }
       }
-      if (s.breakEnabled && st.workMs >= s.breakEvery * MIN && !prayerSoon && !onCall && this.clear(now, { label: '', focus: done }, held, out)) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
+      if (s.breakEnabled && st.workMs >= this.every(now) * MIN && !prayerSoon && !onCall && this.clear(now, { label: '', focus: done }, held, out)) this.startBreak(now, { label: '', minutes: s.breakMinutes, snoozes: 0 });
     }
     return this.tidy(now), out;
   }
@@ -168,7 +173,7 @@ class Engine {
       can: {
         snooze: left > 0 && !x.marked && !['praying', 'adhkar'].includes(x.stage),
         goPray: prayer && x.stage === 'ask' && !x.marked,
-        prayed: prayer && !x.marked && x.stage !== 'adhkar' && (x.stage === 'confirm' || now - started >= EARLIEST_PRAYED * MIN),
+        prayed: prayer && !x.marked && x.stage !== 'adhkar' && (x.stage === 'confirm' || now - Math.max(started, x.start) >= EARLIEST_PRAYED * MIN),
         notYet: prayer && x.stage === 'confirm',
       } };
   }
@@ -177,7 +182,7 @@ class Engine {
     const x = this.state.session; if (!this.view(now)?.can.goPray) return false;
     const s = this.settings;
     x.stage = 'praying'; x.prayingFrom = now;
-    x.until = now + (x.friday && s.fridayPrayer ? s.fridayMinutes : s.prayMinutes) * MIN;
+    x.until = Math.max(now, x.start) + (x.friday && s.fridayPrayer ? s.fridayMinutes : s.prayMinutes + (x.name === 'maghrib' && this.fasting(now) ? IFTAR : 0)) * MIN;
     return true;
   }
   notYet(now) {

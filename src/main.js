@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -14,6 +14,7 @@ app.setAppUserModelId('app.waqfa.desktop');
 // The wallpaper is never the active window, so Chromium must not slow it down for that.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); for (const s of ['disable-backgrounding-occluded-windows', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 
+const fastingAt = (t) => owed.fasting(data, t, data.settings.hijriOffset, data.settings.ramadanMode);
 let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
 const L = () => lang(data.settings.language || (S[app.getLocale().slice(0, 2)] ? app.getLocale().slice(0, 2) : 'en'));
@@ -31,10 +32,10 @@ function load() {
   let d = {};
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
-  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, auth: d.auth || null };
+  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, auth: d.auth || null };
   if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // some pictures of older versions are gone
   if (data.settings.scene !== 'auto' && !Scenes.ALL.includes(data.settings.scene)) data.settings.scene = 'auto'; if (!METHODS.includes(data.settings.method)) data.settings.method = defaults.method;
-  engine = new Engine(data); data.state = engine.state;
+  engine = new Engine(data); data.state = engine.state; engine.fasting = fastingAt;
 }
 function save() {
   const text = JSON.stringify(data); if (text === saved) return;
@@ -87,11 +88,13 @@ const sceneNow = () => Scenes.pick(data.settings.scene, engine.current(now())?.n
 // The azkar a lock opens with: another one first each time, so the same few are not always heard.
 let calmFrom = 0;
 const calm = () => ({ calm: data.settings.calmMinutes, azkar: dhikr.map((x, i) => ({ ...x, voice: voices.of('dhikr', i) })).map((_, i, l) => l[(i + calmFrom) % l.length]) });
+const IFTAR = require('./content/iftar.json'); // said when the fast is broken
 function lockView() {
   const v = engine.view(now()); if (!v) return null;
   const next = engine.next(now());
-  return { ...v, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse, scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), ...calm(), sceneSound: data.settings.sceneSound, sound: data.settings.sound, volume: loud(data.settings.volume), endsAt: v.end && hhmm(v.end),
-    adhan: v.kind === 'prayer' && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
+  const iftar = v.name === 'maghrib' && v.kind === 'prayer' && fastingAt(now());
+  return { ...v, fasting: v.kind === 'break' && fastingAt(now()), iftar, note: engine.state.note, adhkar: v.stage === 'adhkar' ? adhkar.after : null, times: skyTimes(), lang: L().code, now: now(), title: v.kind === 'prayer' ? label(v) : v.label, verse: iftar ? IFTAR : verse, scene: lockScene(), own: ownUrl(), panel: panelView({ wallPanel: true, wallMonth: true, wallDays: true }), ...calm(), ...(iftar ? { calm: 0 } : {}), sceneSound: data.settings.sceneSound, sound: data.settings.sound, volume: loud(data.settings.volume), endsAt: v.end && hhmm(v.end),
+    adhan: v.kind === 'prayer' && now() >= v.start - 5000 && data.settings.soundFile ? pathToFileURL(data.settings.soundFile).href : '',
     next: next && { name: label(next), at: hhmm(next.start) } };
 }
 // The note written on the lock screen, shown in the corner once the PC is really open again.
@@ -176,11 +179,16 @@ let notice = null;
 const tell = (title, text) => { notice = { title, text, until: now() + 15 * 60000 }; wallpaper.push(); };
 // The widgets on the desktop and on the lock screen. 's' says which ones; the notice needs one of them to stand under.
 const monthView = (ym) => { const t = now(), times = skyTimes(); return stats.month(data.log, ym, dateKey(new Date(t)), PRAYERS.filter((p) => times[p] <= t)); };
+// 'Iftar in 2 h' while fasting, and in Ramadan 'Suhoor ends in 5 h' after it.
+function fastLine(t, at = skyTimes()) {
+  const T = L().t, today = fastingAt(t); if (today && t >= at.fajr && t < at.maghrib) return T('iftarIn', { t: span(at.maghrib - t) }); if (today && t < at.fajr) return T('suhoorIn', { t: span(at.fajr - t) });
+  const d = new Date(t), next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12); return t >= at.maghrib && data.settings.ramadanMode && days.hijri(+next, data.settings.hijriOffset).m === 9 ? T('suhoorIn', { t: span(dayTimes(next, data.settings).fajr - t) }) : '';
+}
 function panelView(s = data.settings) {
   const t = now(), n = engine.next(t), cur = engine.current(t), at = skyTimes(), today = dateKey(new Date(t)), log = data.log[today] || {}, off = data.settings.hijriOffset; if (notice && t > notice.until) notice = null;
   if (!s.wallPanel && !s.wallMonth && !s.wallAzkar && !s.wallDays && !s.wallClock) return null;
   return { hijri: off, clock: !!s.wallClock, note: s === data.settings && notice && { title: notice.title, text: notice.text },
-    times: s.wallPanel ? { next: n ? L().t('inTime', { p: label(n), t: span(n.start - t) }) : '', list: PRAYERS.map((p) => ({ name: L().prayer(p), at: hhmm(at[p]), kind: stats.kind(log.prayers?.[p]), state: cur?.name === p && at[p] <= t ? 'now' : at[p] < t ? 'past' : '' })) } : null,
+    times: s.wallPanel ? { fast: fastLine(t, at), next: n ? L().t('inTime', { p: label(n), t: span(n.start - t) }) : '', list: PRAYERS.map((p) => ({ name: L().prayer(p), at: hhmm(at[p]), kind: stats.kind(log.prayers?.[p]), state: cur?.name === p && at[p] <= t ? 'now' : at[p] < t ? 'past' : '' })) } : null,
     month: s.wallMonth ? { ...monthView(today.slice(0, 7)), streak: stats.streak(data.log, today) } : null, azkar: s.wallAzkar ? { morning: !!log.adhkar?.morning, evening: !!log.adhkar?.evening, after: log.adhkar?.after || 0 } : null,
     days: s.wallDays ? { ahead: days.ahead(t, off), fast: days.fast(t, off) } : null };
 }
@@ -232,7 +240,12 @@ function beat() {
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, full, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
   if (wasBreak && !engine.state.session) showCard('break'); // before any dhikr of the same second
-  for (const w of warnings) if (w.remind) showCard(); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
+  for (const w of warnings) if (w.remind) showCard(); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else if (w.name === 'maghrib' && fastingAt(t)) notify(L().t('iftarIn', { t: span(w.minutes * 60000) }), L().t('iftarL'), t + Math.max(1, w.minutes - 1) * 60000); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
+  if (!engine.state.session && t >= engine.state.pausedUntil && idleMs < 60000) for (const m of moments.due(data, t, fastingAt(t))) {
+    const T = L().t; if (m.id === 'suhoor') notify(T('suhoorT', { t: span(m.until - t) }), T('suhoorL', { at: hhmm(m.until) }), m.until);
+    else if (m.id === 'fast') notify(T('fTomorrow', { d: L().fast[m.kind] }), T('fastL', { at: hhmm(m.fajr) }));
+    else openCard({ sound: 'remind', title: T(m.id === 'kahf1' ? 'kahfT' : 'kahfT2'), text: T('kahfL'), act: 'kahf', actText: T('qNow') });
+  }
   nextCard(t);
   if (before !== engine.state.session?.key + (engine.state.session?.stage || '') || t % 30000 < 1000) sync();
 }
@@ -296,9 +309,9 @@ onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
 const sceneOk = (n) => n === 'auto' || Scenes.NAMES.includes(n) || Scenes.PHOTOS.includes(n) || (n === 'own' && !!ownUrl());
 function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
-  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (sceneOk(s.scene)) o.scene = s.scene;
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
   if (S[s.language]) o.language = s.language;
@@ -320,7 +333,7 @@ onHome('info', () => {
   const t = now(), cur = engine.current(t), next = engine.next(t), times = dayTimes(new Date(t), data.settings);
   return { muteKey: muteKey ? MUTE_KEY : '', own: ownUrl(), voices: voices.state, wall: { ...wallpaper.state, name: Scenes.pickWall(data.settings.wallScene, cur?.name, now()) }, scene: sceneNow(), lockScene: lockScene(), panel: panelView({ wallMonth: true, wallDays: true }), update: updater.state, version: app.getVersion(), lang: L().code, now: t, today: dateKey(new Date(t)), settings: data.settings, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil,
     current: cur && { name: cur.name, date: cur.date }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) },
-    times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), work: Math.floor(engine.state.workMs / 60000), focus: { on: engine.state.focus, fit: focusFit(), plan: focus.plan(engine.state.focus ? engine.state.focus.until : t, data.settings, data.settings.focusMinutes, !!engine.state.focus), today: data.log[dateKey(new Date(t))]?.focus || 0 }, held: !!engine.state.breakHeld && !engine.state.session && !engine.state.focus, heldBy: engine.state.breakHeld && full() ? screenState.app() : '' };
+    times: Object.fromEntries(Object.entries(times).map(([k, v]) => [k, { at: hhmm(v), ms: +v }])), fast: { line: fastLine(t), today: data.log[dateKey(new Date(t))]?.fast || '', ramadan: days.hijri(t, data.settings.hijriOffset).m === 9, why: days.fast(t, data.settings.hijriOffset).today, on: fastingAt(t) }, every: engine.every(t), work: Math.floor(engine.state.workMs / 60000), focus: { on: engine.state.focus, fit: focusFit(), plan: focus.plan(engine.state.focus ? engine.state.focus.until : t, data.settings, data.settings.focusMinutes, !!engine.state.focus), today: data.log[dateKey(new Date(t))]?.focus || 0 }, held: !!engine.state.breakHeld && !engine.state.session && !engine.state.focus, heldBy: engine.state.breakHeld && full() ? screenState.app() : '' };
 });
 const breakNow = () => { if (!engine.state.session) { engine.startBreak(now(), { label: '', minutes: data.settings.breakMinutes, snoozes: 0 }); sync(); } };
 onHome('breakNow', breakNow);
@@ -349,12 +362,17 @@ onHome('stats', (ym) => { if (!/^\d{4}-\d\d$/.test(ym)) return null; return { mo
 onHome('adhkar', () => adhkar);
 onHome('quran', (page) => {
   const q = quran.status(data, now(), data.settings.quranEvery), b = quranBook(), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, c = L().code, tr = c === 'ar' ? null : require(`./content/quran-${c}.json`);
-  return { ...q, shown: n, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
+  return { ...q, shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[dateKey(new Date(now()))]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
 });
 onHome('quranRead', (page) => { const r = quran.read(data, engine, page, now()); if (r) sync(); return r; });
+onHome('quranMove', (page) => { const ok = quran.move(data, page); if (ok) sync(); return ok; });
+onHome('owed', () => owed.view(data, now(), data.settings.hijriOffset));
+onHome('owedSet', (k, n) => { const ok = owed.set(data, k, n); if (ok) sync(); return ok; });
+onHome('owedDone', (k, n) => { const ok = owed.pray(data, engine, k, n, now()); if (ok) sync(); return ok; });
+onHome('fast', (d, kind) => { const ok = typeof d === 'string' && owed.fast(data, engine, d, kind, now(), data.settings.hijriOffset); if (ok) sync(); return ok; });
 onHome('quranEvery', (n) => { if (Number.isInteger(n) && n >= 0 && n <= 10) { data.settings.quranEvery = n; save(); } });
 onHome('focusLen', (n) => { if ([25, 50, 90].includes(n)) { data.settings.focusMinutes = n; sync(); } });
-const focusFit = () => focus.fit(now(), engine.next(now()), data.settings.focusMinutes);
+const focusFit = () => focus.fit(now(), engine.next(now()), data.settings.focusMinutes, data.settings);
 const startFocus = () => { const ok = !engine.state.focus && engine.startFocus(now(), focusFit()); if (ok) { closeCard(); sync(); } return ok; }, stopFocus = () => { engine.endFocus(now()); sync(); };
 onHome('focusStart', startFocus); onHome('focusStop', stopFocus);
 onHome('adhkarDone', (set) => { if (['morning', 'evening'].includes(set)) { engine.adhkarDone(dateKey(new Date(now())), set); sync(); } });

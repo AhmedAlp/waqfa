@@ -7,8 +7,10 @@ const pad = (n) => String(n).padStart(2, '0');
 let L = I18N.lang('en');
 function words() {
   const o = { p: v.title, at: v.endsAt }, w = (k) => [L.t(k + 'T', o), L.t(k + 'L', o)];
-  if (v.kind === 'break') return [v.label || L.t('breakT'), L.t('breakL')];
+  if (v.kind === 'break') return [v.label || L.t('breakT'), L.t(v.fasting ? 'breakLF' : 'breakL')];
   if (v.marked) return w('marked');
+  if (v.iftar && v.stage === 'ask' && !v.blocked && !v.can.prayed) return [L.t('iftarT'), L.t('iftarLockL')];
+  if (v.friday && v.stage === 'ask' && !v.blocked && v.now < v.start) { const d = new Date(v.start); return [L.t('timeT', o), L.t('fridayGo', { at: `${pad(d.getHours())}:${pad(d.getMinutes())}` })]; }
   if (v.stage === 'praying') return [v.title, L.t('prayingL')];
   return w(v.stage === 'confirm' ? 'confirm' : v.blocked ? 'blocked' : v.can.prayed ? 'have' : 'time');
 }
@@ -64,7 +66,7 @@ function tickView() {
 let adhan, tune = null, silent = false, REST = 8000;
 // The words under the clock: the dhikr that is being recited, or the verse of this lock.
 function quote(x) {
-  $('ar').textContent = (x || v.verse).ar; $('en').textContent = L.code === 'ar' ? '' : (x || v.verse)[L.code]; const r = x || v.verse, ref = L.code === 'ar' ? r.refAr : (L.code === 'tr' && r.refTr) || r.ref; $('ref').textContent = x ? ref : L.t('quran', { ref });
+  $('ar').textContent = (x || v.verse).ar; $('en').textContent = L.code === 'ar' ? '' : (x || v.verse)[L.code]; const r = x || v.verse, ref = L.code === 'ar' ? r.refAr : (L.code === 'tr' && r.refTr) || r.ref; $('ref').textContent = x || r.hadith ? ref : L.t('quran', { ref });
 }
 function turnTo(x) { $('verse').className = 'turn'; setTimeout(() => { quote(x); $('verse').className = ''; }, 600); }
 // When a lock opens: a minute or two of recited azkar with quiet between them, over the sound of the photo's place.

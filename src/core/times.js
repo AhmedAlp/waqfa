@@ -36,4 +36,6 @@ function windows(now, s) {
   }
   return out;
 }
-module.exports = { PRAYERS, CITIES, METHODS, dateKey, dayTimes, windows };
+// On Fridays the way to the mosque comes before the prayer.
+const leaveAt = (w, s) => w.start - (w.friday && s.fridayPrayer ? s.fridayTravel || 0 : 0) * 60000;
+module.exports = { leaveAt, PRAYERS, CITIES, METHODS, dateKey, dayTimes, windows };

@@ -1,4 +1,4 @@
-// The Quran, focus, fasting and care parts of the app, with a moved clock. Run like e2e.js: node scripts/e2e-more.js <screenshot dir>
+// The Quran, focus, fasting and care parts of the app, with a moved clock. Run like e2e.js: node scripts/e2e-more.js <screenshot dir> [fast]
 process.env.TZ = 'Europe/Istanbul';
 const { _electron } = require('playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')); fs.mkdirSync(shots, { recursive: true });
@@ -13,6 +13,30 @@ const to = (app, t) => app.evaluate((_, t) => global.waqfaTest.to(t), +new Date(
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-22T14:00:00+03:00')); });
   const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down'); await home.waitForSelector('.arch');
   await size(1200, 810);
+  if (process.argv[3] === 'fast') {
+    // ---- Make-up prayers and fasts ----
+    await tab('owed'); await home.waitForSelector('#owGo'); await shot(home, 'owed-empty'); await home.fill('#owY', '1'); await home.fill('#owM', '2'); await home.click('#owGo'); await home.waitForSelector('.ow-rows'); assert.match(await home.textContent('.ow-big b'), /2,130/);
+    for (let i = 0; i < 3; i++) { await home.click('[data-k=fajr] button:last-child'); await home.waitForFunction((n) => document.querySelector('[data-k=fajr] .ow-n').textContent === String(n), 425 - i); } await home.click('text=Undo'); await home.waitForFunction(() => document.querySelector('[data-k=fajr] .ow-n').textContent === '424'); await shot(home, 'owed');
+    await home.click('.ow-left .step button:last-child'); await home.waitForFunction(() => document.querySelector('.ow-left .step b').textContent === '1'); await home.click('text=Make-up fast'); await home.waitForFunction(() => document.querySelector('.ow-left .step b').textContent === '0'); await home.click('text=Make-up fast');
+    await home.click('#owEdit'); await home.fill('[data-k=isha] input', '10'); await home.click('#owEdit'); await home.waitForFunction(() => document.querySelector('[data-k=isha] .ow-n').textContent === '10');
+    for (const [w, h] of [[1200, 700], [1000, 640], [780, 560], [1200, 810]]) { await size(w, h); await home.waitForTimeout(400); const o = await over(); console.log(w, h, o); await shot(home, `owed-${w}`); assert.ok(o.side <= 0 && o.nav <= 0); }
+    // The evening before a white day, then a fast that runs all day.
+    await to(app, '2026-12-22T19:40:00+03:00'); await app.evaluate(() => { const T = global.waqfaTest, d = T.data; d.state.session = null; for (const p of ['dhuhr', 'asr', 'maghrib', 'isha']) (d.log['2026-12-22'].prayers[p] = { status: 'prayed', place: 'home' }); T.jump(1000); });
+    const c1 = await page(app, 'card.html'); await c1.waitForSelector('text=suhoor ends at'); await shot(c1, 'card-fast');
+    // Ramadan, a working day.
+    await app.evaluate(() => { global.waqfaTest.data.settings.kahf = false; }); await to(app, '2027-02-19T16:20:00+03:00'); await app.evaluate(() => { const T = global.waqfaTest, d = T.data, l = (d.log['2027-02-19'] = d.log['2027-02-19'] || { prayers: {}, breaks: { taken: 0, skipped: 0 } }); d.state.session = null; for (const p of ['fajr', 'dhuhr', 'asr']) l.prayers[p] = { status: 'prayed', place: 'mosque' }; for (let i = 8; i < 19; i++) d.log[`2027-02-${String(i).padStart(2, '0')}`] = { prayers: {}, breaks: { taken: 0, skipped: 0 }, fast: i === 12 ? 'missed' : 'ramadan' }; T.jump(1000); });
+    await tab('today'); await home.waitForSelector('.f-line1:has-text("Iftar in")'); await shot(home, 'ramadan-today'); assert.ok((await over()).down <= 0); await home.click('.w-fasting [data-f=ramadan]'); await tab('owed'); await home.waitForSelector('.ow-ram .ramadan'); await shot(home, 'ramadan-owed');
+    // Maghrib: the lock is for iftar first.
+    const mag = await home.evaluate(() => waqfa.home('info').then((i) => i.times.maghrib.ms)); await to(app, mag - 9 * 60000); const c3 = await page(app, 'card.html'); console.log('card before iftar:', await c3.textContent('body').catch(() => '')); const seen = async (x) => { for (let i = 0; i < 250; i++) { for (const p of app.windows()) if (p.url().includes('card.html') && (await p.textContent('body').catch(() => '')).includes(x)) return; await new Promise((r) => setTimeout(r, 100)); } throw Error('no card ' + x); }; await seen('Iftar in'); await to(app, mag + 1000); const lock = await page(app, 'lock.html'); await lock.waitForSelector('text=Time for iftar'); await lock.waitForSelector('text=Abu Dawud 2357'); await shot(lock, 'ramadan-lock');
+    await lock.click("text=I'm going to pray"); await jump(app, 24); assert.equal((await data(app)).state.session.stage, 'praying'); await jump(app, 2); assert.equal((await data(app)).state.session.stage, 'confirm');
+    // Friday: Al-Kahf in the morning, and the lock before the adhan.
+    await app.evaluate(() => { global.waqfaTest.data.state.session = null; global.waqfaTest.data.settings.ramadanMode = false; global.waqfaTest.data.settings.kahf = true; }); await to(app, '2027-03-12T10:00:00+03:00'); const c4 = await page(app, 'card.html'); await c4.waitForSelector('text=Friday: Surah Al-Kahf'); await shot(c4, 'card-kahf'); await c4.click('#go'); await home.waitForSelector('h1:has-text("Al-Kahf")');
+    await home.click('#qRead'); await home.waitForSelector('text=page 294 of 604'); await home.waitForSelector('.q-kahf:has-text("1 of 12")'); await shot(home, 'kahf'); assert.equal((await data(app)).quran.page, 1); assert.deepEqual((await data(app)).log['2027-03-12'].kahf, [293]);
+    await home.click('#qMove'); await home.waitForFunction(() => !document.querySelector('#qHere')); assert.equal((await data(app)).quran.page, 294);
+    const noon = await home.evaluate(() => waqfa.home('info').then((i) => i.times.dhuhr.ms)); await to(app, noon - 14 * 60000); const l2 = await page(app, 'lock.html'); await l2.waitForSelector("text=reach the mosque in time"); await shot(l2, 'friday-lock'); await app.evaluate(() => { global.waqfaTest.data.state.session = null; global.waqfaTest.data.log['2027-03-12'].prayers.dhuhr = { status: 'prayed', place: 'mosque' }; global.waqfaTest.jump(20 * 60000); });
+    for (const c of ['tr', 'ar']) { await home.evaluate((c) => waqfa.home('language', c), c); await tab('owed'); await home.waitForFunction((c) => document.documentElement.lang === c, c); await shot(home, `owed-${c}`); assert.ok((await over()).side <= 0); } await home.emulateMedia({ colorScheme: 'dark' }); await shot(home, 'owed-dark');
+    assert.deepEqual(errs, []); console.log('fasting ok'); await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); return;
+  }
   // ---- Quran ----
   await tab('quran'); await home.waitForSelector('.q-sheet'); await shot(home, 'quran-1'); assert.match(await home.textContent('.q-count'), /0 of 5 pages/);
   for (let i = 2; i <= 4; i++) { await home.click('#qRead'); await home.waitForSelector(`text=page ${i} of 604`); }

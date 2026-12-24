@@ -1,5 +1,6 @@
 'use strict';
 // The reading page: one page of the mushaf at a time, with the goal beside it. Uses the helpers of home.js.
+const readKahf = async () => { info = await waqfa.home('info'); const q = await waqfa.home('quran', null); qShown = q.kahf?.next || 293; qSurah = qShown === 293 ? 18 : 0; render(); };
 let qSurah = 0, qShown = null; // a page other than the saved place
 const arNum = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const qSize = () => Math.min(4, Math.max(0, +(localStorage.qSize ?? 1)));
@@ -19,7 +20,7 @@ async function quran() {
   }
   const first = q.surahs[(q.ayahs.some((a) => a.s === qSurah) ? qSurah : q.ayahs[0].s) - 1].name, size = (d) => () => { localStorage.qSize = qSize() + d; quran(); };
   const sheet = el('section', { className: 'q-sheet', tabIndex: 0, 'aria-label': L.t('qPage', { n: q.shown }) }, body);
-  const read = async () => { const r = await waqfa.home('quranRead', q.shown); qShown = null; if (r?.finished) return done(); quran(); };
+  const read = async () => { const r = await waqfa.home('quranRead', q.shown); if (r?.finished) { qShown = null; return done(); } if (!here) return go(Math.min(604, q.shown + 1)); qShown = null; qSurah = 0; quran(); };
   const done = () => $('view').replaceChildren(el('div', { className: 'q-fin' }, el('h1', {}, L.t('qFin')), el('p', { className: 'soft' }, L.t('qFinL')), el('button', { className: 'main', onclick: quran }, surahName(q.surahs[0]))));
   const surahName = (s) => L.t('surah', { s: s.name });
   // One arch for each prayer of the day. It fills as the pages that go with it are read.
@@ -29,8 +30,8 @@ async function quran() {
   $('view').replaceChildren(head(surahName({ name: first }), `${L.t('qJuz', { n: q.juz })}${L.code === 'ar' ? '، ' : ', '}${L.t('qPage', { n: q.shown })}`, el('div', { className: 'q-tools' }, L.code === 'ar' ? null : el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', id: 'qTr', checked: words, onchange: (e) => { localStorage.qTr = e.target.checked ? '1' : ''; quran(); } }), el('span', {}, L.t('qTr'))),
     el('span', { className: 'seg' }, el('button', { 'aria-label': L.t('qSmall'), title: L.t('qSmall'), disabled: qSize() === 0, onclick: size(-1) }, 'A−'), el('button', { 'aria-label': L.t('qBig'), title: L.t('qBig'), disabled: qSize() === 4, onclick: size(1) }, 'A+')))),
     el('div', { className: 'q' }, el('div', { className: 'q-main' }, sheet, el('div', { className: 'q-turn' }, el('button', { disabled: q.shown === 1, onclick: () => go(q.shown - 1) }, L.t('qPrev')), el('button', { className: 'main', id: 'qRead', onclick: read }, L.t('qRead')), el('button', { disabled: q.shown === 604, onclick: () => go(q.shown + 1) }, L.t('qNextP')))),
-      el('aside', { className: 'q-side' }, el('h2', {}, L.t('qToday')), el('p', { className: 'q-count' }, q.goal ? L.t('qOf', { a: q.today, b: q.goal }) : L.t('qNone', { a: q.today })), arches, q.ends ? el('p', { className: 'soft', id: 'qEnds' }, L.t('qEnds', { d: L.date(q.ends, { day: 'numeric', month: 'long', year: 'numeric' }) })) : null, q.done ? el('p', { className: 'soft' }, L.t('qDone', { n: q.done })) : null,
-        el('div', { className: 'q-goal' }, el('span', {}, L.t('qGoal')), every), jump, here ? null : el('button', { id: 'qHere', onclick: () => go(q.page) }, L.t('qHere')))));
+      el('aside', { className: 'q-side' }, el('h2', {}, L.t('qToday')), el('p', { className: 'q-count' }, q.goal ? L.t('qOf', { a: q.today, b: q.goal }) : L.t('qNone', { a: q.today })), arches, q.kahf ? el('div', { className: 'q-kahf' }, el('b', {}, L.t('kahfT')), el('span', {}, q.kahf.next ? L.t('qOf', { a: q.kahf.read, b: 12 }) : L.t('kahfDone')), q.kahf.next ? el('button', { id: 'qKahf', onclick: () => go(q.kahf.next, q.kahf.next === 293 ? 18 : 0) }, L.t('kahfGo')) : null) : null, q.ends ? el('p', { className: 'soft', id: 'qEnds' }, L.t('qEnds', { d: L.date(q.ends, { day: 'numeric', month: 'long', year: 'numeric' }) })) : null, q.done ? el('p', { className: 'soft' }, L.t('qDone', { n: q.done })) : null,
+        el('div', { className: 'q-goal' }, el('span', {}, L.t('qGoal')), every), jump, here ? null : el('button', { id: 'qHere', onclick: () => go(q.page) }, L.t('qHere')), here ? null : el('button', { className: 'link', id: 'qMove', onclick: async () => { await waqfa.home('quranMove', q.shown); go(q.shown); qShown = null; } }, L.t('qMove')))));
   const sh = document.querySelector('.q-sheet'), h = qSurah && $(`s${qSurah}`); sh.scrollTop = h ? h.offsetTop - 12 : 0;
 }
 // A small number with minus and plus that is saved at once, for choices that need no password.

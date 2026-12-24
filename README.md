@@ -17,6 +17,9 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 ## Prayer records
 A prayer is `prayed` (with `place`: `mosque` or `home`), `madeup` or `missed`. `src/core/stats.js` counts them for the Statistics page and the widgets. `src/core/days.js` finds the next Islamic day and the Sunnah fasts.
 
+## Make-up prayers, fasts, Ramadan and Friday
+`src/core/owed.js` counts prayers and fasts to make up and says whether today is a day of fasting. `src/core/moments.js` gives the messages of the day: suhoor, a Sunnah fast tomorrow, Al-Kahf on Friday. While fasting, walks come half as often and the Maghrib lock leaves time for iftar. On Fridays the lock comes `fridayTravel` minutes before the adhan. The iftar dua is Abu Dawud 2357, from sunnah.com.
+
 ## Release a version
 Raise the version in `package.json`, push `main`, then publish a GitHub release with the tag `vX.Y.Z`. GitHub builds the installer and adds it to that release, and installed apps pick it up by themselves. This needs the releases to be public.
 

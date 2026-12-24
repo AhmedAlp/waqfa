@@ -4,7 +4,7 @@ module.exports = {
   city: 'Istanbul', lat: 41.0082, lon: 28.9784, method: 'Turkey', hanafiAsr: false,
   offsets: { fajr: 0, dhuhr: 0, asr: 0, maghrib: 0, isha: 0 },
   lockPrayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-  warnMinutes: 10, prayMinutes: 10, fridayPrayer: true, fridayMinutes: 45,
+  warnMinutes: 10, prayMinutes: 10, fridayPrayer: true, fridayMinutes: 45, fridayTravel: 15,
   snoozeMinutes: 5, maxSnoozes: 2, passwordDelaySeconds: 10,
   breakEnabled: true, breakEvery: 90, breakMinutes: 10,
   fixedLocks: [], // { time: '15:00', label: 'Walk', minutes: 10 }
@@ -15,5 +15,6 @@ module.exports = {
   calmMinutes: 2, // recited azkar over a quiet sound when a lock opens, 0 is off
   quranEvery: 1, // pages of the Quran after each prayer, 0 is off
   focusMinutes: 50,
+  ramadanMode: true, fastRemind: true, kahf: true,
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };

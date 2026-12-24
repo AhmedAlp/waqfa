@@ -185,7 +185,7 @@ test('the reading goal keeps the place, counts the day and names a finish date',
   const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');
   assert.deepEqual(Q.status(d, t, 1), { page: 1, done: 0, today: 0, goal: 5, ends: t + 120 * 1440 * M }); for (let p = 1; p <= 5; p++) Q.read(d, e, p, t);
   const s = Q.status(d, t, 1); assert.equal(s.page, 6); assert.equal(s.today, 5); assert.equal(s.ends, t + 120 * 1440 * M); assert.equal(Q.status(d, t, 0).ends, 0);
-  assert.equal(Q.read(d, e, 605, t), null); assert.deepEqual(Q.read(d, e, 604, t), { finished: true }); assert.equal(d.quran.page, 1); assert.equal(d.quran.done, 1);
+  assert.equal(Q.read(d, e, 605, t), null); assert.deepEqual(Q.read(d, e, 604, t), { finished: false }); assert.equal(d.quran.page, 6, 'reading elsewhere keeps the place'); assert.ok(Q.move(d, 604)); assert.deepEqual(Q.read(d, e, 604, t), { finished: true }); assert.equal(d.quran.page, 1); assert.equal(d.quran.done, 1);
 });
 test('a focus session ends before the prayer, keeps walks and reminders waiting, then gives the walk', () => {
   const F = require('../src/core/focus'), T = at('2026-12-22T10:00'), noon = make().windows(T).find((w) => w.key === '2026-12-22:dhuhr');
@@ -197,4 +197,25 @@ test('a focus session ends before the prayer, keeps walks and reminders waiting,
   e.tick(T + 51 * M, { activeMs: M }); assert.equal(e.state.session.kind, 'break'); assert.equal(e.day('2026-12-22').active, 51 * M);
   const x = make({ breakEnabled: false }, { activeFrom: T - M }); x.startFocus(T, 50); assert.deepEqual(x.tick(T + 50 * M, { activeMs: M }), [{ focusDone: 50 }]);
   const y = make({}, { activeFrom: T - M }); y.startFocus(noon.start - 30 * M, 50); y.tick(noon.start); assert.equal(y.state.session.kind, 'prayer'); assert.equal(y.state.focus, null); assert.equal(y.day('2026-12-22').focus, 30);
+});
+test('make-up prayers and fasts are counted, taken back and never go below zero', () => {
+  const O = require('../src/core/owed'), t = at('2026-12-22T10:00'), e = make({}, {}, { '2026-12-01': { prayers: { fajr: { status: 'missed' } }, breaks: { taken: 0, skipped: 0 } } }), d = { log: e.log }, v = () => O.view(d, t, 0);
+  assert.equal(O.pray(d, e, 'fajr', 1, t), false); assert.ok(O.set(d, 'fajr', 10)); assert.ok(O.set(d, 'witr', 2)); assert.equal(O.set(d, 'x', 1), false); O.pray(d, e, 'fajr', 1, t); O.pray(d, e, 'fajr', 1, t); O.pray(d, e, 'fajr', -1, t);
+  let x = v(); assert.equal(x.left, 11); assert.equal(x.done, 1); assert.equal(x.today, 1); assert.equal(x.missed, 1); assert.equal(x.ends, t + 11 * 1440 * M); assert.equal(O.pray(d, e, 'dhuhr', -1, t), false);
+  O.set(d, 'fasts', 3); assert.equal(O.fast(d, e, '2026-12-21', 'ramadan', t, 0), false, 'not Ramadan'); assert.ok(O.fast(d, e, '2026-12-21', 'makeup', t, 0)); assert.equal(v().fast.left, 2); assert.ok(O.fast(d, e, '2026-12-21', null, t, 0)); assert.equal(v().fast.left, 3); assert.equal(O.fast(d, e, '2026-12-23', 'sunnah', t, 0), false, 'tomorrow');
+  const r = at('2027-02-20T12:00'); assert.ok(O.fasting(d, r, 0, true)); assert.ok(!O.fasting(d, r, 0, false)); assert.ok(O.fast(d, e, '2027-02-20', 'missed', r, 0)); assert.ok(!O.fasting(d, r, 0, true)); assert.equal(O.view(d, r, 0).fast.left, 4); assert.ok([29, 30].includes(O.view(d, r, 0).fast.ramadan.length));
+  assert.equal(O.fast(d, e, '2026-05-27', 'sunnah', t, 0), false, 'Eid'); assert.deepEqual(v().fast.next[0], { date: '2026-12-23', kind: 'white' });
+});
+test("on Fridays the lock comes early enough to reach the mosque, and fasting eases walks and gives time for iftar", () => {
+  const e = make({ breakEnabled: false }, { activeFrom: at('2026-12-25T09:00') }), n = e.windows(at('2026-12-25T12:00')).find((w) => w.key === '2026-12-25:dhuhr').start;
+  const w = e.tick(n - 30 * M); assert.equal(w.length, 1); assert.equal(w[0].minutes, 30); e.tick(n - 16 * M); assert.equal(e.state.session, null); e.tick(n - 15 * M); assert.equal(e.state.session.name, 'dhuhr'); e.tick(n - 14 * M); assert.ok(e.state.session, 'stays before the adhan');
+  assert.equal(e.view(n - 5 * M).can.prayed, false); e.goPray(n - 14 * M); assert.equal(e.state.session.until, n + 45 * M); e.tick(n + 45 * M); assert.equal(e.view(n + 45 * M).can.prayed, true);
+  const f = make({ breakEvery: 90 }, { activeFrom: at('2026-12-22T09:00'), workMs: 91 * M }); f.fasting = () => true; f.tick(at('2026-12-22T10:00'), { activeMs: M }); assert.equal(f.state.session, null); f.state.workMs = 180 * M; f.tick(at('2026-12-22T10:01')); assert.equal(f.state.session.kind, 'break');
+  const m = f.windows(at('2026-12-22T12:00')).find((x) => x.key === '2026-12-22:maghrib').start; f.state.session = null; f.tick(m); f.goPray(m); assert.equal(f.state.session.until, m + 25 * M);
+});
+test('messages of the day come once, at their time', () => {
+  const D = require('../src/core/moments'), run = (d, s, fasting) => D.due(d, at(s), fasting).map((x) => x.id), d = { settings: structuredClone(defaults), state: {}, log: {} };
+  assert.deepEqual(run(d, '2026-12-25T08:30'), []); assert.deepEqual(run(d, '2026-12-25T09:30'), ['kahf1']); assert.deepEqual(run(d, '2026-12-25T09:31'), []); assert.deepEqual(run(d, '2026-12-25T16:10'), ['kahf2']);
+  d.log['2027-01-01'] = { kahf: Array.from({ length: 12 }, (_, i) => 293 + i) }; assert.deepEqual(run(d, '2027-01-01T09:30'), []); assert.deepEqual(run(d, '2026-12-27T19:40'), ['fast']); assert.deepEqual(run(d, '2026-12-27T21:00'), []);
+  assert.deepEqual(run(d, '2027-02-20T05:50', true), ['suhoor']); assert.deepEqual(run(d, '2027-02-20T04:00', true), []);
 });
