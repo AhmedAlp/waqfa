@@ -9,6 +9,8 @@ let info, log = {}, draft = null, part = 'general', tab = 'today', month = null,
 const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in n ? (n[k] = v) : n.setAttribute(k, v); n.append(...kids.filter((x) => x != null)); return n; };
 const pad = (n) => String(n).padStart(2, '0'), key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const hijri = (d, o) => { const x = new Date(d); x.setDate(x.getDate() + info.settings.hijriOffset); return L.hijri(x, o); };
+// Light, dark, or as Windows has it. It changes at once, without the password.
+const looks = () => el('span', { className: 'seg', role: 'group', 'aria-label': L.t('theme') }, ...['light', 'dark', 'system'].map((k) => { const b = el('button', { id: `th_${k}`, onclick: async () => { if (!(await waqfa.home('theme', k))) return; info.settings.theme = k; if (draft) draft.theme = k; for (const x of b.parentElement.children) x.setAttribute('aria-pressed', x === b); } }, L.t(`th_${k}`)); b.setAttribute('aria-pressed', (info.settings.theme || 'system') === k); return b; }));
 const langSelect = (after) => el('select', { onchange: async (e) => { await waqfa.home('language', e.target.value); setLang(e.target.value); info.lang = info.settings.language = e.target.value; after(); } }, ...Object.entries(I18N.S).map(([c, x]) => el('option', { value: c, selected: c === L.code }, x.name)));
 
 async function refresh() {
@@ -141,7 +143,7 @@ function settings() {
   draft ??= structuredClone(info.settings); const s = draft;
   const bar = el('div', { id: 'bar', hidden: true }, el('span', { role: 'status' }, L.t('unsaved')), el('button', { onclick: () => { draft = null; settings(); } }, L.t('discard')), el('button', { className: 'main', id: 'save', onclick: save }, L.t('save')));
   const touch = () => { bar.hidden = JSON.stringify(s) === JSON.stringify(info.settings); };
-  const f = (text, input) => el(input.className === 'step' ? 'div' : 'label', { className: 'f' }, el('span', {}, text), (input.className === 'step' && input.querySelector('input').setAttribute('aria-label', text), input));
+  const f = (text, input) => el(['step', 'seg'].includes(input.className) ? 'div' : 'label', { className: 'f' }, el('span', {}, text), (input.className === 'step' && input.querySelector('input').setAttribute('aria-label', text), input));
   const step = (o, k, min, max, unit, by = 1) => { const i = el('input', { type: 'number', min, max, value: o[k], onchange: () => put(+i.value) }), put = (v) => { o[k] = Math.min(max, Math.max(min, Math.round(v) || 0)); i.value = o[k]; touch(); }, b = (t, d, n) => el('button', { type: 'button', 'aria-label': L.t(n), onclick: (e) => { e.preventDefault(); put(o[k] + d); } }, t);
     return el('span', { className: 'step' }, b('−', -by, 'less'), i, el('span', {}, unit), b('+', by, 'plus')); };
   const min = L.t('uMin'), num = (k, lo, hi, unit = min, by = 1) => step(s, k, lo, hi, unit, by);
@@ -152,7 +154,7 @@ function settings() {
   drawFixed();
   const file = s.soundFile ? s.soundFile.split(/[\\/]/).pop() : L.t('chime');
   const parts = {
-    general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('startup'), chk(s, 'startWithWindows')),
+    general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('theme'), looks()), f(L.t('startup'), chk(s, 'startWithWindows')),
       el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw'))),
       f(L.t('weekly'), chk(s, 'weekly')),
       el('div', { className: 'f' }, el('span', {}, L.t('bk'), el('br'), el('small', { className: 'soft', id: 'bkMsg' }, L.t('bkL'))), el('span', { className: 'bk' }, el('button', { id: 'bkSave', onclick: async () => { const r = await waqfa.home('backup'); if (r) $('bkMsg').textContent = r.ok ? L.t('bkDone', { f: r.file }) : L.t('bkFail'); } }, L.t('bkSave')), el('button', { id: 'bkRestore', onclick: restore }, L.t('bkRestore')))),

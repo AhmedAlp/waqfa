@@ -7,7 +7,7 @@ const win = (id, cmd) => ps(`Add-Type 'using System;using System.Runtime.Interop
 (async () => {
   const app = await _electron.launch({ executablePath: require('electron'), args: [...process.argv.slice(2), path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')) } }), home = await app.firstWindow(), bad = [];
   await home.waitForSelector('input[type=password]'); const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down');
-  // The app opens maximised and Windows undoes that a moment after it is asked, so a size set at once is lost. Ask until the window has it: a larger one would cover the strip.
+  // The app opens large, and Windows may undo a maximised window a moment after it is asked, so a size set at once can be lost. Ask until the window has it: a larger one would cover the strip.
   const own = (f) => app.evaluate(async ({ BrowserWindow }, f) => {
     const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')), want = { x: 230, y: 0, width: 780, height: 560 };
     if (f !== 'show') return f === 'hide' ? w.hide() : w.minimize();
