@@ -23,6 +23,8 @@ A prayer is `prayed` (with `place`: `mosque` or `home`), `madeup` or `missed`. `
 
 The page fonts are not in this repository or in the installer. The app downloads each one once from the `quran-qcf4` package on jsDelivr, shows it only if its checksum matches `mushaf-fonts.json`, and keeps it in `%APPDATA%\waqfa\mushaf`. Without them the text view stands in. Recitations (16 readers, verse by verse, cdn.islamic.network) and tafsir (api.alquran.cloud) are also downloaded when first used. At most 700 MB of recitations are kept. Bookmarks and notes are in `data.quran.marks` and `data.quran.notes`.
 
+Verses are recited from one stream (`Play` in `src/ui/quran.js`): each recording is joined to the one before it without the silence at its edges, so a page or a surah sounds like one recording. The painted border, the panels and the signs in the edge are drawn in the same file.
+
 ## Make-up prayers, fasts, Ramadan and Friday
 `src/core/owed.js` counts prayers and fasts to make up and says whether today is a day of fasting. `src/core/moments.js` gives the messages of the day: suhoor, a Sunnah fast tomorrow, Al-Kahf on Friday. While fasting, walks come half as often and the Maghrib lock leaves time for iftar. On Fridays the lock comes `fridayTravel` minutes before the adhan. The iftar dua is Abu Dawud 2357, from sunnah.com.
 

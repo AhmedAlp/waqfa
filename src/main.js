@@ -289,8 +289,9 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    // Tall enough for the whole Today page. Smaller screens get a tighter page instead of a scroll bar.
+    // It fills the screen, so the mushaf is as large as it can be. A person who makes it smaller gets it small next time: tall enough for the whole Today page.
     home = new BrowserWindow({ width: Math.min(1200, screen.getPrimaryDisplay().workArea.width - 24), height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#101a33', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    if (!data.settings.homeSmall) home.maximize(); const sized = (small) => () => { if (!!data.settings.homeSmall !== small) { data.settings.homeSmall = small; save(); } }; home.on('maximize', sized(false)); home.on('unmaximize', sized(true));
     home.on('closed', () => { quranOn = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
@@ -405,7 +406,7 @@ onHome('quran', (page) => {
 let finder; const quranFinder = () => (finder ??= new Mushaf(quranBook(), require('./content/mushaf.json'), require('./content/quran-search.json')));
 const meaning = () => { const c = L().code; return c === 'ar' ? null : require(`./content/quran-${c}.json`); };
 const verseView = (n) => { const m = quranFinder(), [s, a] = m.keys[n]; return { n, s, a, page: m.page[n], juz: m.juz(n), ar: m.text(n), tr: meaning()?.[n], count: m.book.surahs[s - 1].count, sajda: m.mushaf.sajda.includes(n) }; };
-onHome('mushaf', (list) => { const m = quranFinder(); return (Array.isArray(list) ? list : []).filter((p) => Number.isInteger(p) && p >= 1 && p <= quran.PAGES).slice(0, 2).map((p) => { const from = m.page.indexOf(p); return { page: p, font: m.mushaf.font[p - 1], lines: m.mushaf.pages[p - 1], widths: m.mushaf.widths[p - 1], juz: m.book.juz[p - 1], hizb: m.mushaf.hizb.findLastIndex((x) => x <= from) + 1, from, to: m.page.lastIndexOf(p) }; }); });
+onHome('mushaf', (list) => { const m = quranFinder(); return (Array.isArray(list) ? list : []).filter((p) => Number.isInteger(p) && p >= 1 && p <= quran.PAGES).slice(0, 2).map((p) => { const from = m.page.indexOf(p); return { page: p, font: m.mushaf.font[p - 1], lines: m.mushaf.pages[p - 1], widths: m.mushaf.widths[p - 1], juz: m.book.juz[p - 1], hizb: m.mushaf.hizb.findLastIndex((x) => x <= from) + 1, quarters: m.mushaf.hizb.flatMap((n, i) => (m.page[n] === p ? [[n, i]] : [])), sajda: m.mushaf.sajda.filter((n) => m.page[n] === p), from, to: m.page.lastIndexOf(p) }; }); });
 onHome('mushafFont', (n) => mushaf.font(n)); // the bytes: a page may not open files outside the app
 onHome('mushafAll', () => mushaf.all((p) => { if (home && !home.isDestroyed()) home.webContents.send('mushaf', p); }));
 onHome('mushafIndex', () => { const m = quranFinder(), c = L().code; return { surahs: m.book.surahs.map((s, i) => ({ name: s[c], ar: s.ar, page: s.page, count: s.count, first: m.first[i] })), juz: m.mushaf.juz.map((n) => ({ n, page: m.page[n], s: m.keys[n][0], a: m.keys[n][1] })), reciters: mushaf.reciters.map((r) => ({ id: r.id, name: r[c] })), tafsir: mushaf.TAFSIR, fonts: mushaf.progress() }; });

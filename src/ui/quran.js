@@ -19,11 +19,44 @@ function face1(n) {
 
 // ---- drawing ----
 const WIDE = 960; // the narrowest window that has room for two pages
+const roomy = () => innerWidth - (document.body.classList.contains('full') ? 150 : 640) >= (innerHeight - 150) * 1.25, twoOn = () => (pref('qTwo') ? pref('qTwo') === '1' : roomy()); // an open book where it fits beside the side panel, until the person chooses
 const LINE = 16300; // how wide a full line of the print is, in thousandths of the font size
+// The size of a page and its parts, in the font size. The outer edge is wider: it holds the signs of juz, hizb and sajda, as in print.
+const PAGE = { w: 21.35, h: 32.05, out: 2.3, in: 0.35, top: 1.75, bottom: 1.7, band: 0.95 };
+// The painted border: a vine with flowers on a coloured band, between gold lines. Drawn for this app.
+const drawn = new Map();
+function art(key, draw) { if (!drawn.has(key)) { const t = document.createElement('template'); t.innerHTML = draw(); drawn.set(key, t.content.firstElementChild); } return drawn.get(key).cloneNode(true); }
+const flower = (x, y, r, turn = 0) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${r})">${[0, 60, 120, 180, 240, 300].map((d) => `<path class="a3" transform="rotate(${d})" d="M0 0C-.55-.35-.5-1 0-1.05.5-1 .55-.35 0 0z"/>`).join('')}<circle class="a4" r=".34"/></g>`;
+const star = (x, y, r) => `<path class="a2" d="M${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, k = i % 2 ? r * 0.72 : r; return `${(x + k * Math.cos(a)).toFixed(3)} ${(y + k * Math.sin(a)).toFixed(3)}`; }).join('L')}z"/>`;
+// One length of the vine, from 0 to 1.9, on a band .95 high.
+const vine = `<path class="v1" d="M0 .475C.24.05.71.05.95.475S1.66.9 1.9.475"/><path class="v2" d="M.2.27C.05.4.03.6.16.72.33.68.36.45.2.27zM.7.27c.15.13.17.33.04.45C.57.68.54.45.7.27zM1.15.68C1 .55.98.35 1.11.23c.17.04.2.27.04.45zM1.65.68c.15-.13.17-.33.04-.45-.17.04-.2.27-.04.45z"/>${flower(0.45, 0.52, 0.19)}${flower(1.4, 0.43, 0.19, 30)}<circle class="a4" cx=".95" cy=".2" r=".055"/><circle class="a4" cx=".95" cy=".75" r=".055"/>`;
+function border(left) {
+  const { w, h, out, band: d } = PAGE, x = left ? out : PAGE.in, y = PAGE.top, W = w - out - PAGE.in, H = h - y - PAGE.bottom, along = (n, at) => Array.from({ length: n }, (_, i) => `<g transform="${at(i * 1.9)}">${vine}</g>`).join('');
+  const across = Math.round((W - 2 * d) / 1.9), down = Math.round((H - 2 * d) / 1.9), sx = (W - 2 * d) / across / 1.9, sy = (H - 2 * d) / down / 1.9;
+  const box = (k, c, more = '') => `<rect class="${c}" x="${(x + k).toFixed(3)}" y="${(y + k).toFixed(3)}" width="${(W - 2 * k).toFixed(3)}" height="${(H - 2 * k).toFixed(3)}" ${more}/>`;
+  return `<svg class="art" viewBox="0 0 ${w} ${h}" aria-hidden="true">${box(d / 2, 'field', `stroke-width="${d}"`)}<g transform="translate(${x + d} ${y}) scale(${sx} 1)">${along(across, (t) => `translate(${t} 0)`)}</g><g transform="translate(${x + d} ${y + H - d}) scale(${sx} 1)">${along(across, (t) => `translate(${t} 0)`)}</g><g transform="translate(${x + d} ${y + d}) rotate(90) scale(${sy} 1)">${along(down, (t) => `translate(${t} 0)`)}</g><g transform="translate(${x + W} ${y + d}) rotate(90) scale(${sy} 1)">${along(down, (t) => `translate(${t} 0)`)}</g>${[[0, 0], [W - d, 0], [0, H - d], [W - d, H - d]].map(([a, b]) => `<rect class="corner" x="${x + a}" y="${y + b}" width="${d}" height="${d}"/>${star(x + a + d / 2, y + b + d / 2, 0.4)}${flower(x + a + d / 2, y + b + d / 2, 0.22)}`).join('')}${box(0, 'gold')}${box(0.09, 'thin')}${box(d - 0.09, 'thin')}${box(d, 'gold')}</svg>`;
+}
+// The panel around the name of a surah: the same band with a pointed medallion in the middle.
+const banner = () => `<svg class="ban" viewBox="0 0 16.3 1.66" preserveAspectRatio="none" aria-hidden="true"><rect class="ground" width="16.3" height="1.66"/>${[0.18, 1.98, 12.42, 14.22].map((x) => `<g transform="translate(${x} .355)">${vine}</g>`).join('')}<path class="medal" d="M3.65.83C4.15.75 4.3.2 5 .12H11.3c.7.08.85.63 1.35.71-.5.08-.65.63-1.35.71H5C4.3 1.46 4.15.91 3.65.83z"/><rect class="gold" x=".04" y=".04" width="16.22" height="1.58"/><rect class="thin" x=".13" y=".13" width="16.04" height="1.4"/></svg>`;
+const rosette = (big) => `<svg viewBox="-1 -1 2 2" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<circle class="${big ? 'r2' : 'r1'}" r=".17" cx="${(0.81 * Math.cos((i * Math.PI) / 6)).toFixed(3)}" cy="${(0.81 * Math.sin((i * Math.PI) / 6)).toFixed(3)}"/>`).join('')}<circle class="r3" r=".84"/><circle class="r4" r=".77"/></svg>`;
+// The signs in the edge: every quarter of a hizb, the start of a juz, and the verses of sajda.
+function signs(p) {
+  const row = (n, last) => { const has = (l) => l.some((x) => x[0] === n); return last ? p.lines.findLastIndex(has) : p.lines.findIndex(has); }, out = [];
+  const add = (line, cls, words, title) => { const x = el('span', { className: `sign ${cls}`, title }, art(cls, cls === 'saj' ? () => '<svg viewBox="-1 -1.2 2 2.2" aria-hidden="true"><path class="r3" d="M-.86.95V-.05C-.86-.6-.35-.75 0-1.1.35-.75.86-.6.86-.05V.95z"/></svg>' : () => rosette(cls === 'juz')), el('span', {}, ...words.map((w) => el('i', {}, w)))); x.style.setProperty('--at', line); out.push(x); return x; };
+  for (const [n, i] of p.quarters) {
+    const h = Math.floor(i / 4) + 1, q = i % 4, line = row(n), name = `${L.t('qHizb', { n: h })}`; if (p.page < 3) continue;
+    if (i % 8 === 0) { const j = i / 8 + 1; add(line, 'juz', ['الجزء', arNum(j)], L.t('qJuz', { n: j })); add(line, 'hz under', ['الحزب', arNum(h)], name); }
+    else add(line, `hz${q ? ' q' : ''}`, q ? [...[['ربع'], ['نصف'], ['ثلاثة', 'أرباع']][q - 1], `الحزب ${arNum(h)}`] : ['الحزب', arNum(h)], q ? `${name}, ${['¼', '½', '¾'][q - 1]}` : name);
+  }
+  for (const n of p.sajda) add(row(n, true), 'saj', ['سجدة'], L.t('qSajda')); return out;
+}
+// Names as the print writes them above the page. Short surahs that share a page share one drawing.
+const NAMES = [[1, 1]]; { let g = 2; for (const k of [...Array(84).fill(1), 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3]) { NAMES.push([g, k]); g += k; } }
+const headName = (s) => (s === 1 ? '\uf1f8' : String.fromCharCode(0xf26c + NAMES.findIndex(([g, k]) => s >= g && s < g + k) - 1));
 function sheet(p) {
-  const s = Q.index.surahs, at = Q.q.surahsOn[p.page], page = el('section', { className: `pg${p.lines.length < 15 ? ' open' : ''}`, 'aria-label': `${L.t('qPage', { n: p.page })}` });
+  const s = Q.index.surahs, at = Q.q.surahsOn[p.page], left = p.page % 2 === 0, open = p.lines.length < 15, page = el('section', { className: `pg ${left ? 'left' : 'right'}${open ? ' open' : ''}`, 'aria-label': `${L.t('qPage', { n: p.page })}` });
   const lines = p.lines.map((l, i) => {
-    if (l[0][0] === 'h') return el('div', { className: 'ln sura' }, el('span', {}, String.fromCharCode(0xf100 + l[0][1] - 1)));
+    if (l[0][0] === 'h') return el('div', { className: 'ln sura' }, art('banner', banner), el('span', {}, String.fromCharCode(0xf1f8 + l[0][1] - 1)));
     if (l[0][0] === 'b') return el('div', { className: 'ln bas' }, l[0][2]);
     const row = el('div', { className: 'ln' }), wide = p.widths[i];
     if (wide > 15000) row.style.transform = `scaleX(${(LINE / wide).toFixed(4)})`; // a full line reaches both edges, as in print
@@ -34,7 +67,8 @@ function sheet(p) {
     return row;
   });
   page.style.setProperty('--face', `QM${p.font}`);
-  page.append(el('header', {}, el('span', {}, `سورة ${s[at - 1].ar}`), el('span', {}, `الجزء ${arNum(p.juz)}`)), el('div', { className: 'lines' }, ...lines), el('footer', {}, arNum(p.page)));
+  page.append(art(left ? 'left' : 'right', () => border(left)), el('header', {}, el('span', { className: at === 1 ? 'first' : '', 'aria-label': `سورة ${s[at - 1].ar}` }, headName(at)), el('span', { 'aria-label': `الجزء ${arNum(p.juz)}` }, String.fromCharCode(0xf2d0 + p.juz - 1))),
+    el('div', { className: 'lines' }, ...lines, open ? el('div', { className: 'ln sura' }, art('banner', banner), el('b', {}, `آياتها ${arNum(s[at - 1].count)}`)) : '', ...signs(p)), el('footer', {}, el('i', { 'aria-hidden': 'true' }, '\ufaf3'), el('b', {}, arNum(p.page)), el('i', { 'aria-hidden': 'true' }, '\ufaf2')));
   return page;
 }
 // The same page as plain text, larger if wanted and with the translation under each verse.
@@ -54,7 +88,7 @@ function plain(q) {
 async function quran(turned = 0) {
   const turn = ++Q.busy; if (!Q.index || Q.index.lang !== L.code) Q.index = { ...(await waqfa.home('mushafIndex')), lang: L.code };
   const q = await waqfa.home('quran', qShown); if (tab !== 'quran' || !q || turn !== Q.busy) return;
-  Q.two = pref('qTwo') === '1' && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || (Q.two && innerWidth < 1400); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
+  Q.two = twoOn() && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || (Q.two && !roomy()); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
   const pages = await waqfa.home('mushaf', Q.two ? [first, first + 1] : [q.shown]); if (tab !== 'quran' || turn !== Q.busy) return;
   Q.q = q; Q.pages = pages; if (Q.sel != null && !shows(Q.sel)) { Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; } q.surahsOn = Object.fromEntries(pages.map((p) => [p.page, Q.index.surahs.findLastIndex((s) => s.first <= p.from) + 1])); q.ayahs.forEach((a, i) => { const p = pages.find((x) => x.page === q.shown); a.n = p.from + i; });
   const wasText = textView(); shell(); drawBook(turned, turn); if (wasText !== textView()) bar(); panel(); player();
@@ -81,10 +115,10 @@ function shell() {
 }
 const sideOn = () => !Q.solo || !!Q.side || ['verse', 'find'].includes(Q.panel);
 function bar() {
-  const s = Q.index.surahs[Q.q.surahsOn[Q.pages[0].page] - 1], own = qSurah && Q.q.ayahs.some((a) => a.s === qSurah) ? Q.index.surahs[qSurah - 1] : s, text = textView(), on = (k) => pref(k) === '1';
+  const s = Q.index.surahs[Q.q.surahsOn[Q.pages[0].page] - 1], own = qSurah && Q.q.ayahs.some((a) => a.s === qSurah) ? Q.index.surahs[qSurah - 1] : s, text = textView(), on = (k) => (k === 'qTwo' ? twoOn() : pref(k) === '1');
   document.querySelector('.mu-at').replaceChildren(el('h1', {}, surahName(own)), el('p', { className: 'soft' }, `${L.t('qJuz', { n: Q.pages[0].juz })}${comma()}${Q.two ? L.t('qPages2', { a: Q.pages[0].page, b: Q.pages.at(-1).page }) : L.t('qPage', { n: Q.q.shown })}`));
   const seg = (k, v) => { const b = el('button', { id: k, onclick: () => { pref('qView', v); if (!v) Q.noFont = false; quran(); } }, L.t(k)); b.setAttribute('aria-pressed', text === !!v); return b; };
-  const flip = (k, icon, name, then = () => quran()) => { const b = tool(icon, name, { id: k, onclick: () => { pref(k, on(k) ? '' : '1'); then(); } }); b.setAttribute('aria-pressed', on(k)); return b; };
+  const flip = (k, icon, name, then = () => quran()) => { const b = tool(icon, name, { id: k, onclick: () => { pref(k, on(k) ? (k === 'qTwo' ? '0' : '') : '1'); then(); } }); b.setAttribute('aria-pressed', on(k)); return b; };
   const size = (d) => el('button', { className: 'ib', title: L.t(d < 0 ? 'qSmall' : 'qBig'), 'aria-label': L.t(d < 0 ? 'qSmall' : 'qBig'), disabled: qSize() + d < 0 || qSize() + d > 4, onclick: () => { localStorage.qSize = qSize() + d; quran(); } }, d < 0 ? 'A−' : 'A+');
   const side = tool('side', 'qSide', { id: 'qSide', onclick: () => { Q.side = !sideOn(); if (!Q.side) { Q.panel = 'mine'; Q.sel = null; paint(); } panel(); bar(); } }); side.setAttribute('aria-pressed', sideOn());
   const full = tool('full', 'qFull', { id: 'qFull', onclick: () => waqfa.home('fullScreen', !document.body.classList.contains('full')) }); full.setAttribute('aria-pressed', document.body.classList.contains('full'));
@@ -103,7 +137,7 @@ function drawBook(turned = 0, turn) {
 // The largest page that fits, or larger with a scroll bar when the person asks for it.
 function fit() {
   const x = document.querySelector('.book-in'); if (!x || !document.querySelector('.spread')) return; const w = x.clientWidth - 8, h = x.clientHeight - 8, n = Q.two ? 2 : 1;
-  const size = Math.max(11, Math.min(w / (n * 18.9), h / 30.4)); x.style.setProperty('--f', `${Math.min(w / (n * 18.9), size * [1, 1.2, 1.45, 1.75, 2.1][qSize()]).toFixed(2)}px`);
+  const size = Math.max(11, Math.min(w / (n * PAGE.w), h / PAGE.h)); x.style.setProperty('--f', `${Math.min(w / (n * PAGE.w), size * [1, 1.2, 1.45, 1.75, 2.1][qSize()]).toFixed(2)}px`);
 }
 function paint() {
   const bk = document.querySelector('.book'); if (!bk) return; const seen = {};
@@ -178,8 +212,30 @@ function found(box) {
 }
 
 // ---- recitation ----
+// The recording of a verse, and where the voice begins and ends in it, in seconds. The sources leave up to three seconds of silence there.
+const ready = new Map();
+function verseSound(n, who) {
+  const k = `${who} ${n}`; if (!ready.has(k)) { ready.set(k, waqfa.home('recite', n, who).then(async (bytes) => (bytes ? { bytes, ...(await edges(bytes)) } : null)).catch(() => null).then((x) => { if (!x) ready.delete(k); return x; })); if (ready.size > 6) ready.delete(ready.keys().next().value); }
+  return ready.get(k);
+}
+const QUIET = 0.03, LEAD = 0.05, TAIL = 0.15; // sound this much below the voice counts as silence; this much of it stays before and after a verse
+async function edges(bytes) {
+  const rate = 8000, d = (await new OfflineAudioContext(1, 1, rate).decodeAudioData(bytes.slice().buffer)).getChannelData(0), size = 80, loud = [];
+  for (let i = 0; i + size <= d.length; i += size) { let e = 0; for (let k = i; k < i + size; k++) e += d[k] * d[k]; loud.push(Math.sqrt(e / size)); }
+  const line = [...loud].sort((a, b) => a - b)[Math.floor(loud.length * 0.95)] * QUIET, a = loud.findIndex((x) => x > line), b = loud.findLastIndex((x) => x > line), skip = delay(bytes), all = d.length / rate; if (a < 0) return { start: skip, end: skip + all };
+  return { start: skip + Math.max(0, (a * size) / rate - LEAD), end: skip + Math.min(all, ((b + 1) * size) / rate + TAIL) };
+}
+// An MP3 encoder adds a little silence and notes how much. Decoding a file drops it; a stream keeps it.
+function delay(b) {
+  const id3 = b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 ? 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]) : 0, at = (i, t) => [...t].every((c, k) => b[i + k] === c.charCodeAt(0));
+  for (let i = id3; i < Math.min(id3 + 200, b.length - 180); i++) if (at(i, 'Xing') || at(i, 'Info')) {
+    const f = b[i + 7], tag = i + 8 + (f & 1 ? 4 : 0) + (f & 2 ? 4 : 0) + (f & 4 ? 100 : 0) + (f & 8 ? 4 : 0); if (!at(tag, 'LAME') && !at(tag, 'Lav')) return 0;
+    return (((b[tag + 21] << 4) | (b[tag + 22] >> 4)) + 529) / ([44100, 48000, 32000][(b[id3 + 2] >> 2) & 3] / ({ 3: 1, 2: 2, 0: 4 }[(b[id3 + 1] >> 3) & 3] || 1));
+  }
+  return 0;
+}
 const Play = {
-  on: false, held: false, n: null, sound: null, turn: 0, each: 0, round: 0, from: 0, to: 0, fail: false,
+  on: false, held: false, n: null, sound: null, turn: 0, from: 0, to: 0, fail: false, parts: [],
   opt(k, v) { const d = { who: 'ar.alafasy', part: 'on', each: '1', loop: '1', speed: '1', gap: '' }; if (v === undefined) return localStorage[`qr_${k}`] || d[k]; localStorage[`qr_${k}`] = v; },
   // What is recited: on and on, or one verse, page, surah, juz or a passage the person chose.
   async bounds(n) {
@@ -188,26 +244,55 @@ const Play = {
     if (part === 'juz') return [Q.index.juz[v.juz - 1].n, (Q.index.juz[v.juz]?.n ?? 6236) - 1];
     if (part === 'own' && Play.own && Play.own.s === v.s) return [s.first + Play.own.a - 1, s.first + Play.own.b - 1]; return [n, 6235];
   },
-  async start(n) { Play.stop(true); Play.on = true; Play.fail = false; await waqfa.home('reciting', true); const [a, b] = await Play.bounds(n); Play.from = a; Play.to = b; Play.round = 1; Play.each = 1; if (n < a || n > b) n = a; Play.say(n); },
-  async say(n) {
-    const turn = ++Play.turn; Play.n = n; Play.held = false; Play.sound?.pause(); Play.sound = null; Play.show(true); const src = await waqfa.home('recite', n, Play.opt('who')); if (turn !== Play.turn || !Play.on) return;
-    if (!src) { Play.stop(); Play.fail = true; return player(); }
-    const a = (Play.sound = new Audio(src)); a.playbackRate = +Play.opt('speed'); a.onended = () => { if (turn !== Play.turn) return; const wait = Play.opt('gap') ? (a.duration / a.playbackRate) * 1000 : 0; Play.timer = setTimeout(() => turn === Play.turn && Play.next(), wait); }; a.onerror = () => { if (turn === Play.turn) { Play.stop(); Play.fail = true; player(); } };
-    if (!Play.held) a.play().catch(() => {}); player(); if (n < 6235) waqfa.home('recite', n + 1, Play.opt('who')); // the next one is ready in time
+  async start(n) { Play.stop(true); Play.on = true; Play.fail = false; await waqfa.home('reciting', true); const [a, b] = await Play.bounds(n); Play.from = a; Play.to = b; if (n < a || n > b) n = a; return Play.say(n); },
+  // The verses are joined into one stream without the silence at their edges, so a page or a surah sounds like one recording.
+  // 'parts' is what the stream holds, each with its place in it. 'plan' is the verse that comes after them.
+  async say(n, each = 1, round = 1) {
+    const turn = ++Play.turn; clearInterval(Play.clock); Play.sound?.pause(); Play.n = n; Play.held = false; Play.parts = []; Play.plan = { n, each, round }; Play.end = 1; Play.rest = 0; Play.work = Promise.resolve(); Play.show(true);
+    const box = (Play.box = new MediaSource()), a = (Play.sound = new Audio()), url = URL.createObjectURL(box); a.src = url; await new Promise((r) => box.addEventListener('sourceopen', r, { once: true })); URL.revokeObjectURL(url); if (turn !== Play.turn) return;
+    Play.buf = box.addSourceBuffer('audio/mpeg'); a.onerror = () => turn === Play.turn && Play.broke(); a.onended = () => turn === Play.turn && Play.stop();
+    await Play.feed(); if (turn !== Play.turn || !Play.parts.length) return; a.playbackRate = +Play.opt('speed'); a.currentTime = Play.parts[0].from; if (!Play.held) a.play().catch(() => {}); player(); Play.clock = setInterval(() => Play.tick(), 40);
   },
-  next() {
-    const many = (k) => (Play.opt(k) === 'on' ? Infinity : +Play.opt(k)); if (Play.each < many('each')) { Play.each++; return Play.say(Play.n); } Play.each = 1;
-    if (Play.n < Play.to) return Play.say(Play.n + 1); if (Play.round < many('loop')) { Play.round++; return Play.say(Play.from); } Play.stop();
+  broke() { Play.stop(); Play.fail = true; player(); },
+  after({ n, each, round }) {
+    const many = (k) => (Play.opt(k) === 'on' ? Infinity : +Play.opt(k)); if (each < many('each')) return { n, each: each + 1, round };
+    if (n < Play.to) return { n: n + 1, each: 1, round }; return round < many('loop') ? { n: Play.from, each: 1, round: round + 1 } : null;
   },
-  skip(by) { const n = Play.n + by; if (n >= 0 && n < 6236) { Play.each = 1; if (n < Play.from || n > Play.to) { Play.from = Math.min(Play.from, n); Play.to = Math.max(Play.to, n); } Play.say(n); } },
-  toggle() { if (!Play.on) return Play.start(Q.sel ?? Q.pages[0].from); Play.held = !Play.held; clearTimeout(Play.timer); if (Play.held) Play.sound?.pause(); else if (Play.sound && !Play.sound.ended) Play.sound.play().catch(() => {}); else Play.next(); waqfa.home('reciting', !Play.held); Play.show(); },
-  stop(quiet) { Play.turn++; clearTimeout(Play.timer); Play.sound?.pause(); Play.sound = null; const was = Play.on; Play.on = Play.held = false; if (!quiet) { if (was) waqfa.home('reciting', false); Play.show(); } },
+  // Changes to the stream wait for each other.
+  then(fn) { const turn = Play.turn; return (Play.work = Play.work.then(() => (turn === Play.turn ? fn(() => turn === Play.turn) : null)).catch(() => turn === Play.turn && Play.broke())); },
+  settled: (b) => new Promise((r) => (b.updating ? b.addEventListener('updateend', r, { once: true }) : r())),
+  dry: () => Play.sound.currentTime > Play.end - 0.4 && Play.sound.readyState < 3, // the stream has nothing more to play
+  // Keeps the next verse, and at least half a minute, ready ahead of the voice. With a pause to repeat after the reciter, one verse at a time.
+  feed: () => Play.then(async (live) => {
+    const b = Play.buf, now = () => (Play.parts.length ? Play.sound.currentTime : 0);
+    while (Play.plan && (Play.opt('gap') ? !Play.parts.length || Play.dry() : Play.parts.length < 2 || Play.parts.at(-2).from < now() || Play.end - now() < 30)) {
+      const p = Play.plan, x = await verseSound(p.n, Play.opt('who')); if (!live()) return; if (!x) { if (Play.parts.length && !Play.dry()) { Play.lost = true; return; } return Play.broke(); }
+      const old = Play.parts.find((q) => q.to > now() - 5)?.from; if (old > 1.1) { b.remove(0, old - 0.1); await Play.settled(b); if (!live()) return; Play.parts = Play.parts.filter((q) => q.to > old); }
+      const to = Play.end + x.end - x.start; b.appendWindowStart = 0; b.appendWindowEnd = to; b.appendWindowStart = Play.end; b.timestampOffset = Play.end - x.start; b.appendBuffer(x.bytes); await Play.settled(b); if (!live()) return;
+      Play.parts.push({ ...p, from: Play.end, to }); Play.end = to; Play.plan = Play.after(p); Play.lost = false; if (Play.plan) verseSound(Play.plan.n, Play.opt('who'));
+    }
+    if (!Play.plan && Play.box.readyState === 'open') Play.box.endOfStream();
+  }),
+  // A choice changed: the verse that is heard goes on, and what follows it is planned again.
+  replan: () => Play.then(async (live) => {
+    const t = Play.sound.currentTime, x = Play.parts.find((p) => t < p.to) || Play.parts.at(-1); if (!x) return; x.round = 1; Play.parts = Play.parts.filter((p) => p.from <= x.from); Play.end = x.to; Play.rest = 0; Play.plan = Play.after(x);
+    if (Play.buf.buffered.length && Play.buf.buffered.end(Play.buf.buffered.length - 1) > x.to + 0.03) { Play.buf.remove(x.to, Infinity); await Play.settled(Play.buf); } if (live()) Play.feed();
+  }),
+  tick() {
+    if (Play.held || !Play.parts.length) return; const t = Play.sound.currentTime, x = Play.parts.findLast((p) => t >= p.from - 0.02);
+    if (x && x !== Play.now) { Play.now = x; if (x.n !== Play.n) { Play.n = x.n; Play.show(true); } }
+    if (!Play.plan) return; if (!Play.opt('gap')) { if (!Play.lost || Play.dry()) { if (Play.parts.at(-1) === x || Play.end - t < 30) Play.feed(); } return; }
+    if (!Play.dry()) return; if (!Play.rest) Play.rest = performance.now() + ((Play.end - x.from) / Play.sound.playbackRate) * 1000; else if (performance.now() >= Play.rest) { Play.rest = 0; Play.feed().then(() => { Play.sound?.play().catch(() => {}); }); }
+  },
+  skip(by) { const n = Play.n + by; if (n >= 0 && n < 6236) { if (n < Play.from || n > Play.to) { Play.from = Math.min(Play.from, n); Play.to = Math.max(Play.to, n); } if (Play.held) waqfa.home('reciting', true); Play.say(n); } },
+  toggle() { if (!Play.on) return Play.start(Q.sel ?? Q.pages[0].from); Play.held = !Play.held; if (Play.held) Play.sound?.pause(); else Play.sound?.play().catch(() => {}); waqfa.home('reciting', !Play.held); Play.show(); },
+  stop(quiet) { Play.turn++; clearInterval(Play.clock); Play.sound?.pause(); Play.sound = null; Play.parts = []; const was = Play.on; Play.on = Play.held = false; if (!quiet) { if (was) waqfa.home('reciting', false); Play.show(); } },
   // The page turns with the recitation while the tab is open.
   async show(follow) { player(); if (tab !== 'quran' || !Q.q) return; if (follow && !shows(Play.n)) { const v = await waqfa.home('verse', Play.n); if (Play.on && Play.n === v.n) await goPage(v.page, 1); } if (follow) Q.open.add(Play.n); paint(); if (follow) document.querySelector('.book .on')?.scrollIntoView({ block: 'nearest' }); if (follow && Q.panel === 'verse') { Q.sel = Play.n; paint(); } if (Q.panel === 'verse') panel(); },
 };
 function player() {
   let bar = $('player'); const seen = tab === 'quran' || Play.on; document.body.classList.toggle('playing', seen); if (!bar) { bar = el('section', { id: 'player' }); document.body.append(bar); new ResizeObserver(() => document.body.style.setProperty('--pl', `${bar.offsetHeight}px`)).observe(bar); } bar.hidden = !seen; if (!seen || !Q.index) return;
-  const v = Play.n, s = v == null ? null : Q.index.surahs.findLastIndex((x) => x.first <= v), S = Q.index.surahs, again = () => { if (Play.on) { const n = Play.n; Play.bounds(n).then(([a, b]) => { Play.from = a; Play.to = b; Play.round = 1; }); } player(); };
+  const v = Play.n, s = v == null ? null : Q.index.surahs.findLastIndex((x) => x.first <= v), S = Q.index.surahs, again = () => { if (Play.on) { const n = Play.n; Play.bounds(n).then(([a, b]) => { Play.from = a; Play.to = b; Play.replan(); }); } player(); };
   const choose = (k, name, list, then = again) => el('label', {}, el('span', {}, L.t(name)), el('select', { id: `qr_${k}`, onchange: (e) => { Play.opt(k, e.target.value); then(); } }, ...list.map(([x, t]) => el('option', { value: x, selected: Play.opt(k) === x }, t)))), times = ['1', '2', '3', '5', '10', 'on'].map((x) => [x, x === 'on' ? L.t('qForever') : x === '1' ? L.t('qOnce') : L.t('qTimes', { n: x })]);
   const base = Play.on ? S[s] : Q.sel != null ? S[S.findLastIndex((x) => x.first <= Q.sel)] : Q.pages.length ? S[Q.q.surahsOn[Q.pages[0].page] - 1] : S[0], num = (k, lo, hi) => el('input', { type: 'number', id: `qr_${k}`, min: lo, max: hi, value: Play.own[k], 'aria-label': L.t(k === 'a' ? 'qFrom' : 'qTo'), onchange: (e) => { Play.own[k] = Math.min(hi, Math.max(lo, Math.round(+e.target.value) || lo)); if (Play.own.b < Play.own.a) Play.own[k === 'a' ? 'b' : 'a'] = Play.own[k]; again(); } });
   if (Play.opt('part') === 'own' && Play.own?.s !== S.indexOf(base) + 1) { const a = (Play.on ? v : Q.sel ?? base.first) - base.first + 1; Play.own = { s: S.indexOf(base) + 1, a: Math.max(1, a), b: Math.min(base.count, Math.max(1, a) + 4) }; if (Play.on) again(); }
@@ -219,7 +304,7 @@ function player() {
     Play.more ? el('div', { className: 'pl more' }, choose('part', 'qPart', ['on', 'verse', 'page', 'surah', 'juz', 'own'].map((x) => [x, L.t(`qa_${x}`)])), own, choose('loop', 'qLoop', times), choose('speed', 'qSpeed', ['0.75', '1', '1.25', '1.5'].map((x) => [x, `${x}×`]), () => { if (Play.sound) Play.sound.playbackRate = +Play.opt('speed'); }), choose('gap', 'qGap', [['', L.t('qGap0')], ['1', L.t('qGap1')]])) : '');
   if (active) $(active)?.focus();
 }
-waqfa.on('hush', () => { if (Play.on && !Play.held) { Play.held = true; clearTimeout(Play.timer); Play.sound?.pause(); Play.show(); } }); // a lock or a call: it waits where it was
+waqfa.on('hush', () => { if (Play.on && !Play.held) { Play.held = true; Play.sound?.pause(); Play.show(); } }); // a lock or a call: it waits where it was
 waqfa.on('mushaf', (p) => { if (Q.index) Q.index.fonts = p; const x = document.querySelector('.q-got'); if (x) { x.hidden = p.done >= p.of; x.textContent = L.t('qGot', { a: p.done, b: p.of }); } });
 addEventListener('resize', () => { clearTimeout(Q.sized); Q.sized = setTimeout(() => { if (tab === 'quran' && document.querySelector('.mu')) quran(); }, 150); });
 addEventListener('keydown', (e) => {

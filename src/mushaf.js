@@ -1,7 +1,7 @@
 'use strict';
 // What the reading page needs and is not part of the app: the fonts of the printed mushaf, recitations and tafsir.
 // Each file is downloaded once, when it is first needed, and is read from this PC after that.
-const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { pathToFileURL } = require('url');
+const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const fonts = require('./content/mushaf-fonts.json'), reciters = require('./content/reciters.json');
 const TAFSIR = ['ar.muyassar', 'ar.jalalayn', 'ar.waseet', 'ar.baghawi', 'ar.qurtubi'], MOST = 700 * 1024 * 1024; // the oldest recordings go when there are more than this
 const place = (...p) => path.join(app.getPath('userData'), ...p), waiting = new Map();
@@ -29,10 +29,10 @@ function tidy() {
   for (const r of reciters) { const d = place('recitations', r.id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
   let size = list.reduce((a, x) => a + x[1], 0); for (const x of list.sort((a, b) => a[0] - b[0])) { if (size <= MOST) break; try { fs.unlinkSync(x[2]); size -= x[1]; } catch {} }
 }
-// 'n' is the verse, from 0 to 6235.
+// The bytes of a verse. 'n' is the verse, from 0 to 6235.
 function recite(n, id) {
   const r = reciters.find((x) => x.id === id); if (!r) return null; const f = place('recitations', id, `${n + 1}.mp3`);
-  return once(f, async () => { if (!fs.existsSync(f)) { const b = await get(`https://cdn.islamic.network/quran/audio/${r.rate}/${id}/${n + 1}.mp3`); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return pathToFileURL(f).href; });
+  return once(f, async () => { let b = read(f); if (!b || !sound(b)) { b = await get(`https://cdn.islamic.network/quran/audio/${r.rate}/${id}/${n + 1}.mp3`); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return b; });
 }
 // Tafsir comes a surah at a time.
 async function tafsir(s, a, count, id) {
