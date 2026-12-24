@@ -1,5 +1,5 @@
 // The mushaf: pages, verses, search, bookmarks and recitation, in the real app. Run like e2e.js: node scripts/e2e-quran.js <screenshot dir>
-// It downloads the page fonts and a few recitations, as the app does. WAQFA_FONTS can name a folder that already has the fonts.
+// It downloads the page fonts and a few recitations, as the app does. WAQFA_FONTS and WAQFA_TAJWEED can name folders that already have the fonts of one colour and of tajweed.
 process.env.TZ = 'Europe/Istanbul';
 const { _electron } = require('playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')); fs.mkdirSync(shots, { recursive: true });
@@ -19,17 +19,30 @@ let last;
 
   // Without the internet the text stands in, and the pages come as soon as they can be downloaded.
   await offline(true); await home.click('[data-tab=quran]'); await home.waitForSelector('#qRetry'); assert.match(await home.textContent('.q-sheet'), /ٱلْعَـٰلَمِينَ|ٱلْعَٰلَمِينَ/); await shot('offline'); await offline(false);
-  if (process.env.WAQFA_FONTS) fs.cpSync(process.env.WAQFA_FONTS, path.join(dir, 'mushaf'), { recursive: true });
+  if (process.env.WAQFA_FONTS) fs.cpSync(process.env.WAQFA_FONTS, path.join(dir, 'mushaf'), { recursive: true }); if (process.env.WAQFA_TAJWEED) fs.cpSync(process.env.WAQFA_TAJWEED, path.join(dir, 'mushaf', 'tajweed'), { recursive: true });
   await home.click('#qRetry'); await home.waitForSelector('.pg'); await until(() => !document.querySelector('.book.wait') && document.fonts.check('20px QM1'), 'the first page was not drawn'); await shot('first');
 
   // Every page: 15 lines that fit the frame, each verse once, in order.
   const seen = await home.evaluate(async () => { const all = []; for (let p = 1; p < 605; p += 2) for (const x of await waqfa.home('mushaf', [p, p + 1])) all.push([x.from, x.to, x.lines.length, x.lines.flat().filter((r) => r[2] && r[0] !== 'b').map((r) => r[0])]); return all; });
   assert.equal(seen.length, 604); assert.deepEqual(seen.flatMap((x) => x[3]), Array.from({ length: 6236 }, (_, i) => i)); assert.ok(seen.every((x, i) => x[2] === (i < 2 ? 8 : 15) && x[3][0] === x[0] && x[3].at(-1) === x[1]));
-  for (const p of [3, 42, 255, 577, 604]) {
-    await home.evaluate((p) => goPage(p), p); await until((p) => document.querySelector('.pg footer b')?.textContent === arNum(p) && !document.querySelector('.book.wait') && document.fonts.check(`20px QM${Q.pages[0].font}`), `page ${p}`, p);
+  for (const p of [3, 42, 60, 255, 307, 577, 604]) {
+    await home.evaluate((p) => goPage(p), p); await until((p) => document.querySelector('.pg footer b')?.textContent === arNum(p) && !document.querySelector('.book.wait') && document.fonts.check(`20px ${family(fontOf(Q.pages[0]))}`), `page ${p}`, p);
     const f = await home.evaluate(() => { const g = document.querySelector('.lines').getBoundingClientRect(), b = document.querySelector('.book-in'); return { full: [...document.querySelectorAll('.ln')].filter((l, i) => Q.pages[0].widths[i] > 15000).map((l) => { const a = l.querySelector('[data-n]').getBoundingClientRect(), z = [...l.querySelectorAll('[data-n]')].at(-1).getBoundingClientRect(); return [(g.right - a.right) / g.width, (z.left - g.left) / g.width]; }), over: b.scrollHeight - b.clientHeight }; });
     assert.ok(f.over <= 0, `page ${p} fits`); for (const [a, b] of f.full) assert.ok(Math.abs(a) < 0.03 && Math.abs(b) < 0.03, `page ${p}: a line reaches ${a} and ${b}`);
   }
+
+  // The colours of tajweed: on at first, each rule can be left out, and without them the page is drawn as before.
+  const colours = () => home.evaluate(async () => { const x = document.createElement('canvas'), c = x.getContext('2d'); await new Promise((r) => requestAnimationFrame(r)); return { taj: !!document.querySelector('.pg.taj'), face: getComputedStyle([...document.querySelectorAll('.pg .ln')][14]).fontFamily, ink: $('tajInk').textContent.match(/--taj\{.*?override-colors:(.*?)\}/)[1].split(',') }; });
+  await home.evaluate(() => goPage(77)); await until(() => Q.pages[0].page === 77 && !document.querySelector('.book.wait'), 'page 77'); let c = await colours(); assert.ok(c.taj && c.face === 'QT77', JSON.stringify(c)); assert.notEqual(c.ink[6].split(' ')[1], c.ink[0].split(' ')[1]); assert.equal(c.ink[7].split(' ')[1], c.ink[0].split(' ')[1]); await shot('tajweed');
+  await home.evaluate(() => { Q.sel = null; Q.panel = 'mine'; panel(); }); await home.click('#rule_ghunna'); c = await colours(); assert.equal(c.ink[6].split(' ')[1], c.ink[0].split(' ')[1]); await home.click('#rule_ghunna');
+  await home.click('#qTaj'); await until(() => !document.querySelector('.pg.taj') && !document.querySelector('.book.wait') && document.querySelector('.pg'), 'one colour'); await home.click('#qTaj'); await until(() => document.querySelector('.pg.taj') && !document.querySelector('.book.wait'), 'the colours are back');
+  // The words in the small panels stand in the middle of them.
+  await home.evaluate(() => goPage(1)); await until(() => Q.pages[0].page === 1 && document.querySelector('.sura b'), 'page 1');
+  for (const x of await home.evaluate(() => [...document.querySelectorAll('.pg:not(.still) :is(.sura b,footer b)')].map((b) => { const t = b.firstChild, m = (pen.font = '100px "Amiri Quran"', pen.measureText(t.textContent)), f = parseFloat(getComputedStyle(b).fontSize) / 100, r = t.getBoundingClientRect(), line = r.top + r.height / 2 + ((m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2) * f, box = b.closest('.sura,footer').getBoundingClientRect(); return (line + ((m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2) * f - box.top - box.height / 2) / f / 100; }))) assert.ok(Math.abs(x) < 0.12, `the text is ${x} of a letter off the middle`);
+  assert.ok((await home.evaluate(() => [...document.querySelectorAll('.pg :is(.sura b,footer b) span')].map((x) => getComputedStyle(x).fontFamily))).every((x) => x.startsWith('"Amiri Quran"')));
+  await shot('panel');
+  // The ribbon keeps a page, and the list of marks shows it.
+  await home.evaluate(() => goPage(77)); await until(() => Q.pages[0].page === 77, 'page 77'); await home.click('.pg .ribbon >> nth=0'); await home.waitForSelector('.ribbon[aria-pressed=true]'); assert.deepEqual((await data()).pages, { 77: 1 }); await home.click('#q_marks'); await home.waitForSelector('#qMarks .dot.rib'); await shot('ribbon'); await home.click('.ribbon[aria-pressed=true]'); await until(() => !document.querySelector('.ribbon[aria-pressed=true]'), 'the ribbon is taken away'); assert.deepEqual((await data()).pages, {});
 
   // The signs in the edge: page 42 begins juz 3, page 176 has a sajda, and there are 240 quarters.
   const signs = async (p) => { await home.evaluate((p) => goPage(p), p); await until((p) => document.querySelector('.pg footer b')?.textContent === arNum(p), `page ${p}`, p); return home.evaluate(() => [...document.querySelectorAll('.sign')].map((x) => x.lastChild.textContent)); };
@@ -45,7 +58,7 @@ let last;
   await home.fill('#qFind', 'patience'); await home.waitForSelector('.hit-tr'); await home.press('#qFind', 'Escape'); await home.waitForSelector('#q_mine, .v-head');
 
   // Bookmarks and notes are kept, and come back with a backup.
-  await home.evaluate(() => goVerse(Q.index.surahs[17].first + 9)); await home.waitForSelector('.v-head h2:has-text("18:10")'); await home.click('.mk-green'); await until(() => document.querySelectorAll('.book [data-c=green]').length > 5, 'the bookmark shows on the page'); await home.fill('#qNote', 'The cave'); await home.locator('#qNote').blur(); await home.waitForTimeout(300);
+  await home.evaluate(() => goVerse(Q.index.surahs[17].first + 9)); await home.waitForSelector('.v-head h2:has-text("18:10")'); await home.click('.mk-green'); await until(() => document.querySelectorAll('.book [data-c=green]').length > 5, 'the bookmark shows on the page'); assert.equal(await home.locator('.pg .tab.mk-green').count(), 1); assert.equal(await home.evaluate(() => getComputedStyle(document.querySelector('.pg .w[data-c=green]')).backgroundImage + getComputedStyle(document.querySelector('.pg .w[data-c=green]')).backgroundColor), 'nonergba(0, 0, 0, 0)'); await home.fill('#qNote', 'The cave'); await home.locator('#qNote').blur(); await home.waitForTimeout(300);
   assert.deepEqual((await data()).marks, { '18:10': 'green' }); assert.deepEqual((await data()).notes, { '18:10': 'The cave' }); await home.click('#qShut'); await home.click('#q_marks'); await home.waitForSelector('#qMarks .it:has-text("The cave")'); await home.evaluate(() => goPage(1)); await home.click('#qMarks .it'); await home.waitForSelector('.v-head h2:has-text("18:10")');
   await home.click('#qCopy'); await home.waitForSelector('#qCopy.done'); assert.match(await app.evaluate(({ clipboard }) => clipboard.readText()), /18:10$/);
   // Tafsir
@@ -85,9 +98,13 @@ let last;
   // A choice made while it plays: the verse goes on, and a pause to repeat comes after it.
   await home.evaluate(() => Play.start(Q.index.surahs[107].first)); await until(() => Play.on && Play.sound?.currentTime > 1.3, 'it starts again'); const gap = await home.evaluate(async () => { const a = Play.sound, one = Play.parts[0]; localStorage.qr_gap = '1'; localStorage.qr_loop = '2'; await Play.replan(); const kept = a === Play.sound && Play.on, t = performance.now(); while (Play.n === one.n && Play.on) await new Promise((r) => setTimeout(r, 20)); const at = (performance.now() - t) / 1000; localStorage.qr_gap = ''; localStorage.qr_loop = '1'; await Play.replan(); return { kept, at, len: one.to - one.from, left: Play.parts.length, n: Play.n - one.n }; });
   assert.ok(gap.kept && gap.n === 1 && gap.at > gap.len * 1.4, JSON.stringify(gap)); await until(() => !Play.on, 'it ends');
-  await home.evaluate(() => { localStorage.qr_part = 'on'; localStorage.qr_each = '1'; }); await home.evaluate(() => Play.start(Q.index.surahs[0].first + 6)); await until(() => Q.pages[0].page === 2 && Play.n === 7, 'the page turns with the recitation');
+  await home.evaluate(() => { localStorage.qr_part = 'on'; localStorage.qr_each = '1'; }); await home.evaluate(() => goPage(1).then(() => Play.start(Q.index.surahs[0].first + 6))); await until(() => Q.pages[0].page === 2 && Play.n === 7, 'the page turns with the recitation');
+  // Nothing moves under the reader: not the page they turned to, not the scrolling. A button brings them to the verse.
+  await home.evaluate(() => Play.stop()); await size(1200, 660); await home.evaluate(() => goPage(3)); await until(() => Q.pages[0].page === 3 && !document.querySelector('.book.wait'), 'page 3'); await home.evaluate(() => { localStorage.qr_part = 'surah'; localStorage.qSize = '3'; quran().then(() => Play.start(Q.index.surahs[1].first + 5)); }); await until(() => Play.on && Play.n === Q.index.surahs[1].first + 5, 'it plays');
+  await home.waitForTimeout(600); await home.evaluate(() => { document.querySelector('.book-in').scrollTop = 1e5; }); await home.waitForTimeout(300); const down = await home.evaluate(() => document.querySelector('.book-in').scrollTop); assert.ok(down > 50); await home.evaluate(() => Play.skip(1)); await until(() => Play.n === Q.index.surahs[1].first + 6, 'the next verse'); await home.waitForTimeout(500); assert.equal(await home.evaluate(() => document.querySelector('.book-in').scrollTop), down);
+  await home.evaluate(() => goPage(100)); await home.waitForSelector('#qGoPlay'); await shot('go-to-verse'); await home.evaluate(() => Play.skip(1)); await until(() => Play.n === Q.index.surahs[1].first + 7, 'one more'); await home.waitForTimeout(500); assert.equal(await home.evaluate(() => Q.pages[0].page), 100); await home.click('#qGoPlay'); await until(() => Q.pages[0].page === 3 && !document.getElementById('qGoPlay'), 'back at the verse');
   // A lock stops it.
   await app.evaluate(() => global.waqfaTest.jump(90 * 60000)); await page('lock.html'); await until(() => Play.held && (!Play.sound || Play.sound.paused), 'the recitation stops when the lock opens');
-  assert.ok(fs.readdirSync(path.join(dir, 'mushaf')).filter((f) => f.endsWith('.woff2')).length > 2); console.log('fonts on this PC:', fs.readdirSync(path.join(dir, 'mushaf')).length);
+  assert.ok(fs.readdirSync(path.join(dir, 'mushaf', 'tajweed')).length > 6); console.log('fonts on this PC:', fs.readdirSync(path.join(dir, 'mushaf', 'tajweed')).length);
   assert.deepEqual(errs, []); console.log('mushaf ok'); await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
 })().catch(async (e) => { console.error(e); await last?.screenshot({ path: `${shots}/mushaf-failed.png` }).catch(() => {}); process.exit(1); });

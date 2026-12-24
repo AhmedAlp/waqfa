@@ -193,8 +193,8 @@ test('a verse, page, juz or surah is found by number or name, and verses by thei
   for (const q of ['yasin', 'Ya-Sin', 'Yâsîn', 'يس', 'surah yasin']) assert.equal(go(q)[0], 'surah 36:1 440', q); assert.equal(go('ص')[0], 'surah 38:1 453'); assert.deepEqual(go('18'), ['page 2:113 18', 'surah 18:1 293', 'juz 23:1 342']); for (const q of ['', '700', '3:999', '0', '115:1', 'zzzz']) assert.deepEqual(go(q), [], q);
   for (const q of ['الحي القيوم', 'الحيّ القيّوم']) assert.deepEqual(key(m.find(q)), ['2:255', '3:2'].concat(key(m.find(q)).slice(2))); for (const q of ['يا أيها الذين آمنوا', 'ياأيها الذين امنوا']) { const r = m.find(q); assert.equal(r.total, 89); assert.deepEqual(r.hits[0].words, [0, 1, 2]); }
   assert.ok(key(m.find('Ever-Living', c('quran-en'))).includes('2:255')); assert.ok(m.find('SABIR', c('quran-tr')).total > 5); assert.deepEqual(m.find('.*').hits, []); assert.equal(m.find('الله', null, 5).hits.length, 5); assert.equal(m.juz(m.at(2, 142)), 2); assert.equal(m.juz(m.at(2, 141)), 1);
-  assert.deepEqual(saved({ marks: { '2:255': 'gold', '1:1': 'pink', x: 'gold' }, notes: { '2:3': 'a', '2:4': 5, '2:5': ' ' } }), { marks: { '2:255': 'gold' }, notes: { '2:3': 'a' } }); assert.deepEqual(saved({}), {});
-  const B = require('../src/core/backup'), q = { page: 9, done: 0, marks: { '2:255': 'red' }, notes: { '18:10': 'x' } }; assert.deepEqual(B.read(B.pack({ settings: {}, log: {}, quran: q }, '1', 1)).quran, q);
+  assert.deepEqual(saved({ marks: { '2:255': 'gold', '1:1': 'pink', x: 'gold' }, notes: { '2:3': 'a', '2:4': 5, '2:5': ' ' } }), { marks: { '2:255': 'gold' }, notes: { '2:3': 'a' } }); assert.deepEqual(saved({}), {}); assert.deepEqual(saved({ pages: { 77: 1, 605: 1, x: 1 } }), { pages: { 77: 1 } });
+  const B = require('../src/core/backup'), q = { page: 9, done: 0, pages: { 77: 1 }, marks: { '2:255': 'red' }, notes: { '18:10': 'x' } }; assert.deepEqual(B.read(B.pack({ settings: {}, log: {}, quran: q }, '1', 1)).quran, q);
 });
 test('the reading goal keeps the place, counts the day and names a finish date', () => {
   const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');

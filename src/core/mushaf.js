@@ -57,11 +57,12 @@ class Mushaf {
     return { total, hits };
   }
 }
-// Bookmarks and notes, kept with the reading place: marks { '2:255': 'gold' }, notes { '2:255': 'text' }.
+// Bookmarks and notes, kept with the reading place: marks { '2:255': 'gold' }, notes { '2:255': 'text' }, pages { 77: 1 }.
 const KEY = /^\d{1,3}:\d{1,3}$/, obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 function saved(q) {
   const pick = (o, ok, fix = (v) => v) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => KEY.test(k) && ok(v)).slice(0, VERSES).map(([k, v]) => [k, fix(v)]));
   const marks = pick(q?.marks, (v) => COLOURS.includes(v)), notes = pick(q?.notes, (v) => typeof v === 'string' && v.trim(), (v) => v.slice(0, 2000));
-  return { ...(Object.keys(marks).length && { marks }), ...(Object.keys(notes).length && { notes }) };
+  const pages = Object.fromEntries(Object.keys(obj(q?.pages)).filter((p) => /^\d{1,3}$/.test(p) && +p >= 1 && +p <= 604).map((p) => [+p, 1]));
+  return { ...(Object.keys(pages).length && { pages }), ...(Object.keys(marks).length && { marks }), ...(Object.keys(notes).length && { notes }) };
 }
 module.exports = { Mushaf, saved, COLOURS, arabic, latin };

@@ -2,7 +2,7 @@
 // What the reading page needs and is not part of the app: the fonts of the printed mushaf, recitations and tafsir.
 // Each file is downloaded once, when it is first needed, and is read from this PC after that.
 const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const fonts = require('./content/mushaf-fonts.json'), reciters = require('./content/reciters.json'), qutb = require('./core/qutb'), surahs = require('./core/surahs');
+const fonts = require('./content/mushaf-fonts.json'), tajweed = require('./content/tajweed.json'), reciters = require('./content/reciters.json'), qutb = require('./core/qutb'), surahs = require('./core/surahs');
 const TAFSIR = ['ar.muyassar', 'ar.jalalayn', 'ar.waseet', 'ar.baghawi', 'ar.qurtubi', 'ar.qutb'], MOST = 700 * 1024 * 1024; // the oldest recordings go when there are more than this
 const place = (...p) => path.join(app.getPath('userData'), ...p), waiting = new Map();
 const read = (f) => { try { return fs.readFileSync(f); } catch { return null; } };
@@ -12,15 +12,17 @@ function once(key, fn) { if (!waiting.has(key)) waiting.set(key, fn().catch(() =
 async function get(url, ms = 60000, headers = {}) { const r = await net.fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit', headers }); if (!r.ok) throw Error(`${url}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); }
 
 const have = new Set(), sum = (b) => crypto.createHash('sha256').update(b).digest('hex');
-// 0 is the font of the surah names, 1 to 47 are the pages. A font that is not exactly the checked one is never shown.
-function font(n) {
-  const f = fonts.files[n]; if (!f) return null;
-  return once(`font${n}`, async () => { let b = read(place('mushaf', f.name)); if (!b || sum(b) !== f.sha256) { b = await get(fonts.from + f.name); if (sum(b) !== f.sha256) throw Error(f.name); keep(place('mushaf', f.name), b); } have.add(n); return b; });
+// 0 is the font of the surah names, 1 to 47 are the pages in one colour, and 't1' to 't604' the pages with the colours of tajweed. A font that is not exactly the checked one is never shown.
+const wanted = (id) => { const p = /^t(\d{1,3})$/.exec(id)?.[1]; if (p) { const f = tajweed.files[p - 1]; return f && { url: tajweed.from + f[0], file: ['mushaf', 'tajweed', f[0]], sha256: f[2] }; } const f = Number.isInteger(id) && fonts.files[id]; return f && { url: fonts.from + f.name, file: ['mushaf', f.name], sha256: f.sha256 }; };
+function font(id) {
+  const f = wanted(id); if (!f) return null;
+  return once(`font${id}`, async () => { let b = read(place(...f.file)); if (!b || sum(b) !== f.sha256) { b = await get(f.url); if (sum(b) !== f.sha256) throw Error(f.url); keep(place(...f.file), b); } have.add(id); return b; });
 }
-// The rest of the mushaf comes quietly after the first page, so that it opens without the internet later.
-let rest = false;
-async function all(step) { if (rest) return; rest = true; for (let n = 0; n < fonts.files.length; n++) if (!have.has(n)) { if (!(await font(n))) break; step(progress()); } rest = false; step(progress()); }
-const progress = () => ({ done: have.size, of: fonts.files.length });
+// The rest of the mushaf comes quietly after the first page, so that it opens without the internet later. Only the kind that is read is fetched.
+let rest = 0;
+const kind = (colour) => (colour ? [0, 1, ...tajweed.files.map((_, i) => `t${i + 1}`)] : fonts.files.map((_, i) => i));
+async function all(step, colour) { const me = ++rest; for (const id of kind(colour)) if (!have.has(id)) { if (me !== rest || !(await font(id))) break; step(progress(colour)); } if (me === rest) step(progress(colour)); }
+const progress = (colour) => { const list = kind(colour); return { done: list.filter((id) => have.has(id)).length, of: list.length }; };
 
 const sound = (b) => b.length > 1000 && (b.subarray(0, 3).toString('latin1') === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
 let kept = 0;
@@ -60,4 +62,4 @@ async function tafsir(s, a, count, id) {
   });
   return list ? { text: list[a - 1] } : null;
 }
-module.exports = { font, all, progress, recite, source, tafsir, reciters, TAFSIR };
+module.exports = { font, all, progress, recite, source, tafsir, reciters, TAFSIR, tajweed };
