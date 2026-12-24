@@ -7,7 +7,15 @@ const win = (id, cmd) => ps(`Add-Type 'using System;using System.Runtime.Interop
 (async () => {
   const app = await _electron.launch({ executablePath: require('electron'), args: [...process.argv.slice(2), path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')) } }), home = await app.firstWindow(), bad = [];
   await home.waitForSelector('input[type=password]'); const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down');
-  const own = (f) => app.evaluate(({ BrowserWindow }, f) => { const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')); f === 'show' ? (w.restore(), w.isMaximized() && w.unmaximize(), w.show(), w.setBounds({ x: 230, y: 0, width: 780, height: 560 }), w.focus()) : f === 'hide' ? w.hide() : w.minimize(); }, f);
+  // The app opens maximised and Windows undoes that a moment after it is asked, so a size set at once is lost. Ask until the window has it: a larger one would cover the strip.
+  const own = (f) => app.evaluate(async ({ BrowserWindow }, f) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')), want = { x: 230, y: 0, width: 780, height: 560 };
+    if (f !== 'show') return f === 'hide' ? w.hide() : w.minimize();
+    const fits = () => { const b = w.getBounds(); return !w.isMaximized() && !w.isMinimized() && Math.abs(b.x - want.x) < 20 && b.width < want.width + 40 && b.height < want.height + 60; };
+    w.restore(); w.show();
+    for (let i = 0; i < 20; i++) { if (w.isMaximized()) w.unmaximize(); else w.setBounds(want); await new Promise((r) => setTimeout(r, 300)); if (fits()) return w.focus(); }
+    throw new Error('the app window did not become small: ' + JSON.stringify([w.isMaximized(), w.isMinimized(), w.getBounds()]));
+  }, f);
   ps('(New-Object -ComObject Shell.Application).MinimizeAll()'); await home.evaluate(() => waqfa.home('wall', { wall: true, wallScene: 'quds' })); await wait(6000);
   const wall = app.windows().find((w) => w.url().includes('wall.html'));
   const look = async (name) => { await wait(3000); const n = strip(), s = await app.evaluate(() => global.waqfaTest.wall()), p = await Promise.race([wall.evaluate(() => `${document.visibilityState} paused=${v.paused} motion=${v.motion} ${document.getAnimations().map((a) => a.playState)}`), wait(4000).then(() => 'no answer')]); if (n < 4) console.log(`PHOTO ${name.replaceAll(' ', '-')} ${ps("Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $s=New-Object Drawing.Bitmap $i,512,384; $m=New-Object IO.MemoryStream; $s.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())")}`);
