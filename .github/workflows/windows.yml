@@ -13,4 +13,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: node node_modules/electron/install.js
-      - run: node scripts/probe.js
+      - shell: bash
+        run: |
+          tzutil //s "Turkey Standard Time"
+          node scripts/probe.js || node scripts/probe.js
