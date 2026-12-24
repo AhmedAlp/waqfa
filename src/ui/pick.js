@@ -11,8 +11,9 @@ const Pick = (() => {
   // The same verse from everyone: the first after the basmala.
   async function hear(r, b) {
     const was = sounding === r.id; hush(); if (was) return; sounding = r.id; press(b, true); if (Play.on && !Play.held) Play.toggle();
-    const bytes = await waqfa.home('recite', 1, r.id); if (sounding !== r.id) return; if (!bytes) { hush(); b.title = L.t('qNoSound'); return; }
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' })), a = (sample = new Audio(url)); a.onended = a.onerror = () => { URL.revokeObjectURL(url); if (sample === a) hush(); }; a.play().catch(hush);
+    const v = await verseSound(1, r.id); if (sounding !== r.id) return; if (!v) { hush(); b.title = L.t('qNoSound'); return; }
+    const out = new AudioContext({ sampleRate: Pcm.RATE }), data = out.createBuffer(2, v.size, Pcm.RATE), node = out.createBufferSource(); [v.l, v.r].forEach((x, k) => data.copyToChannel(Float32Array.from(x, (y) => y / 32768), k)); node.buffer = data; node.connect(out.destination);
+    const mine = (sample = { pause: () => out.close().catch(() => {}) }); node.onended = () => { if (sample === mine) hush(); }; node.start();
   }
   function open(title, body, extra = '') {
     hush(); box?.remove(); box = el('dialog', { className: 'pk', 'aria-label': title }, el('header', { className: 'pk-head' }, el('h2', {}, title), extra, tool('stop', 'close', { id: 'pkShut', onclick: () => box.close() })), body);
@@ -20,7 +21,7 @@ const Pick = (() => {
   }
   const picture = (r, i) => (r.photo ? `reciters/${r.photo.file}` : `photos/small/${(PLACE[r.at] || OTHER)[i % (PLACE[r.at] || OTHER).length]}.jpg`);
   function card(r, i) {
-    const on = Play.opt('who') === r.id, style = r.without ? L.t('pSome', { n: r.without.reduce((k, [a, b]) => k - (b - a + 1), 114) }) : r.style ? L.t(`p_${r.style}`) : L.t('pMurattal'), name = r.name.replace(/[,،].*$/, ''), hearIt = press(el('button', { className: 'pk-hear', 'aria-label': L.t('pHear', { s: r.name }), title: L.t('pHear', { s: r.name }), onclick: (e) => { e.stopPropagation(); hear(r, hearIt); } }, svg(GI.play), svg(GI.pause)), false);
+    const on = Play.opt('who') === r.id, style = r.style ? L.t(`p_${r.style}`) : L.t('pMurattal'), name = r.name.replace(/[,،].*$/, ''), hearIt = press(el('button', { className: 'pk-hear', 'aria-label': L.t('pHear', { s: r.name }), title: L.t('pHear', { s: r.name }), onclick: (e) => { e.stopPropagation(); hear(r, hearIt); } }, svg(GI.play), svg(GI.pause)), false);
     const go = press(el('button', { className: 'pk-face', onclick: () => { Play.opt('who', r.id); Play.fail = false; box.close(); if (Play.on) Play.say(Play.n); } }, el('img', { src: picture(r, i), alt: '', loading: 'lazy', title: r.photo ? L.t('pPhoto', { by: r.photo.by, lic: r.photo.license }) : '' }), r.photo ? '' : el('span', { className: 'pk-name', lang: 'ar', dir: 'rtl' }, r.ar.replace(/،.*$/, '')), r.photo || r.name !== r.ar ? el('b', {}, name) : '', el('small', {}, r.at ? `${style}${comma()}${L.t(`p_${r.at}`)}` : style)), on);
     return el('div', { className: `pk-card${on ? ' on' : ''}${r.photo ? '' : ' place'}` }, go, hearIt);
   }

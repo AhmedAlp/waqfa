@@ -222,19 +222,16 @@ function found(box) {
 // The voice of a verse as plain sound, ready to be joined to the next one (pcm.js).
 const ready = new Map();
 function verseSound(n, who) {
-  const k = `${who} ${n}`; if (!ready.has(k)) { ready.set(k, waqfa.home('recite', n, who).then(async (bytes) => {
-    if (!bytes) return null; const d = await new OfflineAudioContext(2, 1, Pcm.RATE).decodeAudioData(bytes.slice().buffer); return Pcm.trim(d.getChannelData(0), d.getChannelData(d.numberOfChannels > 1 ? 1 : 0));
+  const k = `${who} ${n}`; if (!ready.has(k)) { ready.set(k, waqfa.home('recite', n, who).then(async (got) => {
+    if (!got) return null; const d = await new OfflineAudioContext(2, 1, Pcm.RATE).decodeAudioData(got.bytes.slice().buffer), at = Math.round((got.from || 0) * Pcm.RATE), side = (k) => d.getChannelData(k).subarray(at, got.length ? at + Math.round(got.length * Pcm.RATE) : undefined); const v = Pcm.trim(side(0), side(d.numberOfChannels > 1 ? 1 : 0)); return got.flow ? { ...Pcm.tight(v), flow: true } : v;
   }).catch(() => null).then((x) => { if (!x) ready.delete(k); return x; })); if (ready.size > 4) ready.delete(ready.keys().next().value); }
   return ready.get(k);
 }
 // A surah opens with the basmala, but for the first, whose first verse it is, and the ninth, which has none. A few recordings hold it in the first verse already.
 const opens = (n, who) => { const s = Q.index.surahs.findIndex((x) => x.first === n); return s > 0 && s !== 8 && !Q.index.reciters.find((r) => r.id === who)?.basmala; };
-// One recording is not whole: these are the surahs, from and to, that it has not or that miss verses.
-const lacks = (n, who) => { const no = Q.index.reciters.find((r) => r.id === who)?.without, s = Q.index.surahs.findLastIndex((x) => x.first <= n) + 1; return !!no?.some(([a, b]) => s >= a && s <= b); };
 async function voice({ n, each }, who) {
-  if (lacks(n, who)) return null;
   if (each > 1 || Play.opt('part') === 'verse' || !opens(n, who)) return verseSound(n, who);
-  const [a, b] = await Promise.all([verseSound(0, who), verseSound(n, who)]); return a && b && Pcm.join(Pcm.last(a), b);
+  const [a, b] = await Promise.all([verseSound(0, who), verseSound(n, who)]); return a && b && Pcm.join(Pcm.last(a), { ...b, flow: false });
 }
 // Two reciters moved to another source in 0.18: under the first one's name was another recording.
 if (['ar.minshawimujawwad', 'ar.husarymujawwad'].includes(localStorage.qr_who)) localStorage.qr_who = localStorage.qr_who.replace('ar.', 'ea.');
@@ -258,7 +255,7 @@ const Play = {
     Play.buf = box.addSourceBuffer(Pcm.type); a.onerror = () => turn === Play.turn && Play.broke(); a.onended = () => turn === Play.turn && Play.stop(); Play.buf.appendBuffer(Pcm.head()); await Play.settled(Play.buf); if (turn !== Play.turn) return;
     await Play.feed(); if (turn !== Play.turn || !Play.parts.length) return; a.playbackRate = +Play.opt('speed'); if (!Play.held) a.play().catch(() => {}); player(); Play.clock = setInterval(() => Play.tick(), 40);
   },
-  broke() { const n = Play.plan?.n ?? Play.n; Play.stop(); Play.fail = lacks(n, Play.opt('who')) ? 'lacks' : true; player(); },
+  broke() { Play.stop(); Play.fail = true; player(); },
   after({ n, each, round }) {
     const many = (k) => (Play.opt(k) === 'on' ? Infinity : +Play.opt(k)); if (each < many('each')) return { n, each: each + 1, round };
     if (n < Play.to) return { n: n + 1, each: 1, round }; return round < many('loop') ? { n: Play.from, each: 1, round: round + 1 } : null;
@@ -308,7 +305,7 @@ function player() {
   const own = Play.opt('part') === 'own' ? el('span', { className: 'own' }, el('span', {}, base.name), num('a', 1, base.count), el('span', {}, '–'), num('b', 1, base.count)) : '';
   const active = document.activeElement?.closest('#player') ? document.activeElement.id : '';
   bar.replaceChildren(el('div', { className: 'pl' }, el('div', { className: 'pl-go', dir: 'ltr' }, tool('prev', 'qPrevV', { disabled: !Play.on, id: 'plPrev', onclick: () => Play.skip(-1) }), tool(Play.on && !Play.held ? 'pause' : 'play', Play.on && !Play.held ? 'qPause' : 'qListen', { className: 'ib go', id: 'plPlay', onclick: () => Play.toggle() }), tool('next', 'qNextV', { disabled: !Play.on, id: 'plNext', onclick: () => Play.skip(1) })),
-    el('button', { className: 'pl-at', id: 'plAt', disabled: !Play.on, onclick: () => { const go = () => goVerse(Play.n); if (tab === 'quran') go(); else { tab = 'quran'; refresh().then(() => setTimeout(go, 200)); } } }, Play.fail === 'lacks' ? L.t('qLacks') : Play.fail ? L.t('qNoSound') : Play.on ? `${S[s].name} ${s + 1}:${v - S[s].first + 1}` : L.t('qStartAt', { v: `${base.name} ${S.indexOf(base) + 1}:${(Q.sel ?? Q.pages[0]?.from ?? 0) - base.first + 1}` })),
+    el('button', { className: 'pl-at', id: 'plAt', disabled: !Play.on, onclick: () => { const go = () => goVerse(Play.n); if (tab === 'quran') go(); else { tab = 'quran'; refresh().then(() => setTimeout(go, 200)); } } }, Play.fail ? L.t('qNoSound') : Play.on ? `${S[s].name} ${s + 1}:${v - S[s].first + 1}` : L.t('qStartAt', { v: `${base.name} ${S.indexOf(base) + 1}:${(Q.sel ?? Q.pages[0]?.from ?? 0) - base.first + 1}` })),
     Pick.reciter(), choose('each', 'qEach', times), el('button', { id: 'plMore', 'aria-expanded': !!Play.more, onclick: () => { Play.more = !Play.more; player(); } }, svg(GI.more), L.t('qMore')), Play.on ? tool('stop', 'qStop', { id: 'plStop', onclick: () => Play.stop() }) : ''),
     Play.more ? el('div', { className: 'pl more' }, choose('part', 'qPart', ['on', 'verse', 'page', 'surah', 'juz', 'own'].map((x) => [x, L.t(`qa_${x}`)])), own, choose('loop', 'qLoop', times), choose('speed', 'qSpeed', ['0.75', '1', '1.25', '1.5'].map((x) => [x, `${x}×`]), () => { if (Play.sound) Play.sound.playbackRate = +Play.opt('speed'); }), choose('gap', 'qGap', [['', L.t('qGap0')], ['1', L.t('qGap1')]])) : '');
   if (active) $(active)?.focus();

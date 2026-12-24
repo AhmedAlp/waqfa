@@ -288,8 +288,21 @@ test('verses are joined without a hole: a steady voice stays steady across the j
 test('the basmala before a surah joins the verse and leaves out what is said before it', () => {
   const Pcm = require('../src/ui/pcm.js'), tone = (parts) => { const o = new Int16Array(parts.reduce((a, [s]) => a + Math.round(s * Pcm.RATE), 0)); let k = 0; for (const [s, on] of parts) for (let i = 0; i < Math.round(s * Pcm.RATE); i++, k++) o[k] = on ? Math.round(9000 * Math.sin(k / 9)) : 0; return { l: o, r: o, size: o.length }; };
   const two = tone([[3, 1], [1.5, 0], [2, 1]]), one = tone([[2, 1], [0.6, 0], [1, 1]]); assert.ok(Math.abs(Pcm.last(two).size / Pcm.RATE - 2) < 0.05); assert.equal(Pcm.last(one), one);
+  assert.ok(Math.abs(Pcm.tight(two).size / Pcm.RATE - 5.7) < 0.05); assert.equal(Pcm.tight(one).size, one.size);
   const j = Pcm.join(one, two); assert.equal(j.size, one.size + two.size - Pcm.OVER); assert.equal(j.l.length, j.size); assert.equal(j.l[1000], one.l[1000]); assert.equal(j.l[j.size - 1000], two.l[two.size - 1000]);
 });
 test('every reciter has a source and an own name', () => {
-  const { reciters, source } = require('../src/mushaf.js'); assert.equal(new Set(reciters.map((r) => r.id)).size, reciters.length); for (const r of reciters) { assert.ok(r.en && r.tr && r.ar && !!r.folder !== !!r.rate, r.id); assert.match(source(r, 261, [2, 255]), r.folder ? /^https:\/\/everyayah\.com\/data\/[\w.-]+\/002255\.mp3$/ : /^https:\/\/cdn\.islamic\.network\/quran\/audio\/\d+\/ar\.\w+\/262\.mp3$/); }
+  const { reciters, source } = require('../src/mushaf.js'); assert.equal(new Set(reciters.map((r) => r.id)).size, reciters.length); for (const r of reciters) { assert.ok(r.en && r.tr && r.ar && !!r.folder !== !!r.rate, r.id); if (r.read) { assert.match(r.folder, /^[a-z-]+\/r\d$/); continue; } assert.match(source(r, 261, [2, 255]), r.folder ? /^https:\/\/everyayah\.com\/data\/[\w.-]+\/002255\.mp3$/ : /^https:\/\/cdn\.islamic\.network\/quran\/audio\/\d+\/ar\.\w+\/262\.mp3$/); }
+});
+
+test('a verse is cut out of the recording of a whole surah', () => {
+  const S = require('../src/core/surahs.js'), one = (k) => { const b = Buffer.alloc(k % 2 ? 418 : 417); b.set([0xff, 0xfb, k % 2 ? 0x92 : 0x90, 0]); b.writeUInt16BE(k, 10); return b; }, song = Buffer.concat(Array.from({ length: 2000 }, (_, k) => one(k))), id3 = Buffer.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 2, 4]), file = Buffer.concat([id3, Buffer.alloc(260), song]);
+  assert.equal(S.tag(file), 270); assert.equal(S.tag(song), 0); const s = S.shape(file.subarray(270, 12000), 270); assert.deepEqual(s, { at: 270, rate: 128, hz: 44100, count: 1152 });
+  const [i, j] = S.range(s, 20, 24), c = S.cut(s, file.subarray(i, j + 1), i, 20, 24), k = c.bytes.readUInt16BE(10); assert.ok(Math.abs((k * 1152) / 44100 + c.from - 20) < 0.03, `${k} ${c.from}`); assert.equal(c.length, 4); assert.ok(c.bytes.length > 64000);
+  const low = Buffer.from([0xff, 0xf3, 0xa0, 0xc4]); assert.deepEqual(S.frame(low, 0), { size: 313, rate: 96, hz: 22050, count: 576 }); assert.equal(S.frame(Buffer.from([0xff, 0xff, 0xff, 0xff]), 0), null);
+  const t = (...x) => x.map(([a, b], ayah) => ({ ayah, start_time: a, end_time: b })); assert.deepEqual(S.times(t([0, 900], [1000, 4000], [4000, 7000], [7500, 9000], [15000, 16000]), 4), [[1, 4.03], [4, 7.53], [7.5, 9.3], [15, 16.3]]); assert.equal(S.times(t([0, 900], [1000, 4000]), 2), null); assert.equal(S.times({}, 1), null);
+});
+test('a verse that runs on into the next one joins without a mark', () => {
+  const Pcm = require('../src/ui/pcm.js'), x = Int16Array.from({ length: 44100 }, (_, i) => 9000 * Math.sin(i / 9)), v = (a, b) => ({ l: x.slice(a, b), r: x.slice(a, b), size: b - a, flow: true }), a = v(0, 20000), b = v(20000 - Pcm.OVER, 44100);
+  const one = Pcm.part(a, 0, a.size - Pcm.OVER, null)[0], two = Pcm.part(b, 0, b.size, Pcm.tail(a))[0]; for (let i = 0; i < 9000; i++) assert.ok(Math.abs(two[i] - x[one.length + i]) <= 1, String(i));
 });
