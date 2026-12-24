@@ -1,0 +1,3 @@
+html[data-waqfa~=cover] img:not([data-wq]),html[data-waqfa~=cover] video:not([data-wq]),html[data-waqfa~=cover] [style*="background-image"]:not([data-wq]){opacity:0!important}
+html[data-waqfa] [data-wq=bad]{filter:blur(36px) saturate(.4)!important;clip-path:inset(0)!important}
+html[data-waqfa~=hide] [data-wq=bad]{filter:none!important;visibility:hidden!important}

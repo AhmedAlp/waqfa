@@ -1,10 +1,12 @@
 'use strict';
+// Started by Windows as administrator to write or remove the blocking of adult sites: nothing else of the app may run then.
+{ const x = process.argv.find((a) => a.startsWith('--shield=')); if (x) process.exit(require('./shield-admin').run(x)); }
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMonitor, nativeImage, nativeTheme, dialog, clipboard } = require('electron');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), shield = require('./shield'), Shield = require('./core/shield'), blur = require('./blur'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -32,7 +34,7 @@ function load() {
   let d = {};
   try { d = JSON.parse(fs.readFileSync(file(), 'utf8')); }
   catch (e) { if (e.code !== 'ENOENT') try { fs.renameSync(file(), `${file()}.broken-${Date.now()}`); } catch {} }
-  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, auth: d.auth || null };
+  data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, shield: { on: false, youtube: 'strict', offAt: 0, ...d.shield }, auth: d.auth || null };
   if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // some pictures of older versions are gone
   if (data.settings.scene !== 'auto' && !Scenes.ALL.includes(data.settings.scene)) data.settings.scene = 'auto'; if (!METHODS.includes(data.settings.method)) data.settings.method = defaults.method;
   nativeTheme.themeSource = ['light', 'dark'].includes(data.settings.theme) ? data.settings.theme : 'system';
@@ -330,9 +332,10 @@ function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], careEvery: [15, 120], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'eyes', 'water', 'stretch', 'weekly', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['blur', 'blurHide', 'blurCover', 'blurVideo', 'hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'eyes', 'water', 'stretch', 'weekly', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (sceneOk(s.scene)) o.scene = s.scene;
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
+  if (['light', 'normal', 'strict'].includes(s.blurLevel)) o.blurLevel = s.blurLevel; if (typeof s.blurSkip === 'string') o.blurSkip = blur.sites(s.blurSkip).join(', ');
   if (S[s.language]) o.language = s.language;
   if (METHODS.includes(s.method)) o.method = s.method;
   for (const p of PRAYERS) { if (s.lockPrayers && p in s.lockPrayers) o.lockPrayers[p] = !!s.lockPrayers[p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
@@ -345,7 +348,7 @@ function installUpdate() { if (engine.state.session) return false; save(); retur
 function startup() { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: data.settings.startWithWindows, args: ['--hidden'] }); }
 function apply(s) {
   Object.assign(data.settings, s); engine.settings = data.settings;
-  startup(); if (data.auth) needVoices();
+  startup(); if (data.auth) { needVoices(); blur.set(data.settings); }
 }
 onHome('info', () => {
   if (!data.auth) return { setup: true, now: now(), times: skyTimes(), lang: L().code, cities: Object.keys(CITIES), settings: data.settings };
@@ -384,6 +387,34 @@ onHome('week', (n) => {
   if (!Number.isInteger(n) || n < 0 || n > 520) return null; const t = now(), today = dateKey(new Date(t)), times = skyTimes(), due = PRAYERS.filter((p) => times[p] <= t), from = stats.next(stats.monday(today), -7 * n);
   return { now: stats.week(data.log, from, today, due), before: stats.week(data.log, stats.next(from, -7), today, due) };
 });
+// ---- blocking adult sites, for the whole PC (src/shield.js) ----
+// Making it stricter is free. Switching it off takes the password, then a wait, and then a second click.
+const handleOf = () => (home && !home.isDestroyed() && process.platform === 'win32' ? home.getNativeWindowHandle().readBigUInt64LE() : 0), stage = () => Shield.state(data.shield, now());
+function shieldView() {
+  const s = data.shield, up = shield.look(); if (up && !s.on) { s.on = true; s.youtube = up.youtube; save(); } // the settings were lost, the blocking was not
+  if (s.offAt && stage() === 'on') { s.offAt = 0; save(); }
+  return { stage: stage(), up: !!up, old: shield.old(), youtube: s.youtube, offAt: s.offAt, sites: shield.sites(), wait: Shield.WAIT / 60000 };
+}
+async function shieldOn(level) {
+  const why = await shield.on(level, handleOf()); if (!why || why === 'part') { Object.assign(data.shield, { on: true, youtube: level }); save(); } return { why, view: shieldView() };
+}
+onHome('shield', shieldView);
+onHome('blur', () => blur.view());
+onHome('blurCopy', (what) => { const x = { folder: blur.view().folder, chrome: 'chrome://extensions', edge: 'edge://extensions' }[what]; if (x) clipboard.writeText(x); return !!x; });
+onHome('shieldOn', (level) => (Shield.LEVELS.includes(level) && (level === 'strict' || stage() === 'off') ? shieldOn(level) : null));
+onHome('shieldEase', (password) => (passwordOk(password) ? shieldOn('moderate') : null));
+onHome('shieldFix', () => (data.shield.on ? shieldOn(data.shield.youtube) : null));
+onHome('shieldAsk', (password) => { if (!passwordOk(password) || stage() !== 'on') return false; data.shield.offAt = now() + Shield.WAIT; save(); return true; });
+onHome('shieldKeep', () => { data.shield.offAt = 0; save(); return shieldView(); });
+onHome('shieldOff', async () => {
+  if (stage() !== 'open') return null; const why = await shield.off(handleOf()); if (!shield.look()) { Object.assign(data.shield, { on: false, offAt: 0 }); save(); } return { why, view: shieldView() };
+});
+// Another program, or an update of the list, can leave the PC without the full blocking. The app says so once each time it happens.
+let shieldTold = '';
+async function watchShield() {
+  if (data.auth) { shieldView(); if (data.shield.on) { await shield.check(); const v = shieldView(), lack = !v.up ? 'gone' : v.old ? 'old' : ''; if (lack && lack !== shieldTold) openCard({ sound: 'remind', title: L().t(v.up ? 'shOldT' : 'shGoneT'), text: L().t(v.up ? 'shOldL' : 'shGoneL'), act: 'shield', actText: L().t('shOpen') }); shieldTold = lack; } }
+  setTimeout(watchShield, 10 * 60000);
+}
 // ---- backup: chosen first, put in place only with the password ----
 let chosen = null;
 onHome('backup', async () => {
@@ -473,13 +504,13 @@ app.whenReady().then(() => {
   const rebuild = () => { if (locks.length && builtFor !== monitors()) { closeLocks(); sync(); } };
   screen.on('display-added', rebuild); screen.on('display-removed', rebuild); screen.on('display-metrics-changed', rebuild);
   if (!data.auth || !process.argv.includes('--hidden')) openHome();
-  if (data.auth) startup();
+  blur.start(path.join(app.getPath('userData'), 'browser-extension')); if (data.auth) { startup(); blur.set(data.settings); }
   updater.start(() => { updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'update'); });
   voices.start(() => { wallpaper.push(); if (show && !show.isDestroyed()) show.webContents.send('wall'); if (home && !home.isDestroyed()) home.webContents.send('changed', 'voices'); }); if (data.auth) needVoices();
   muteKey = globalShortcut.register(MUTE_KEY, muteByKey);
   watchCalls(); wallpaper.start(wallView); if (data.auth && data.settings.wall) wallpaper.set(true);
   updateTray(); beat(); if (data.auth) sync();
   powerMonitor.on('lock-screen', () => { signedOut = true; }); powerMonitor.on('unlock-screen', () => { signedOut = false; raiseLocks(); });
-  setInterval(beat, 1000); setInterval(raiseLocks, 300);
+  setTimeout(watchShield, 20000); setInterval(beat, 1000); setInterval(raiseLocks, 300);
 });
 if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sees: () => ({ full: full(), spot: cardSpot()?.id ?? null, by: screenState.hiddenBy(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; }, get raises() { return raises; }, flaws: () => locks.map((w) => screenState.flaw(w)), sizes: () => locks.map((w) => ({ win: w.getBounds(), screen: screen.getDisplayMatching(w.getBounds()).bounds, scale: screen.getPrimaryDisplay().scaleFactor })) };
