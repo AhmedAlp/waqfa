@@ -193,8 +193,8 @@ test('a verse, page, juz or surah is found by number or name, and verses by thei
   for (const q of ['yasin', 'Ya-Sin', 'Yâsîn', 'يس', 'surah yasin']) assert.equal(go(q)[0], 'surah 36:1 440', q); assert.equal(go('ص')[0], 'surah 38:1 453'); assert.deepEqual(go('18'), ['page 2:113 18', 'surah 18:1 293', 'juz 23:1 342']); for (const q of ['', '700', '3:999', '0', '115:1', 'zzzz']) assert.deepEqual(go(q), [], q);
   for (const q of ['الحي القيوم', 'الحيّ القيّوم']) assert.deepEqual(key(m.find(q)), ['2:255', '3:2'].concat(key(m.find(q)).slice(2))); for (const q of ['يا أيها الذين آمنوا', 'ياأيها الذين امنوا']) { const r = m.find(q); assert.equal(r.total, 89); assert.deepEqual(r.hits[0].words, [0, 1, 2]); }
   assert.ok(key(m.find('Ever-Living', c('quran-en'))).includes('2:255')); assert.ok(m.find('SABIR', c('quran-tr')).total > 5); assert.deepEqual(m.find('.*').hits, []); assert.equal(m.find('الله', null, 5).hits.length, 5); assert.equal(m.juz(m.at(2, 142)), 2); assert.equal(m.juz(m.at(2, 141)), 1);
-  assert.deepEqual(saved({ marks: { '2:255': 'gold', '1:1': 'pink', x: 'gold' }, notes: { '2:3': 'a', '2:4': 5, '2:5': ' ' } }), { marks: { '2:255': 'gold' }, notes: { '2:3': 'a' } }); assert.deepEqual(saved({}), {});
-  const B = require('../src/core/backup'), q = { page: 9, done: 0, marks: { '2:255': 'red' }, notes: { '18:10': 'x' } }; assert.deepEqual(B.read(B.pack({ settings: {}, log: {}, quran: q }, '1', 1)).quran, q);
+  assert.deepEqual(saved({ marks: { '2:255': 'gold', '1:1': 'pink', x: 'gold' }, notes: { '2:3': 'a', '2:4': 5, '2:5': ' ' } }), { marks: { '2:255': 'gold' }, notes: { '2:3': 'a' } }); assert.deepEqual(saved({}), {}); assert.deepEqual(saved({ pages: { 77: 1, 605: 1, x: 1 } }), { pages: { 77: 1 } });
+  const B = require('../src/core/backup'), q = { page: 9, done: 0, pages: { 77: 1 }, marks: { '2:255': 'red' }, notes: { '18:10': 'x' } }; assert.deepEqual(B.read(B.pack({ settings: {}, log: {}, quran: q }, '1', 1)).quran, q);
 });
 test('the reading goal keeps the place, counts the day and names a finish date', () => {
   const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');
@@ -326,4 +326,12 @@ test('the blur: each level is stricter than the one before, and sites are read h
   const { bad } = require('../src/extension/level.js'), { sites } = require('../src/blur.js'), all = [[0, 0, 0.95, 0.03, 0.02], [0, 0.02, 0.2, 0.08, 0.7], [0, 0.1, 0.2, 0.5, 0.2], [0, 0, 0.05, 0.9, 0.05]];
   assert.deepEqual(['light', 'normal', 'strict'].map((l) => all.map((p) => bad(p, l))), [[false, false, false, true], [false, false, true, true], [false, true, true, true]]); assert.equal(bad(all[3], 'unknown'), true);
   assert.deepEqual(sites('https://www.GitHub.com/a?b, docs.example.org;  *.site.co.uk\nlocalhost:3000 <x> github.com'), ['github.com', 'docs.example.org', 'site.co.uk', 'localhost']); assert.deepEqual(sites(''), []);
+});
+test('the colours of a page font are written into both kinds of file, and nothing else changes', () => {
+  const zlib = require('zlib'), { tint } = require('../src/core/palette'), other = Buffer.from('glyphs that stay as they are'), pal = Buffer.alloc(16 + 16); [0, 2, 2, 4].forEach((v, i) => pal.writeUInt16BE(v, i * 2)); pal.writeUInt32BE(16, 8); pal.writeUInt16BE(2, 14); pal.fill(9, 16);
+  const want = Buffer.from([0x33, 0x22, 0x11, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), inks = ['#112233', null];
+  const body = zlib.brotliCompressSync(Buffer.concat([other, pal])), head = Buffer.alloc(48); head.write('wOF2'); head.writeUInt16BE(2, 12); head.writeUInt32BE(body.length, 20); const dir = Buffer.from([0, other.length, 35, pal.length]);
+  const two = tint(Buffer.concat([head, dir, body]), inks), data = zlib.brotliDecompressSync(two.subarray(52, 52 + two.readUInt32BE(20))); assert.equal(two.readUInt32BE(8), two.length); assert.deepEqual(data.subarray(0, other.length), other); assert.deepEqual(data.subarray(-16), want);
+  const h = Buffer.alloc(64); h.write('wOFF'); h.writeUInt16BE(1, 12); h.write('CPAL', 44); const packed = zlib.deflateSync(pal); [64, packed.length, pal.length].forEach((v, i) => h.writeUInt32BE(v, 48 + i * 4));
+  const one = tint(Buffer.concat([h, packed]), inks), at = one.readUInt32BE(48); assert.equal(one.readUInt32BE(8), one.length); assert.deepEqual(one.subarray(at + 16, at + 32), want); assert.throws(() => tint(one, ['#112233']));
 });
