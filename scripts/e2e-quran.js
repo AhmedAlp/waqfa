@@ -3,12 +3,13 @@
 process.env.TZ = 'Europe/Istanbul';
 const { _electron } = require('playwright-core'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots')), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'waqfa')); fs.mkdirSync(shots, { recursive: true });
+let last;
 (async () => {
   const app = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', path.join(__dirname, '..')], env: { ...process.env, WAQFA_DATA: dir } });
   const page = async (name) => { for (let i = 0; i < 100; i++) { const p = app.windows().find((w) => w.url().includes(name)); if (p) return p; await new Promise((r) => setTimeout(r, 100)); } throw Error('no ' + name); };
-  const home = await page('home.html'), errs = []; home.on('pageerror', (e) => errs.push(e.message)); home.setDefaultTimeout(20000);
+  const home = await page('home.html'), errs = []; last = home; home.on('pageerror', (e) => errs.push(e.message)); home.setDefaultTimeout(20000);
   const shot = async (n) => { await home.waitForTimeout(400); await home.screenshot({ path: `${shots}/mushaf-${n}.png` }); }, data = () => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaTest.data.quran)));
-  const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')).setContentSize(w, h), [w, h]), offline = (on) => app.evaluate(({ session }, on) => (on ? session.defaultSession.enableNetworkEmulation({ offline: true }) : session.defaultSession.disableNetworkEmulation()), on);
+  const size = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('home.html')).setContentSize(w, h), [w, h]), offline = (on) => app.evaluate(({ session }, on) => session.defaultSession.webRequest.onBeforeRequest(...(on ? [{ urls: ['https://*/*'] }, (_, done) => done({ cancel: true })] : [null])), on);
   const until = async (fn, why, arg) => home.waitForFunction(fn, arg).catch(() => { throw Error(why); }), sel = () => home.evaluate(() => Q.sel), at = (s, a) => home.evaluate(([s, a]) => Q.index.surahs[s - 1].first + a - 1, [s, a]);
   await app.evaluate(() => { global.waqfaTest.idle(0); global.waqfaTest.to(+new Date('2026-12-22T14:00:00+03:00')); });
   const pw = home.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await home.click('button:text-is("Start")'); await home.click('text=I wrote it down'); await home.waitForSelector('.arch'); await size(1200, 810);
@@ -57,4 +58,4 @@ const shots = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'shots'))
   await app.evaluate(() => global.waqfaTest.jump(90 * 60000)); await page('lock.html'); await until(() => Play.held && (!Play.sound || Play.sound.paused), 'the recitation stops when the lock opens');
   assert.ok(fs.readdirSync(path.join(dir, 'mushaf')).filter((f) => f.endsWith('.woff2')).length > 2); console.log('fonts on this PC:', fs.readdirSync(path.join(dir, 'mushaf')).length);
   assert.deepEqual(errs, []); console.log('mushaf ok'); await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch(async (e) => { console.error(e); await last?.screenshot({ path: `${shots}/mushaf-failed.png` }).catch(() => {}); process.exit(1); });
