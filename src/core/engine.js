@@ -14,7 +14,7 @@ class Engine {
   constructor({ settings, state, log }) {
     this.settings = settings;
     this.log = log; this.fasting = () => false; // set by main.js
-    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
+    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, careMs: 0, cared: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
   }
 
   day(key) { return (this.log[key] = this.log[key] || { prayers: {}, breaks: { taken: 0, skipped: 0 } }); }
@@ -105,6 +105,12 @@ class Engine {
     if (idleMs < MIN) st.remindMs += activeMs;
     const extra = w && s.lockPrayers[w.name] && st.prayers[w.key]?.until > now && !st.prayers[w.key].released;
     if (s.dhikr && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done) { st.remindMs = 0; out.push({ remind: true }); }
+    // Eyes, water and stretching take turns. Not beside a dhikr, and not when the walk is near.
+    if (idleMs < MIN) st.careMs += activeMs; else if (idleMs >= AWAY * MIN) st.careMs = 0;
+    const care = ['eyes', 'water', 'stretch'].filter((k) => s[k] && !(k === 'water' && this.fasting(now)));
+    if (care.length && st.careMs >= s.careEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done && !onCall) {
+      if (out.some((x) => x.remind)) st.careMs -= 5 * MIN; else { st.careMs = 0; if (!s.breakEnabled || st.workMs < (this.every(now) - 5) * MIN) out.push({ care: care[st.cared++ % care.length] }); }
+    }
     if (b) { if (now >= b.at && !prayerSoon && !onCall && this.clear(now, b, held, out)) this.startBreak(now, b); }
     else {
       const today = dateKey(new Date(now));

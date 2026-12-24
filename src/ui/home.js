@@ -36,7 +36,7 @@ const head = (title, sub, ...side) => el('header', { className: 'head' }, el('di
 addEventListener('resize', sky);
 document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; draft = null; refresh(); }));
 waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes', 'quran', 'owed'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
-waqfa.on('ask', (a) => (a.startsWith('tab:') ? (tab = a.slice(4), draft = null, tab === 'kahf' ? (tab = 'quran', readKahf()) : refresh()) : a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
+waqfa.on('ask', (a) => (a.startsWith('tab:') ? (tab = a.slice(4), draft = null, tab === 'kahf' ? (tab = 'quran', readKahf()) : tab === 'week' ? (tab = 'stats', stWeek = 1, refresh()) : refresh()) : a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
 const kind = (e) => (e?.status === 'prayed' ? e.place || 'prayed' : e?.status || 'none');
 function marks(date, name) {
@@ -101,7 +101,10 @@ function scenes() {
     el('div', { className: 'shown' }, el('div', { className: 'big' }, ...picture(shown, true), el('p', {}, el('b', {}, L.t('s_' + shown)), el('button', { onclick: () => waqfa.home('play', shown) }, L.t('play')))), el('div', { className: 'side' }, ...options)), el('div', { className: 'gallery' }, ...cards));
 }
 let stTable = false;
+let stWeek = -1; // weeks back, or -1 for the month
+const stSeg = () => el('span', { className: 'seg' }, ...[['stMonth', -1], ['stWeek', 0]].map(([t, n]) => { const b = el('button', { id: t, onclick: () => { stWeek = n; stats(); } }, L.t(t)); b.setAttribute('aria-pressed', (stWeek < 0) === (n < 0)); return b; }));
 async function stats() {
+  if (stWeek >= 0) return week();
   const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); const r = await waqfa.home('stats', key(month).slice(0, 7)); if (tab !== 'stats' || !r) return;
   const m = r.months.at(-1), n = m.total, K = ['mosque', 'home', 'prayed', 'madeup', 'missed', 'none'], use = K.filter((k) => k !== 'prayed' || n.prayed), done = n.mosque + n.home + n.prayed + n.madeup, placed = n.mosque + n.home, go = (k) => () => { month = new Date(month.getFullYear(), month.getMonth() + k, 1); stats(); };
   const seg = (x, w, tip, tall) => { const i = el('i', { className: x }); i.style[tall ? 'height' : 'width'] = `${w}%`; i.dataset.tip = tip; return i; }, name = (ym) => L.date(new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1), { month: 'short' }), most = Math.max(1, ...r.months.map((x) => x.due));
@@ -110,7 +113,7 @@ async function stats() {
   const table = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, L.t('prayer')), ...use.map((k) => el('th', {}, L.kind[k])))), el('tbody', {}, ...[...P.map((p) => [NAME[p], m.by[p]]), [L.t('stTotal'), n]].map(([x, b]) => el('tr', {}, el('th', {}, x), ...use.map((k) => el('td', {}, String(b[k])))))));
   const fact = (v, x) => el('p', {}, el('b', {}, String(v)), x), later = key(month).slice(0, 7) >= info.today.slice(0, 7), nextB = el('button', { onclick: go(1), 'aria-label': L.t('nextM'), disabled: later }, L.dir === 'rtl' ? '‹' : '›');
   $('view').replaceChildren(el('div', { className: 'st' },
-    el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, m.due ? L.t('stHead', { a: done, b: m.due }) : L.t('stEmpty'))), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), nextB),
+    el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, m.due ? L.t('stHead', { a: done, b: m.due }) : L.t('stEmpty'))), stSeg(), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), nextB),
     el('div', { className: 'whole' }, ...use.filter((k) => n[k]).map((k) => seg(k, (n[k] / m.due) * 100, `${L.kind[k]}: ${n[k]}`))), el('div', { className: 'nums' }, ...use.map((k) => el('div', { className: k }, el('b', {}, String(n[k])), el('span', {}, el('i', { className: k }), L.kind[k])))),
     el('section', {}, el('header', {}, el('h2', {}, L.t('stBy')), el('button', { className: 'link', id: 'stTable', onclick: () => { stTable = !stTable; stats(); } }, L.t(stTable ? 'stChart' : 'stTable'))), stTable ? table : bars, placed ? el('p', { className: 'soft' }, L.t('stMosqueOf', { n: Math.round((n.mosque / placed) * 100) })) : null),
     el('section', {}, el('header', {}, el('h2', {}, L.t('stSix'))), cols),
@@ -150,6 +153,8 @@ function settings() {
   const parts = {
     general: ['sGeneral', () => [f(L.t('language'), langSelect(() => { s.language = L.code; settings(); sky(); })), f(L.t('startup'), chk(s, 'startWithWindows')),
       el('div', { className: 'f' }, el('span', {}, L.t('password')), el('button', { onclick: changePw }, L.t('changePw'))),
+      f(L.t('weekly'), chk(s, 'weekly')),
+      el('div', { className: 'f' }, el('span', {}, L.t('bk'), el('br'), el('small', { className: 'soft', id: 'bkMsg' }, L.t('bkL'))), el('span', { className: 'bk' }, el('button', { id: 'bkSave', onclick: async () => { const r = await waqfa.home('backup'); if (r) $('bkMsg').textContent = r.ok ? L.t('bkDone', { f: r.file }) : L.t('bkFail'); } }, L.t('bkSave')), el('button', { id: 'bkRestore', onclick: restore }, L.t('bkRestore')))),
       el('div', { className: 'f' }, el('span', {}, L.t('version', { v: info.version }), el('br'), el('small', { className: 'soft' }, info.update.status === 'idle' ? '' : L.t(`upd${info.update.status[0].toUpperCase()}${info.update.status.slice(1)}`, { v: info.update.version }))), ['off', 'checking', 'downloading', 'ready'].includes(info.update.status) ? null : el('button', { onclick: () => waqfa.home('update') }, L.t('updCheck')))]],
     remind: ['sSound', () => [f(L.t('dhikrOn'), chk(s, 'dhikr')), f(L.t('remindEvery'), num('remindEvery', 15, 240, min, 15)), f(L.t('remindSound'), el('select', { id: 'remindWith', onchange: (e) => { s.remindSound = e.target.value !== 'none'; if (s.remindSound) s.remindVoice = e.target.value === 'voice'; touch(); } }, ...[['voice', 'rsVoice'], ['bell', 'rsBell'], ['none', 'rsNone']].map(([k, t]) => el('option', { value: k, selected: k === (!s.remindSound ? 'none' : s.remindVoice ? 'voice' : 'bell') }, L.t(t))))), f(L.t('sound'), chk(s, 'sound')), f(L.t('calm'), el('select', { id: 'calmMinutes', onchange: (e) => { s.calmMinutes = +e.target.value; touch(); } }, ...[0, 1, 2, 3, 5].map((n) => el('option', { value: n, selected: n === s.calmMinutes }, n ? L.dur(0, n) : L.t('rsNone'))))), f(L.t('sceneSound'), chk(s, 'sceneSound')),
       el('div', { className: 'f' }, el('span', {}, L.t('adhan'), el('bdi', { className: 'soft' }, file)), el('span', {}, el('button', { onclick: async () => { info.settings.soundFile = s.soundFile = await waqfa.home('sound'); settings(); } }, L.t('choose')), ' ', s.soundFile ? el('button', { onclick: () => { s.soundFile = ''; settings(); } }, L.t('useChime')) : null)),
@@ -161,6 +166,7 @@ function settings() {
       f(L.t('calls'), chk(s, 'waitForCalls')), f(L.t('dOffer'), chk(s, 'adhkarAfter')), f(L.t('warn'), num('warnMinutes', 0, 60, min, 5)), f(L.t('pray'), num('prayMinutes', 1, 60)), ...(s.fridayPrayer ? [f(L.t('fridayMin'), num('fridayMinutes', 5, 120, min, 5))] : []), f(L.t('snooze'), num('snoozeMinutes', 1, 30)), f(L.t('max'), num('maxSnoozes', 0, 5, L.t('uTimes'))), f(L.t('delay'), num('passwordDelaySeconds', 0, 60, L.t('uSec'), 5)),
       el('div', { className: 'fx' }, el('button', { onclick: () => waqfa.home('preview') }, L.t('preview')))]],
     worship: ['sWorship', () => [f(L.t('ramMode'), chk(s, 'ramadanMode')), f(L.t('fastRemind'), chk(s, 'fastRemind')), f(L.t('kahfOn'), chk(s, 'kahf')), f(L.t('qAfter'), num('quranEvery', 0, 10, L.t('uPages')))]],
+    care: ['sCare', () => [f(L.t('careEyes'), chk(s, 'eyes')), f(L.t('careWater'), chk(s, 'water')), f(L.t('careStretch'), chk(s, 'stretch')), f(L.t('careEvery'), num('careEvery', 15, 120, min, 5)), el('div', { className: 'fx soft' }, L.t('careL'))]],
     breaks: ['sBreak', () => [f(L.t('breakOn'), chk(s, 'breakEnabled')), f(L.t('every'), num('breakEvery', 15, 480, min, 15)), f(L.t('length'), num('breakMinutes', 1, 60)), el('div', { className: 'fx' }, el('p', {}, L.t('fixed')), fixed, el('button', { onclick: () => { s.fixedLocks.push({ time: '15:00', label: L.t('walk'), minutes: 10 }); drawFixed(); touch(); } }, L.t('addTime')))]],
   };
   const wasOpen = $('view').querySelector('details')?.open && part === 'times';
@@ -179,6 +185,10 @@ function ask(title, text, yes, fn, extra) {
 function askPause() {
   const s = el('select', { 'aria-label': L.t('pause') }, ...[['1', L.t('h1')], ['3', L.t('h3')], ['today', L.t('restDay')], ['0', L.t('noPause')]].map(([v, t]) => el('option', { value: v }, t)));
   ask(L.t('pause'), L.t('pauseL'), L.t('setPause'), async (p) => { const ok = await waqfa.home('pause', p, s.value); if (ok) refresh(); return ok; }, s);
+}
+async function restore() {
+  const r = await waqfa.home('backupPick'); if (!r) return; if (!r.ok) return void ($('bkMsg').textContent = L.t('bkBad'));
+  ask(L.t('bkRestore'), L.t('bkAsk', { d: r.saved ? L.date(r.saved, { day: 'numeric', month: 'long', year: 'numeric' }) : '?', n: r.days }), L.t('bkYes'), async (p) => { const ok = await waqfa.home('backupUse', p); if (ok) { draft = null; await refresh(); if ($('bkMsg')) $('bkMsg').textContent = L.t('bkBack'); } return ok; });
 }
 function changePw() { const n = el('input', { type: 'password', autocomplete: 'off' }); ask(L.t('changePw'), L.t('min4'), L.t('change'), (p) => waqfa.home('password', p, n.value), el('label', {}, L.t('newPw'), n)); }
 function setup() {

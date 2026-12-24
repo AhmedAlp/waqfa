@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), { pathToFileURL } = require('u
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
 const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
-const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), defaults = require('./core/defaults'), pw = require('./core/password');
+const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
 const dev = !app.isPackaged;
@@ -144,6 +144,9 @@ function nextCard(t) {
   line = line.filter((x) => !x.until || x.until > t); missed = missed.filter((x) => x.until > t);
   const x = line.shift(); if (x) openCard(x.v, x.until);
 }
+// Eyes, water, stretching: a card that asks for a few seconds at the desk.
+let careTurn = 0;
+function showCare(k) { const s = data.settings, T = L().t, list = T(k + 'L').split('|'); openCard({ sound: 'remind', volume: s.remindSound ? s.volume * 0.5 : 0, title: T(k + 'T'), text: list[careTurn++ % list.length], stay: 20000 }); }
 function showCard(kind) {
   if (engine.state.session) return; const s = data.settings, c = L().code, t = L().t;
   if (kind === 'break') return tell(t('breakDoneT'), t('breakDoneL')), openCard({ sound: 'done', title: t('breakDoneT'), text: t('breakDoneL'), volume: s.remindSound ? s.volume : 0 });
@@ -240,10 +243,11 @@ function beat() {
   // A long gap means the PC slept, which counts as time away.
   const warnings = engine.tick(t, { busy: onCall, full, ...(gap > 60000 ? { idleMs: gap } : { activeMs: Math.max(0, gap), idleMs }) });
   if (wasBreak && !engine.state.session) showCard('break'); // before any dhikr of the same second
-  for (const w of warnings) if (w.remind) showCard(); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else if (w.name === 'maghrib' && fastingAt(t)) notify(L().t('iftarIn', { t: span(w.minutes * 60000) }), L().t('iftarL'), t + Math.max(1, w.minutes - 1) * 60000); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
+  for (const w of warnings) if (w.remind) showCard(); else if (w.care) showCare(w.care); else if (w.focusDone) notify(L().t('fDoneT', { t: L().dur(0, w.focusDone) }), L().t('fDoneL')); else if (w.soon) notify(w.focus ? L().t('fDoneT', { t: L().dur(0, w.focus) }) : L().t('soonT', { p: w.label || L().t('breakT') }), L().t(w.focus ? 'fWalkN' : 'soonL')); else if (w.held) notify(L().t('timeT', { p: label(w) }), L().t('heldL')); else if (w.name === 'maghrib' && fastingAt(t)) notify(L().t('iftarIn', { t: span(w.minutes * 60000) }), L().t('iftarL'), t + Math.max(1, w.minutes - 1) * 60000); else notify(L().t('warnT', { p: label(w), t: span(w.minutes * 60000) }), L().t(w.usual ? 'warnUsual' : 'warnL'), t + Math.max(1, w.minutes - 1) * 60000);
   if (!engine.state.session && t >= engine.state.pausedUntil && idleMs < 60000) for (const m of moments.due(data, t, fastingAt(t))) {
     const T = L().t; if (m.id === 'suhoor') notify(T('suhoorT', { t: span(m.until - t) }), T('suhoorL', { at: hhmm(m.until) }), m.until);
     else if (m.id === 'fast') notify(T('fTomorrow', { d: L().fast[m.kind] }), T('fastL', { at: hhmm(m.fajr) }));
+    else if (m.id === 'week') { const w = m.week.sum; openCard({ sound: 'remind', title: T('weekT'), text: T(w.active ? 'weekL' : 'weekL0', { a: w.prayed, b: w.due, w: w.walks, h: L().dur(Math.floor(w.active / 60), w.active % 60) }), act: 'week', actText: T('weekGo') }); }
     else openCard({ sound: 'remind', title: T(m.id === 'kahf1' ? 'kahfT' : 'kahfT2'), text: T('kahfL'), act: 'kahf', actText: T('qNow') });
   }
   nextCard(t);
@@ -309,9 +313,9 @@ onLock('password', (t) => passwordOk(t) && engine.openWithPassword(now()));
 const sceneOk = (n) => n === 'auto' || Scenes.NAMES.includes(n) || Scenes.PHOTOS.includes(n) || (n === 'own' && !!ownUrl());
 function clean(s) {
   const o = structuredClone(data.settings), num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
-  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], careEvery: [15, 120], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], breakEvery: [15, 480], breakMinutes: [1, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'eyes', 'water', 'stretch', 'weekly', 'breakEnabled', 'adhkarAfter', 'waitForCalls', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'startWithWindows']) if (k in s) o[k] = !!s[k];
   if (sceneOk(s.scene)) o.scene = s.scene;
   if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city;
   if (S[s.language]) o.language = s.language;
@@ -359,6 +363,27 @@ onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l;
 onHome('log', () => data.log);
 // The chosen month and the five before it.
 onHome('stats', (ym) => { if (!/^\d{4}-\d\d$/.test(ym)) return null; return { months: [5, 4, 3, 2, 1, 0].map((n) => monthView(stats.back(ym, n))), streak: stats.streak(data.log, dateKey(new Date(now()))) }; });
+// A week and the one before it. 'n' weeks back from this one.
+onHome('week', (n) => {
+  if (!Number.isInteger(n) || n < 0 || n > 520) return null; const t = now(), today = dateKey(new Date(t)), times = skyTimes(), due = PRAYERS.filter((p) => times[p] <= t), from = stats.next(stats.monday(today), -7 * n);
+  return { now: stats.week(data.log, from, today, due), before: stats.week(data.log, stats.next(from, -7), today, due) };
+});
+// ---- backup: chosen first, put in place only with the password ----
+let chosen = null;
+onHome('backup', async () => {
+  const r = await dialog.showSaveDialog(home, { title: L().t('bkSave'), defaultPath: path.join(app.getPath('documents'), `waqfa-backup-${dateKey(new Date(now()))}.json`), filters: [{ name: 'Waqfa', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return null; try { fs.writeFileSync(r.filePath, backup.pack(data, app.getVersion(), now())); return { ok: true, file: path.basename(r.filePath) }; } catch { return { ok: false }; }
+});
+onHome('backupPick', async () => {
+  chosen = null; const r = await dialog.showOpenDialog(home, { title: L().t('bkRestore'), properties: ['openFile'], filters: [{ name: 'Waqfa', extensions: ['json'] }] }); if (r.canceled || !r.filePaths[0]) return null;
+  try { chosen = backup.read(fs.readFileSync(r.filePaths[0], 'utf8')); } catch {} return chosen ? { ok: true, days: chosen.days, saved: chosen.saved } : { ok: false };
+});
+onHome('backupUse', (password) => {
+  if (!chosen || !passwordOk(password)) return false; const b = chosen; chosen = null;
+  save(); try { fs.copyFileSync(file(), file() + '.before-restore'); } catch {}
+  apply(clean(b.settings)); setWall(b.settings); data.settings.muted = !!b.settings.muted;
+  data.log = engine.log = b.log; data.quran = b.quran; data.owed = b.owed; hush(); sync(); return true;
+});
 onHome('adhkar', () => adhkar);
 onHome('quran', (page) => {
   const q = quran.status(data, now(), data.settings.quranEvery), b = quranBook(), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, c = L().code, tr = c === 'ar' ? null : require(`./content/quran-${c}.json`);

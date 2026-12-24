@@ -36,3 +36,11 @@ body.quran main{height:100vh}body.quran #update:not([hidden])+main{height:calc(1
 @media(max-width:920px){.ow{gap:22px}.ow-rows>div{grid-template-columns:78px 1fr auto}}
 @media(max-height:620px){nav{padding-top:68px}nav button{padding-block:6.5px}}
 .q-kahf{display:grid;gap:4px;background:var(--card);border-radius:16px;padding:14px 16px}.q-kahf button{background:var(--act);color:var(--on);margin-top:6px}.q-kahf button:hover{background:var(--act);filter:brightness(1.1)}
+
+/* The week */
+.wk{align-items:start}.wk .calhead .seg,.st .calhead .seg{margin-inline-end:10px}.st .calhead .seg button{width:auto;height:auto;font-size:15px;padding:8px 18px}
+.wk-row{display:grid;grid-template-columns:minmax(0,1.15fr) 1.15fr 1fr .95fr;gap:12px;align-items:baseline;min-height:58px;padding:14px 0;border-top:1px solid var(--line)}.wk-row>:nth-child(n+2){white-space:nowrap}.wk-row b{font-size:19px;font-weight:550;line-height:1.2;font-variant-numeric:tabular-nums}.wk-top{min-height:0;border:0;padding:0 0 8px;font-size:14px}.wk-row small{line-height:1.3}.wk-row .good{color:var(--ok);font-weight:500}
+.wk-charts{display:grid;gap:24px}.st .wk-charts h2{margin:0 0 10px;font-size:17px}.wk-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px}.wk-cols>div{display:grid;grid-template-rows:20px 1fr 22px;justify-items:center;font-size:13px}.wk-cols b{font-weight:500}.wk-cols span{color:var(--soft)}.wk-cols .later{opacity:.55}
+.wk-bar{position:relative;width:24px;height:100%;border-bottom:2px solid var(--line)}.wk-bar i{position:absolute;inset:auto 0 0;background:var(--k-mosque);border-radius:4px 4px 0 0}.active .wk-bar i{background:var(--k-home)}.wk-bar u{position:absolute;inset-inline:-6px;height:3px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1.5px var(--bg)}.wk-key{display:flex;align-items:center;gap:9px;font-size:13px;margin-top:-10px}.wk-key u{width:24px;height:3px;border-radius:2px;background:var(--ink)}
+.bk{display:flex;gap:8px;flex:none}
+@media(max-height:740px){.wk-row{min-height:0;padding:9px 0}.wk-cols{height:120px}.wk-charts{gap:14px}}

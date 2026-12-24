@@ -16,5 +16,7 @@ module.exports = {
   quranEvery: 1, // pages of the Quran after each prayer, 0 is off
   focusMinutes: 50,
   ramadanMode: true, fastRemind: true, kahf: true,
+  eyes: true, water: true, stretch: true, careEvery: 30, // small cards between walks, in turn
+  weekly: true,
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };

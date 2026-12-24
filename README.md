@@ -7,7 +7,7 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 - `scripts/e2e.js` drives the real app with a moved clock. `scripts/update-test.js` (Windows) checks that an old version updates itself.
 - `src/core` holds the rules with no Electron in them, `src/main.js` the windows and tray, `src/updater.js` the updates, `src/ui` the screens. `src/ui/scenes.js` draws the moving backgrounds and depends on nothing but `sky.js`.
 - `src/ui/photos` holds the desktop photos, from Unsplash. Photographers and links are in `src/ui/photos/credits.json`. `src/wallpaper.js` puts them behind the desktop icons with electron-as-wallpaper (MIT).
-- `scripts/e2e-more.js` does the same for the Quran and focus pages. `src/core/quran.js` keeps the reading place and goal, `src/core/focus.js` fits work between the prayers.
+- `scripts/e2e-more.js` does the same for the Quran and focus pages, and with `fast` or `care` as the second argument for fasting, Friday, the week and backups. `src/core/quran.js` keeps the reading place and goal, `src/core/focus.js` fits work between the prayers.
 - `scripts/logo.js` draws the logo files in `brand`.
 - Data lives in `%APPDATA%\waqfa\waqfa.json`. Deleting it resets the app, including the password.
 
@@ -19,6 +19,9 @@ A prayer is `prayed` (with `place`: `mosque` or `home`), `madeup` or `missed`. `
 
 ## Make-up prayers, fasts, Ramadan and Friday
 `src/core/owed.js` counts prayers and fasts to make up and says whether today is a day of fasting. `src/core/moments.js` gives the messages of the day: suhoor, a Sunnah fast tomorrow, Al-Kahf on Friday. While fasting, walks come half as often and the Maghrib lock leaves time for iftar. On Fridays the lock comes `fridayTravel` minutes before the adhan. The iftar dua is Abu Dawud 2357, from sunnah.com.
+
+## Weeks and backups
+`stats.week` counts a week from Monday for the week view and the Monday card. Screen time is `log[day].active`, in milliseconds. `src/core/backup.js` writes the records and settings to a file without the password and checks everything it reads back. Before a restore the old file is kept as `waqfa.json.before-restore`.
 
 ## Release a version
 Raise the version in `package.json`, push `main`, then publish a GitHub release with the tag `vX.Y.Z`. GitHub builds the installer and adds it to that release, and installed apps pick it up by themselves. This needs the releases to be public.

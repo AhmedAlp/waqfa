@@ -10,7 +10,7 @@ waqfa.card('view').then(async (n) => {
   for (const k of ['ar', 't', 'text', 'ref']) { const x = { ...v, t: v.title }[k]; $(k).textContent = x || ''; $(k).hidden = !x; } $('ar').className = v.ar?.length > 95 ? 'long' : ''; $('pic').src = v.pic; $('set').hidden = !v.ar; face(); $('go').hidden = !v.act; $('go').textContent = v.actText || '';
   for (const [id, k] of [['x', 'close'], ['set', 'cardSet']]) { $(id).title = L.t(k); $(id).setAttribute('aria-label', L.t(k)); }
   await Promise.all([document.fonts.load('23px "Amiri Quran"', v.ar || 'ا'), document.fonts.load('14px Readex', v.text || 'ا'), $('pic').decode()]).catch(() => {});
-  const ms = 8000 + 45 * ((v.ar || '').length / 2 + (v.title || '').length + (v.text || '').length) + (v.act ? 12000 : 0); document.body.className = 'in';
+  const reading = 8000 + 45 * ((v.ar || '').length / 2 + (v.title || '').length + (v.text || '').length) + (v.act ? 12000 : 0), ms = Math.max(reading, v.stay || 0); document.body.className = 'in';
   await waqfa.card('size', { w: Math.ceil(document.body.getBoundingClientRect().width), h: Math.ceil(document.body.getBoundingClientRect().height) });
   if (v.voice && v.volume) { count(120000); bar.pause(); reader.play(v.voice, v.volume, () => (v.unseen ? waqfa.card('close') : count(6000))); }
   else { Sounds.play(v.sound, v.volume); if (v.unseen) setTimeout(() => waqfa.card('close'), 3500); else count(ms); }

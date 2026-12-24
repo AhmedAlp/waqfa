@@ -219,3 +219,24 @@ test('messages of the day come once, at their time', () => {
   d.log['2027-01-01'] = { kahf: Array.from({ length: 12 }, (_, i) => 293 + i) }; assert.deepEqual(run(d, '2027-01-01T09:30'), []); assert.deepEqual(run(d, '2026-12-27T19:40'), ['fast']); assert.deepEqual(run(d, '2026-12-27T21:00'), []);
   assert.deepEqual(run(d, '2027-02-20T05:50', true), ['suhoor']); assert.deepEqual(run(d, '2027-02-20T04:00', true), []);
 });
+test('eye, water and stretch cards take turns, wait for the walk and leave water out while fasting', () => {
+  const T = at('2026-12-22T09:00'), e = make({ dhikr: false, breakEvery: 480 }, { activeFrom: T }), got = []; for (let i = 1; i <= 120; i++) for (const x of e.tick(T + i * M, { activeMs: M })) if (x.care) got.push([i, x.care]);
+  assert.deepEqual(got, [[30, 'eyes'], [60, 'water'], [90, 'stretch'], [120, 'eyes']]);
+  const f = make({ dhikr: false, breakEnabled: false }, { activeFrom: T }); f.fasting = () => true; const g = []; for (let i = 1; i <= 90; i++) for (const x of f.tick(T + i * M, { activeMs: M })) if (x.care) g.push(x.care); assert.deepEqual(g, ['eyes', 'stretch', 'eyes']);
+  const n = make({ dhikr: false, breakEvery: 90 }, { activeFrom: T, workMs: 86 * M, careMs: 30 * M }); assert.deepEqual(n.tick(T + M, { activeMs: M }), [], 'the walk is near');
+  const c = make({ dhikr: true }, { activeFrom: T, careMs: 30 * M, remindMs: 60 * M }); assert.deepEqual(c.tick(T + M, { activeMs: M }), [{ remind: true }], 'not beside a dhikr'); assert.equal(c.tick(T + 2 * M, { activeMs: M }).length, 0);
+});
+test('a week is counted from Monday, and the look back comes once on Monday', () => {
+  const St = require('../src/core/stats'), D = require('../src/core/moments'), day = (n, a) => ({ prayers: Object.fromEntries(PRAYERS.slice(0, n).map((p) => [p, { status: 'prayed', place: 'mosque' }])), breaks: { taken: 2, skipped: 0 }, active: a * 60 * M });
+  const log = { '2026-12-14': day(5, 6), '2026-12-15': day(4, 7), '2026-12-20': day(3, 1), '2026-12-21': day(2, 3) }; assert.equal(St.monday('2026-12-20'), '2026-12-14'); assert.equal(St.monday('2026-12-21'), '2026-12-21');
+  const w = St.week(log, '2026-12-14', '2026-12-21', []); assert.deepEqual([w.sum.due, w.sum.prayed, w.sum.walks, w.sum.active], [35, 12, 6, 14 * 60]); assert.equal(St.week(log, '2026-12-21', '2026-12-21', ['fajr', 'dhuhr']).sum.due, 2);
+  const d = { settings: structuredClone(defaults), state: {}, log }, run = (s) => D.due(d, at(s), false).map((x) => x.id); assert.deepEqual(run('2026-12-21T08:00'), []); assert.deepEqual(run('2026-12-21T09:05'), ['week']); assert.deepEqual(run('2026-12-21T09:06'), []); assert.deepEqual(run('2026-12-22T09:05'), []);
+});
+test('a backup has no password in it, comes back whole, and a damaged one is refused or cleaned', () => {
+  const B = require('../src/core/backup'), log = { '2026-12-21': { prayers: { fajr: { status: 'prayed', place: 'mosque', at: 5, snoozes: 1 }, asr: { status: 'missed', at: 6 } }, breaks: { taken: 2, skipped: 1 }, adhkar: { morning: true, after: 3 }, quran: 4, focus: 50, active: 3600000, fast: 'sunnah', kahf: [293, 294], madeup: 2 } };
+  const data = { settings: { ...structuredClone(defaults), soundFile: 'C:\\a.mp3' }, log, quran: { page: 77, done: 1 }, owed: { left: { fajr: 10 }, done: { fajr: 2 }, fasts: 3 }, auth: { password: 'secret-hash', recovery: 'x' }, state: {} };
+  const text = B.pack(data, '0.15.0', at('2026-12-22T10:00')), r = B.read(text); assert.ok(!/secret|auth|a\.mp3/.test(text)); assert.deepEqual(r.log, log); assert.deepEqual(r.quran, data.quran); assert.deepEqual(r.owed, data.owed); assert.equal(r.days, 1); assert.equal(r.settings.city, 'Istanbul');
+  for (const x of ['', '{', '[]', 'null', '{"app":"other","kind":"backup"}']) assert.equal(B.read(x), null);
+  const bad = B.read(JSON.stringify({ app: 'waqfa', kind: 'backup', settings: [], log: { __proto__x: 1, '2026-12-20': { prayers: { fajr: { status: '<b>' }, x: 1 }, quran: -4, kahf: ['a', 300] }, '2026-12-19': null }, quran: { page: 9999 }, owed: 7 }));
+  assert.deepEqual(bad.log['2026-12-20'], { prayers: {}, breaks: { taken: 0, skipped: 0 }, kahf: [300] }); assert.equal(bad.days, 2); assert.equal(bad.quran.page, 604); assert.equal(bad.owed.fasts, 0);
+});
