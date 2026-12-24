@@ -275,3 +275,12 @@ test("Sayyid Qutb's tafsir: only the words about the verse are taken from its pa
   assert.equal(read(page('<p><span id="p1"></span>30<a href="#p1" class="btn_tag btn"><span class="fa"></span></a></p><p><span class="nc2">( one ,  two )</span> .  . <a href="#p2" class="btn_tag btn">x</a></p><div><p>three&nbsp;&quot;four&quot; .</p></div>'), 2, 31), '(one, two)..\n\nthree "four".'.replace(', two', ', two'));
   assert.equal(read(page(''), 2, 31), ''); assert.equal(read(page('<p>x</p>', 32), 2, 31), null, 'another verse'); assert.equal(read('<html>error</html>', 2, 31), null);
 });
+
+test('verses are joined without a hole: a steady voice stays steady across the join, silence at the edges goes', () => {
+  const P = require('../src/ui/pcm'), sec = P.RATE, tone = (before, long, after) => { const x = new Float32Array(Math.round((before + long + after) * sec)); for (let i = Math.round(before * sec); i < Math.round((before + long) * sec); i++) x[i] = 0.3 * Math.sin(i / 9); return x; };
+  const level = (x, from) => Math.sqrt(x.slice(from, from + 220).reduce((a, v) => a + v * v, 0) / 220), one = P.trim(tone(0, 1, 0), tone(0, 1, 0)), two = P.trim(tone(1.5, 1, 2), tone(1.5, 1, 2));
+  assert.equal(one.size, sec); assert.ok(two.size < 1.15 * sec && two.size > sec, `${two.size / sec} s`);
+  const [a] = P.part(one, 0, one.size - P.OVER, null), [b] = P.part(one, 0, one.size, P.tail(one)), all = [...a, ...b], full = level(all, sec / 2); assert.equal(all.length, 2 * sec - P.OVER);
+  for (let i = 1000; i < all.length - P.OVER - 300; i += 220) assert.ok(level(all, i) > full * 0.3, `quiet at ${i / sec} s`); assert.ok(Math.abs(all.at(-1)) < 50, 'the end fades');
+  const [c, d] = [P.part(two, 0, 5000, P.tail(one))[0], P.part(two, 5000, two.size, null)[0]]; assert.equal(c.length + d.length, two.size); // a long verse goes out in pieces
+});

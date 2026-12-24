@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMonitor, nativeImage, dialog, clipboard } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMonitor, nativeImage, nativeTheme, dialog, clipboard } = require('electron');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
@@ -35,6 +35,7 @@ function load() {
   data = { settings: { ...structuredClone(defaults), ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, auth: d.auth || null };
   if (!['auto', 'mix'].includes(data.settings.wallScene) && !Scenes.WALLS.includes(data.settings.wallScene)) data.settings.wallScene = 'auto'; // some pictures of older versions are gone
   if (data.settings.scene !== 'auto' && !Scenes.ALL.includes(data.settings.scene)) data.settings.scene = 'auto'; if (!METHODS.includes(data.settings.method)) data.settings.method = defaults.method;
+  nativeTheme.themeSource = ['light', 'dark'].includes(data.settings.theme) ? data.settings.theme : 'system';
   engine = new Engine(data); data.state = engine.state; engine.fasting = fastingAt;
 }
 function save() {
@@ -289,9 +290,10 @@ function updateTray() {
 }
 function openHome(ask) {
   if (!home || home.isDestroyed()) {
-    // It fills the screen, so the mushaf is as large as it can be. A person who makes it smaller gets it small next time: tall enough for the whole Today page.
-    home = new BrowserWindow({ width: Math.min(1200, screen.getPrimaryDisplay().workArea.width - 24), height: Math.min(810, screen.getPrimaryDisplay().workArea.height - 40), useContentSize: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: '#101a33', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
-    if (!data.settings.homeSmall) home.maximize(); const sized = (small) => () => { if (!!data.settings.homeSmall !== small) { data.settings.homeSmall = small; save(); } }; home.on('maximize', sized(false)); home.on('unmaximize', sized(true));
+    // Large, with some desktop around it. The size the person gives it is kept for the next time.
+    const area = screen.getPrimaryDisplay().workArea, kept = data.settings.homeSize, w = Math.round(Math.min(area.width - 24, kept?.w || Math.min(1760, area.width * 0.88))), h = Math.round(Math.min(area.height - 16, kept?.h || Math.min(1100, area.height * 0.92)));
+    home = new BrowserWindow({ width: w, height: h, center: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1529' : '#ffffff', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
+    if (kept?.max) home.maximize(); const sized = () => { if (home.isDestroyed() || home.isMinimized() || home.isFullScreen()) return; const b = home.getNormalBounds(); data.settings.homeSize = { w: b.width, h: b.height, max: home.isMaximized() }; save(); }; for (const e of ['resized', 'maximize', 'unmaximize']) home.on(e, sized);
     home.on('closed', () => { quranOn = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
@@ -372,6 +374,7 @@ onHome('remind', () => { showCard(); return cardUp() && cardView.unseen ? { by: 
 onHome('mute', () => { setMuted(!data.settings.muted); return data.settings.muted; });
 onHome('markAll', (d, place) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, ['mosque', 'home'].includes(place) ? place : 'prayed', now()); sync(); });
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
+onHome('theme', (v) => { if (!['system', 'light', 'dark'].includes(v)) return false; data.settings.theme = v; nativeTheme.themeSource = v; save(); return true; });
 onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
 onHome('log', () => data.log);
 // The chosen month and the five before it.
