@@ -57,7 +57,7 @@ test('breaks: active work only, ends by itself, gives way to a close prayer', ()
   assert.equal(e.log['2026-12-22'].breaks.taken, 1);
   const i = make({ breakEvery: 30 }); t = at('2026-12-22T09:00');
   for (let k = 0; k < 60; k++) i.tick(t += M, { activeMs: M, idleMs: k === 25 ? 11 * M : 0 }); 
-  assert.equal(i.log['2026-12-22']?.breaks.taken ?? 0, 0);
+  assert.equal(i.log['2026-12-22'].breaks.taken, 1); // time away counts as a walk
   const q = make({ breakEvery: 30 }, { workMs: 31 * M, activeFrom: at('2026-12-22T14:00') }), a = asr(q); q.tick(a - 5 * M, { activeMs: M }); assert.equal(q.view(a), null);
 });
 test('fixed-time lock runs once', () => {
@@ -104,6 +104,13 @@ test('a break waits for a game or full-screen app to close, then gives one minut
   assert.deepEqual(e.tick(T + 91 * M), [{ soon: true, label: 'Walk' }]); assert.equal(e.view(T), null); assert.equal(e.tick(T + 91 * M + 1000).length, 0); e.tick(T + 92 * M); assert.equal(e.view(T + 92 * M).label, 'Walk');
   const b = mk({}, { workMs: 90 * M }); b.tick(T, { full }); b.tick(T + M, { full }); assert.equal(b.view(T), null); assert.equal(b.tick(T + 2 * M).length, 1); b.tick(T + 3 * M); assert.equal(b.view(T + 3 * M).kind, 'break');
   const p = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t, { full }); assert.ok(p.view(t), 'a prayer does not wait for a game');
+});
+test('any break counts as a walk and starts the walk timer again', () => {
+  const T = at('2026-12-22T10:00'), day = '2026-12-22', mk = (o, st) => make({ dhikr: false, breakMinutes: 10, ...o }, { activeFrom: at('2026-12-22T09:00'), workMs: 60 * M, ...st }), taken = (e) => e.log[day]?.breaks.taken || 0;
+  const a = mk(); a.tick(T, { idleMs: 4 * M }); assert.equal(a.state.workMs, 60 * M, 'a short pause changes nothing'); a.tick(T + M, { idleMs: 5 * M }); a.tick(T + 2 * M, { idleMs: 6 * M }); assert.equal(a.state.workMs, 0); assert.equal(taken(a), 1, 'counted once');
+  const c = mk(); c.tick(T, { idleMs: 6 * M, busy: true }); assert.equal(c.state.workMs, 60 * M, 'a call is not a break'); c.tick(T, { idleMs: 6 * M, full: () => true }); assert.equal(c.state.workMs, 60 * M, 'neither is a film');
+  const w = mk({}, { waitingBreak: { label: '', minutes: 10, snoozes: 1, at: T + 5 * M } }); w.tick(T + 6 * M, { idleMs: 6 * M }); assert.equal(w.view(T + 6 * M), null, 'a postponed walk is not owed after a break'); assert.equal(taken(w), 1);
+  const p = mk({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(p); p.tick(t); p.prayed(t + 6 * M, 'mosque'); assert.equal(taken(p), 1); p.endAdhkar(t + 7 * M); p.tick(t + 8 * M, { activeMs: 1000 }); assert.ok(p.state.workMs <= 1000);
 });
 test('switching between programs gives one walk notice, and the minute keeps running', () => {
   const T = at('2026-12-22T10:00'), S = 1000, full = () => true, mk = () => make({ dhikr: false }, { activeFrom: at('2026-12-22T09:00'), workMs: 90 * M });

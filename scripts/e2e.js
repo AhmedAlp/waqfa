@@ -127,6 +127,6 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   const alt = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')); w.close(); return { open: !w.isDestroyed(), top: w.isAlwaysOnTop(), b: w.getBounds() }; }); assert.ok(alt.open && alt.top); console.log(alt.b);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('lock.html')).webContents.forcefullyCrashRenderer());
   await new Promise((r) => setTimeout(r, 1500)); console.log('after a crash, lock windows:', await app.evaluate(() => global.waqfaTest.locks));
-  await jump(app, 10.1); await gone(app, 'lock.html'); assert.equal((await data(app)).log['2026-12-23'].breaks.taken, 1); await (await page(app, 'card.html')).waitForSelector('text=Your break is over'); await shot(await page(app, 'card.html'), '10-break-over');
+  await jump(app, 10.1); await gone(app, 'lock.html'); assert.equal((await data(app)).log['2026-12-23'].breaks.taken, 2); /* the prayer and the walk */ await (await page(app, 'card.html')).waitForSelector('text=Your break is over'); await shot(await page(app, 'card.html'), '10-break-over');
   assert.deepEqual(errs, []); await app.evaluate(({ app }) => app.exit(0)); console.log('e2e passed'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

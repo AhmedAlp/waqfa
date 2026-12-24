@@ -6,6 +6,7 @@ const PLACES = ['mosque', 'home'];
 const LONGEST_HOLD = 60; // minutes a call can hold a lock back
 const SETTLE = 5000; // how long a full-screen app must be open, or closed, before it counts
 const NOTICE_LASTS = 10 * MIN; // after this long back in full screen, the notice is given again
+const AWAY = 5, WORTH = 15; // minutes away from the PC that count as a walk, after at least this many minutes of work
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
 class Engine {
@@ -73,7 +74,12 @@ class Engine {
 
     if (st.session) return this.tidy(now), out;
 
-    if (idleMs >= s.breakMinutes * MIN) { st.workMs = 0; if (!full()) { st.breakHeld = false; st.breakAt = 0; } } // already away long enough
+    // Time away is a break too: the walk timer starts again, and a postponed walk is no longer owed.
+    // In a call or a full-screen film the mouse also rests, so that needs a longer time.
+    if (idleMs >= Math.min(s.breakMinutes, AWAY) * MIN && (idleMs >= s.breakMinutes * MIN || !(busy || full()))) {
+      if (st.workMs >= WORTH * MIN || st.waitingBreak) this.day(dateKey(new Date(now))).breaks.taken++;
+      st.workMs = 0; st.waitingBreak = null; if (!full()) { st.breakHeld = false; st.breakAt = 0; }
+    }
     else if (idleMs < MIN) st.workMs += activeMs;
 
     const onCall = busy && s.waitForCalls;
@@ -161,7 +167,7 @@ class Engine {
   }
   prayed(now, place) {
     const v = this.view(now); if (!v?.can.prayed) return false;
-    const x = this.state.session;
+    const x = this.state.session; this.day(dateKey(new Date(now))).breaks.taken++; this.state.workMs = 0; // getting up to pray counts as a walk
     Object.assign(this.entry(x), { status: 'prayed', at: now, snoozes: this.prayerState(x.key).snoozes }); if (PLACES.includes(place)) this.entry(x).place = place;
     if (v.blocked) { x.marked = true; x.stage = 'ask'; } // out of extra time: the password still opens the PC
     else if (this.settings.adhkarAfter) { x.stage = 'adhkar'; this.prayerState(x.key).released = true; }
