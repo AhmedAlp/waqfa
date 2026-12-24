@@ -48,6 +48,8 @@ let last;
   await home.click('#qCopy'); await home.waitForSelector('#qCopy.done'); assert.match(await app.evaluate(({ clipboard }) => clipboard.readText()), /18:10$/);
   // Tafsir
   if (!(await home.evaluate(() => $('qTaf').open))) await home.click('#qTaf summary'); await until(() => document.querySelector('.taf').textContent.length > 60, 'no tafsir');
+  await home.evaluate(() => { pref('qTaf', 'ar.qutb'); return goVerse(Q.index.surahs[1].first + 254); }); await until(() => document.querySelector('.taf')?.textContent.length > 5000, 'no tafsir of Sayyid Qutb'); await shot('qutb');
+  await home.evaluate(() => goVerse(Q.index.surahs[25].first + 187)); await until(() => /26:187/.test(document.querySelector('.taf-from')?.textContent), 'the verse before stands in'); await home.evaluate(() => { pref('qTaf', 'ar.muyassar'); return goVerse(Q.index.surahs[17].first + 9); }); await until(() => document.querySelector('.v-head h2')?.textContent.includes('18:10'), 'back to the cave');
 
   // Hidden verses appear one by one.
   await home.evaluate(() => goPage(300)); await home.click('#qHide'); assert.equal(await home.locator('.book .known').count(), 0); await home.keyboard.press('ArrowDown'); await until(() => document.querySelectorAll('.book .known').length > 0, 'nothing appeared'); await shot('hidden'); await home.click('#qHide');

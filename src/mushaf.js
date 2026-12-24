@@ -2,8 +2,8 @@
 // What the reading page needs and is not part of the app: the fonts of the printed mushaf, recitations and tafsir.
 // Each file is downloaded once, when it is first needed, and is read from this PC after that.
 const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const fonts = require('./content/mushaf-fonts.json'), reciters = require('./content/reciters.json');
-const TAFSIR = ['ar.muyassar', 'ar.jalalayn', 'ar.waseet', 'ar.baghawi', 'ar.qurtubi'], MOST = 700 * 1024 * 1024; // the oldest recordings go when there are more than this
+const fonts = require('./content/mushaf-fonts.json'), reciters = require('./content/reciters.json'), qutb = require('./core/qutb');
+const TAFSIR = ['ar.muyassar', 'ar.jalalayn', 'ar.waseet', 'ar.baghawi', 'ar.qurtubi', 'ar.qutb'], MOST = 700 * 1024 * 1024; // the oldest recordings go when there are more than this
 const place = (...p) => path.join(app.getPath('userData'), ...p), waiting = new Map();
 const read = (f) => { try { return fs.readFileSync(f); } catch { return null; } };
 function keep(f, b) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f); }
@@ -34,13 +34,16 @@ function recite(n, id) {
   const r = reciters.find((x) => x.id === id); if (!r) return null; const f = place('recitations', id, `${n + 1}.mp3`);
   return once(f, async () => { let b = read(f); if (!b || !sound(b)) { b = await get(`https://cdn.islamic.network/quran/audio/${r.rate}/${id}/${n + 1}.mp3`); if (!sound(b)) throw Error(f); keep(f, b); tidy(); } return b; });
 }
-// Tafsir comes a surah at a time.
+// Sayyid Qutb's tafsir comes a verse at a time, when it is opened. Where a verse has no words of its own, the nearest one before it that has them stands in: 'from' is its number.
+const page = (s, a) => { const f = place('tafsir', `ar.qutb-${s}-${a}.txt`); return once(f, async () => { const old = read(f); if (old) return String(old).trim(); const t = qutb.read(String(await get(qutb.address(s, a), 20000)), s, a); if (t == null) throw Error(f); keep(f, t || ' '); return t; }); };
+async function shade(s, a) { for (let k = a; k > Math.max(0, a - 12); k--) { const text = await page(s, k); if (text == null) return null; if (text) return { text, ...(k !== a && { from: k }) }; } return { text: '' }; }
+// The others come a surah at a time. Returns { text }, or null when it could not be downloaded.
 async function tafsir(s, a, count, id) {
-  if (!TAFSIR.includes(id)) return null; const f = place('tafsir', `${id}-${s}.json`);
+  if (!TAFSIR.includes(id)) return null; if (id === 'ar.qutb') return shade(s, a); const f = place('tafsir', `${id}-${s}.json`);
   const list = await once(f, async () => {
     try { const x = JSON.parse(read(f)); if (x.length === count) return x; } catch {}
     const x = JSON.parse(await get(`https://api.alquran.cloud/v1/surah/${s}/${id}`)).data.ayahs.map((v) => String(v.text)); if (x.length !== count) throw Error(f); keep(f, JSON.stringify(x)); return x;
   });
-  return list?.[a - 1] ?? null;
+  return list ? { text: list[a - 1] } : null;
 }
 module.exports = { font, all, progress, recite, tafsir, reciters, TAFSIR };

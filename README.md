@@ -38,4 +38,6 @@ Sources: prayer times from `adhan` (MIT). Short Quran passages with the Saheeh I
 
 The mushaf pages: calligraphy by Uthman Taha, King Fahd Glorious Quran Printing Complex, in the QCF4 font version by Ahmad ElGharib. Page data from `quran-qcf4` (MIT, its fonts are not), checked against `@quran.ws/text` (CC BY 4.0, changed: pause signs left out), which also gives the search spelling. Juz and hizb places from alquran.cloud.
 
+Sayyid Qutb's tafsir, "In the Shade of the Quran", is not in this repository or in the installer. Its rights belong to its author and publishers. When a person opens it for a verse, the app reads that verse's page on quran-tafsir.net (`src/core/qutb.js`) and keeps it on that PC.
+
 Recitations are not in this repository or in the installer. `src/voices.js` downloads each one once to the user's PC from the addresses in `src/content/voices.json` and plays it only if its checksum matches the file that was reviewed. Dhikr only, no Quran verses: Hamad Al-Duraihem's reading of Hisn al-Muslim (hisnmuslim.com), through `rn0x/Adhkar-json`. The recordings belong to their readers and publishers. Amiri Quran and Readex Pro fonts (OFL).
