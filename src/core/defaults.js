@@ -17,6 +17,7 @@ module.exports = {
   focusMinutes: 50,
   ramadanMode: true, fastRemind: true, kahf: true,
   eyes: true, water: true, stretch: true, careEvery: 30, // small cards between walks, in turn
+  blur: false, blurLevel: 'normal', blurHide: false, blurCover: true, blurVideo: true, blurSkip: '', // sexual pictures in the browser, through src/extension
   weekly: true,
   hijriOffset: 0, sound: true, soundFile: '', startWithWindows: true,
 };
