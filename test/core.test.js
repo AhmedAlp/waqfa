@@ -327,3 +327,11 @@ test('the blur: each level is stricter than the one before, and sites are read h
   assert.deepEqual(['light', 'normal', 'strict'].map((l) => all.map((p) => bad(p, l))), [[false, false, false, true], [false, false, true, true], [false, true, true, true]]); assert.equal(bad(all[3], 'unknown'), true);
   assert.deepEqual(sites('https://www.GitHub.com/a?b, docs.example.org;  *.site.co.uk\nlocalhost:3000 <x> github.com'), ['github.com', 'docs.example.org', 'site.co.uk', 'localhost']); assert.deepEqual(sites(''), []);
 });
+test('the colours of a page font are written into both kinds of file, and nothing else changes', () => {
+  const zlib = require('zlib'), { tint } = require('../src/core/palette'), other = Buffer.from('glyphs that stay as they are'), pal = Buffer.alloc(16 + 16); [0, 2, 2, 4].forEach((v, i) => pal.writeUInt16BE(v, i * 2)); pal.writeUInt32BE(16, 8); pal.writeUInt16BE(2, 14); pal.fill(9, 16);
+  const want = Buffer.from([0x33, 0x22, 0x11, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), inks = ['#112233', null];
+  const body = zlib.brotliCompressSync(Buffer.concat([other, pal])), head = Buffer.alloc(48); head.write('wOF2'); head.writeUInt16BE(2, 12); head.writeUInt32BE(body.length, 20); const dir = Buffer.from([0, other.length, 35, pal.length]);
+  const two = tint(Buffer.concat([head, dir, body]), inks), data = zlib.brotliDecompressSync(two.subarray(52, 52 + two.readUInt32BE(20))); assert.equal(two.readUInt32BE(8), two.length); assert.deepEqual(data.subarray(0, other.length), other); assert.deepEqual(data.subarray(-16), want);
+  const h = Buffer.alloc(64); h.write('wOFF'); h.writeUInt16BE(1, 12); h.write('CPAL', 44); const packed = zlib.deflateSync(pal); [64, packed.length, pal.length].forEach((v, i) => h.writeUInt32BE(v, 48 + i * 4));
+  const one = tint(Buffer.concat([h, packed]), inks), at = one.readUInt32BE(48); assert.equal(one.readUInt32BE(8), one.length); assert.deepEqual(one.subarray(at + 16, at + 32), want); assert.throws(() => tint(one, ['#112233']));
+});

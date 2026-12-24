@@ -15,10 +15,10 @@ const faces = new Map(), family = (n) => (String(n)[0] === 't' ? `QT${String(n).
 // The colours of tajweed: the letters of the print carry the number of their rule. A few rules have a colour at first; the others stay in ink until the reader wants them.
 const RULES = { madd: { at: [3, 9], day: '#c0332c', night: '#ff8a7d', on: 1 }, ghunna: { at: [6], day: '#15803f', night: '#62d08c', on: 1 }, qalqala: { at: [8], day: '#1f7fc4', night: '#6cc0f5', on: 1 }, silent: { at: [1, 2, 15], day: '#a39c8c', night: '#7c8290', on: 1 }, short: { at: [4, 5], day: '#c47a12', night: '#eab25c' }, heavy: { at: [7], day: '#5a4fc0', night: '#a9a4ff' } };
 const tajOn = () => pref('qTaj') !== '0', ruleOn = (k) => { const v = localStorage[`qTaj_${k}`]; return v === undefined ? !!RULES[k].on : v === '1'; };
+const INK = { cream: '#1d1710', white: '#111111', mint: '#14211a', night: '#ece4d2' }; // as --ink2 in mushaf.css
 function inks() {
-  const c = Art.INKS[paper()], night = paper() === 'night', ink = getComputedStyle(document.querySelector('.book')).getPropertyValue('--ink2').trim(), list = Array(16).fill(ink); list[10] = night ? '#72c79c' : '#1c7350'; list[11] = c.gold[0]; list[12] = c.plaque; list[14] = '#0000'; /* 14 is a small frame around the vowels that are dropped when the reader stops: left out, to keep the page calm */
-  for (const [k, r] of Object.entries(RULES)) for (const i of r.at) list[i] = ruleOn(k) ? r[night ? 'night' : 'day'] : ink;
-  let s = $('tajInk'); if (!s) document.head.append((s = el('style', { id: 'tajInk' }))); const names = Q.pages.map((p) => `QT${p.page}`).join(','), rule = (name, x) => `@font-palette-values ${name}{font-family:${names};override-colors:${x.map((v, i) => `${i} ${v}`).join(',')}}`; s.textContent = rule('--taj', list) + rule('--void', list.map(() => '#0000'));
+  const c = Art.INKS[paper()], night = paper() === 'night', list = Array(16).fill(INK[paper()]); list[10] = night ? '#72c79c' : '#1c7350'; list[11] = c.gold[0]; list[12] = c.plaque; list[14] = null; /* 14 is a small frame around the vowels that are dropped when the reader stops: left out, to keep the page calm */
+  for (const [k, r] of Object.entries(RULES)) if (ruleOn(k)) for (const i of r.at) list[i] = r[night ? 'night' : 'day']; return list;
 }
 // Arabic letters do not stand in the middle of their line, and each word differs. This gives how far to move words, one under the other, so that what is drawn of them is centred.
 let pen = null;
@@ -26,10 +26,16 @@ function sit(words, gap = 1.05) {
   pen ??= document.createElement('canvas').getContext('2d'); pen.font = '100px "Amiri Quran"'; const m = words.map((w) => pen.measureText(w)), base = (m[0].fontBoundingBoxAscent - m[0].fontBoundingBoxDescent) / 200, half = ((words.length - 1) * gap) / 2;
   return `0 ${(-(-half + base - m[0].actualBoundingBoxAscent / 100 + half + base + m.at(-1).actualBoundingBoxDescent / 100) / 2).toFixed(3)}em`;
 }
+// The font of a page has its colours inside, so another paper or rule loads it again. The old one stays until the new one is ready.
 function face1(n) {
-  if (!faces.has(n)) faces.set(n, (async () => { const b = await waqfa.home('mushafFont', n), page = String(n)[0] === 't'; if (!b) return false; const f = new FontFace(family(n), b, page ? { ascentOverride: '148.24%', descentOverride: '79.44%', lineGapOverride: '0%' } : {}); await f.load(); document.fonts.add(f); return true; })().catch(() => false).then((ok) => { if (!ok) faces.delete(n); return ok; }));
-  return faces.get(n);
+  const page = String(n)[0] === 't', list = page ? inks() : null, key = String(list), was = faces.get(n); if (was?.key === key) return was.ok;
+  const it = { key }; it.ok = (async () => {
+    const b = await waqfa.home('mushafFont', n, list); if (!b) return false; const f = new FontFace(family(n), b, page ? { ascentOverride: '148.24%', descentOverride: '79.44%', lineGapOverride: '0%' } : {}); await f.load(); if (was) await was.ok;
+    if (faces.get(n) !== it) return true; document.fonts.add(f); if (was?.face) document.fonts.delete(was.face); it.face = f; return true;
+  })().catch(() => false).then((ok) => { if (!ok && faces.get(n) === it) faces.delete(n); return ok; });
+  faces.set(n, it); return it.ok;
 }
+const recolour = () => { for (const p of Q.pages) if (p.taj) face1(`t${p.page}`); };
 
 // ---- drawing ----
 const WIDE = 960; // the narrowest window that has room for two pages
@@ -156,7 +162,7 @@ function drawBook(turned = 0, turn) {
   bk.className = `book ${paper()}${text ? ' text' : ''}${Q.two ? ' two' : ''}${pref('qHide') === '1' && !text ? ' hide' : ''}${!text && turn && !Q.pages.every((p) => document.fonts.check(`20px ${family(fontOf(p))}`) && faces.has(fontOf(p))) ? ' wait' : ''}`;
   // Like the book itself, it is read from right to left: the next page is on the left.
   const inner = text ? plain(Q.q) : el('div', { className: 'spread' }, el('i', { className: 'edge l' }), el('i', { className: 'edge r' }), ...Q.pages.map(sheet)); Q.old = turned && !text ? document.querySelector('.spread') : null; land();
-  if (!text) { inks(); const c = paper(), done = Q.pages[0].page / 604; for (const k of ['left', 'right', 'panel', 'sign', 'juz', 'arch', 'number']) bk.style.setProperty(`--${k}`, Art.picture(k, c)); bk.style.setProperty('--grain', Art.paper()); inner.style.setProperty('--le', `${(0.2 + 0.65 * (1 - done)).toFixed(2)}em`); inner.style.setProperty('--re', `${(0.2 + 0.65 * done).toFixed(2)}em`); }
+  if (!text) { recolour(); const c = paper(), done = Q.pages[0].page / 604; for (const k of ['left', 'right', 'panel', 'sign', 'juz', 'arch', 'number']) bk.style.setProperty(`--${k}`, Art.picture(k, c)); bk.style.setProperty('--grain', Art.paper()); inner.style.setProperty('--le', `${(0.2 + 0.65 * (1 - done)).toFixed(2)}em`); inner.style.setProperty('--re', `${(0.2 + 0.65 * done).toFixed(2)}em`); }
   bk.replaceChildren(side(1, 'left', 'qNextP'), el('div', { className: 'book-in' }, Q.noFont && pref('qView') !== 'text' ? el('div', { className: 'q-off', role: 'status' }, el('span', {}, L.t('qNoFont')), el('button', { id: 'qRetry', onclick: () => { Q.noTaj = false; Q.noFont = false; quran(); } }, L.t('qRetry'))) : '', inner, text ? '' : el('p', { className: 'q-load', role: 'status' }, L.t('qLoad'))), side(-1, 'right', 'qPrev'));
   fit(); paint(); for (const x of bk.querySelectorAll('.book-in,.q-sheet')) x.addEventListener('scroll', near, { passive: true }); near(); if (text) { const h = qSurah && $(`s${qSurah}`); inner.scrollTop = h ? h.offsetTop - 12 : 0; }
 }
@@ -219,7 +225,7 @@ function mine() {
     q.kahf ? el('div', { className: 'q-kahf' }, el('b', {}, L.t('kahfT')), el('span', {}, q.kahf.next ? L.t('qOf', { a: q.kahf.read, b: 12 }) : L.t('kahfDone')), q.kahf.next ? el('button', { id: 'qKahf', onclick: () => { qSurah = q.kahf.next === 293 ? 18 : 0; goPage(q.kahf.next); } }, L.t('kahfGo')) : null) : null,
     here ? null : el('button', { id: 'qHere', onclick: () => { qSurah = 0; goPage(q.page); } }, L.t('qHere')), here ? null : el('button', { className: 'link', id: 'qMove', onclick: async () => { await waqfa.home('quranMove', on[0]); qShown = null; quran(); } }, L.t('qMove')),
     q.ends ? el('p', { className: 'soft', id: 'qEnds' }, L.t('qEnds', { d: L.date(q.ends, { day: 'numeric', month: 'long', year: 'numeric' }) })) : null, q.done ? el('p', { className: 'soft' }, L.t('qDone', { n: q.done })) : null,
-    el('div', { className: 'q-goal' }, el('span', {}, L.t('qGoal')), step({ n: q.every }, 'n', 0, 10, L.t('uPages'), (v) => waqfa.home('quranEvery', v).then(() => quran()))), textView() || !tajOn() ? null : el('div', { className: 'q-taj' }, el('h2', {}, L.t('qTajL')), el('p', { className: 'soft' }, L.t('qTajH')), el('div', { className: 'rules' }, ...Object.entries(RULES).map(([k, r]) => { const b = el('button', { id: `rule_${k}`, style: `--c:${r[paper() === 'night' ? 'night' : 'day']}`, onclick: () => { localStorage[`qTaj_${k}`] = ruleOn(k) ? '0' : '1'; inks(); panel(); } }, el('i', {}), L.t(`r_${k}`)); b.setAttribute('aria-pressed', ruleOn(k)); return b; }))), el('p', { className: 'soft q-got', hidden: Q.index.fonts.done >= Q.index.fonts.of || textView() }, L.t('qGot', { a: Q.index.fonts.done, b: Q.index.fonts.of }))].filter(Boolean);
+    el('div', { className: 'q-goal' }, el('span', {}, L.t('qGoal')), step({ n: q.every }, 'n', 0, 10, L.t('uPages'), (v) => waqfa.home('quranEvery', v).then(() => quran()))), textView() || !tajOn() ? null : el('div', { className: 'q-taj' }, el('h2', {}, L.t('qTajL')), el('p', { className: 'soft' }, L.t('qTajH')), el('div', { className: 'rules' }, ...Object.entries(RULES).map(([k, r]) => { const b = el('button', { id: `rule_${k}`, style: `--c:${r[paper() === 'night' ? 'night' : 'day']}`, onclick: () => { localStorage[`qTaj_${k}`] = ruleOn(k) ? '0' : '1'; recolour(); panel(); } }, el('i', {}), L.t(`r_${k}`)); b.setAttribute('aria-pressed', ruleOn(k)); return b; }))), el('p', { className: 'soft q-got', hidden: Q.index.fonts.done >= Q.index.fonts.of || textView() }, L.t('qGot', { a: Q.index.fonts.done, b: Q.index.fonts.of }))].filter(Boolean);
 }
 const item = (big, name, sub, right, go, now) => el('button', { className: `it${now ? ' now' : ''}`, onclick: go }, el('b', {}, big), el('span', {}, el('span', {}, name), el('small', {}, sub)), right ? el('span', { className: 'it-ar', lang: 'ar' }, right) : '');
 function list() {
