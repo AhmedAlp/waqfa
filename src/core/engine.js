@@ -113,8 +113,8 @@ class Engine {
   clear(now, b, full, out) {
     const st = this.state;
     if (full()) {
-      st.closedAt = 0; st.fullAt = st.fullAt || now;
-      if (now - st.fullAt >= SETTLE) st.breakHeld = true; // shorter than this is only Alt+Tab passing by
+      st.fullAt = st.fullAt || now;
+      if (now - st.fullAt >= SETTLE) { st.breakHeld = true; st.closedAt = 0; } // shorter than this is only Alt+Tab passing by
       return false;
     }
     st.fullAt = 0; if (!st.breakHeld) return true;

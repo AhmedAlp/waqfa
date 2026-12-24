@@ -67,6 +67,9 @@ jobs:
       - name: Switch programs with Alt+Tab while a walk is due
         if: always()
         run: node scripts/desktop-switch.js
+      - name: Keep the lock still, with no blinking taskbar
+        if: always()
+        run: node scripts/desktop-calm.js
       - name: Cover the taskbar with the lock, and start before the desktop
         if: always()
         run: node scripts/desktop-start.js

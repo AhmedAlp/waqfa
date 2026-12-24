@@ -55,9 +55,9 @@ function arch(p) {
 }
 function today() {
   const d = new Date(info.now), paused = info.pausedUntil > info.now, s = info.settings, on = s.breakEnabled && !paused;
-  const walk = el('section', { className: 'walk' }, el('h3', {}, L.t('walkT')), el('p', {}, paused ? L.t('pausedUntil', { t: L.date(info.pausedUntil, { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) }) : s.breakEnabled ? L.t('walkL', { n: Math.max(0, s.breakEvery - info.work) }) : L.t('workOff')),
+  const walk = el('section', { className: 'walk' }, el('h3', {}, L.t('walkT')), el('p', {}, paused ? L.t('pausedUntil', { t: L.date(info.pausedUntil, { weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }) }) : info.held ? (info.heldBy ? L.t('walkWait', { a: info.heldBy }) : L.t('walkSoon')) : s.breakEnabled ? L.t('walkL', { n: Math.max(0, s.breakEvery - info.work) }) : L.t('workOff')),
     el('div', { className: 'meter' }, el('i', { style: `width:${on ? Math.min(100, (info.work / s.breakEvery) * 100) : 0}%` })),
-    el('div', { className: 'acts' }, el('button', { onclick: askPause }, L.t(paused ? 'changePause' : 'pause')), el('button', { onclick: () => waqfa.home('preview') }, L.t('preview'))));
+    el('div', { className: 'acts' }, el('button', { onclick: askPause }, L.t(paused ? 'changePause' : 'pause')), info.held ? el('button', { id: 'breakNow', onclick: () => waqfa.home('breakNow') }, L.t('breakNow')) : el('button', { onclick: () => waqfa.home('preview') }, L.t('preview'))));
   $('view').replaceChildren(el('div', { className: 'hero' }, el('div', {}, el('p', {}, L.date(d, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', {}, hijri(d, { day: 'numeric', month: 'long', year: 'numeric' })), el('h1', {}, untilNext())),
     el('aside', { className: 'panel' }, walk, ...Widgets.build({ ...info.panel, dated: true }, L, info.now))), el('ul', { className: 'arcade' }, ...P.map(arch)));
 }

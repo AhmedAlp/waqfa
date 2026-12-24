@@ -17,7 +17,7 @@ const swap = (times, gap) => new Promise((done) => run(`Add-Type -Name K -Namesp
   let run1 = 0, worst = 0, from = 0; for (const x of plain) { if (x.full) { from ||= x.t; run1++; worst = Math.max(worst, x.t - from); } else from = 0; } console.log('SWITCH looked full screen in', run1, 'of', plain.length, 'looks, longest', worst, 'ms'); assert.ok(worst < 4000, 'switching looks like a full-screen app');
   // Now a walk is due while a full-screen program is open, and the person keeps going back and forth.
   form('Game', true); for (let i = 0; i < 40 && !(await see()).full; i++) await wait(500); assert.ok((await see()).full, 'the game is not seen');
-  await app.evaluate(() => { global.waqfaTest.data.state.workMs = 90 * 60000; }); await wait(9000); assert.ok((await see()).held && !(await see()).locks, 'the walk does not wait');
+  await app.evaluate(() => { global.waqfaTest.data.state.workMs = 90 * 60000; }); await wait(9000); assert.ok((await see()).held && !(await see()).locks, 'the walk does not wait'); const by = await home.evaluate(() => waqfa.home('info')).then((i) => [i.held, i.heldBy]); console.log('SWITCH waits for', by); assert.deepEqual(by, [true, 'Game']);
   const back = await watch(swap(7, 7000)); console.log('SWITCH in and out of a game', JSON.stringify(count(back)), 'notices', JSON.stringify([...new Set(back.map((x) => x.breakAt))]), 'locked', back.at(-1).locks);
   const notices = new Set(back.map((x) => x.breakAt).filter(Boolean)); assert.equal(notices.size, 1, 'the notice came again'); for (const k of kids) k.kill();
   for (let i = 0; i < 60 && !(await see()).locks; i++) await wait(500); assert.ok((await see()).locks, 'the walk never came');

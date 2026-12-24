@@ -126,7 +126,7 @@ test('switching between programs gives one walk notice, and the minute keeps run
 });
 test('a full-screen app is a window without a title bar that fills the screen', () => {
   const { isFull } = require('../src/fullscreen'), w = { name: 'UnityWndClass', style: 0x94000000 | 0, left: 0, top: 0, right: 1920, bottom: 1080 }, is = (o) => isFull({ ...w, ...o }, 1920, 1080);
-  assert.ok(is()); assert.ok(!is({ style: 0x14cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
+  assert.ok(is()); assert.ok(!is({ style: 0x14cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ ex: 0x80020 }), 'an overlay that clicks pass through'); assert.ok(!is({ ex: 0x80 }), 'a tool window'); assert.ok(is({ ex: 8 }), 'a game kept on top'); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
 });
 test('statistics count each prayer once, by where it was prayed', () => {
   const S = require('../src/core/stats'), day = (o) => ({ prayers: Object.fromEntries(Object.entries(o).map(([p, k]) => [p, ['mosque', 'home'].includes(k) ? { status: 'prayed', place: k } : { status: k }])), breaks: { taken: 2, skipped: 0 } }), all = (k) => day(Object.fromEntries(PRAYERS.map((p) => [p, k])));
