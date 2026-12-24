@@ -21,7 +21,7 @@ const Pick = (() => {
   const picture = (r, i) => (r.photo ? `reciters/${r.photo.file}` : `photos/small/${(PLACE[r.at] || OTHER)[i % (PLACE[r.at] || OTHER).length]}.jpg`);
   function card(r, i) {
     const on = Play.opt('who') === r.id, style = r.style ? L.t(`p_${r.style}`) : L.t('pMurattal'), name = r.name.replace(/[,،].*$/, ''), hearIt = press(el('button', { className: 'pk-hear', 'aria-label': L.t('pHear', { s: r.name }), title: L.t('pHear', { s: r.name }), onclick: (e) => { e.stopPropagation(); hear(r, hearIt); } }, svg(GI.play), svg(GI.pause)), false);
-    const go = press(el('button', { className: 'pk-face', onclick: () => { Play.opt('who', r.id); box.close(); if (Play.on) Play.say(Play.n); } }, el('img', { src: picture(r, i), alt: '', loading: 'lazy', title: r.photo ? L.t('pPhoto', { by: r.photo.by, lic: r.photo.license }) : '' }), r.photo ? '' : el('span', { className: 'pk-name', lang: 'ar', dir: 'rtl' }, r.ar.replace(/،.*$/, '')), el('b', {}, name), el('small', {}, r.at ? `${style}${comma()}${L.t(`p_${r.at}`)}` : style)), on);
+    const go = press(el('button', { className: 'pk-face', onclick: () => { Play.opt('who', r.id); box.close(); if (Play.on) Play.say(Play.n); } }, el('img', { src: picture(r, i), alt: '', loading: 'lazy', title: r.photo ? L.t('pPhoto', { by: r.photo.by, lic: r.photo.license }) : '' }), r.photo ? '' : el('span', { className: 'pk-name', lang: 'ar', dir: 'rtl' }, r.ar.replace(/،.*$/, '')), r.photo || r.name !== r.ar ? el('b', {}, name) : '', el('small', {}, r.at ? `${style}${comma()}${L.t(`p_${r.at}`)}` : style)), on);
     return el('div', { className: `pk-card${on ? ' on' : ''}${r.photo ? '' : ' place'}` }, go, hearIt);
   }
   function reciters() {
