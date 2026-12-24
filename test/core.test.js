@@ -109,6 +109,19 @@ test('a full-screen app is a window without a title bar that fills the screen', 
   const { isFull } = require('../src/fullscreen'), w = { name: 'UnityWndClass', style: 0x94000000 | 0, left: 0, top: 0, right: 1920, bottom: 1080 }, is = (o) => isFull({ ...w, ...o }, 1920, 1080);
   assert.ok(is()); assert.ok(!is({ style: 0x14cf0000, left: -8, top: -8, right: 1928, bottom: 1088 }), 'only maximised'); assert.ok(!is({ bottom: 1040 })); assert.ok(!is({ name: 'WorkerW' })); assert.ok(!is({ name: 'Progman' }));
 });
+test('statistics count each prayer once, by where it was prayed', () => {
+  const S = require('../src/core/stats'), day = (o) => ({ prayers: Object.fromEntries(Object.entries(o).map(([p, k]) => [p, ['mosque', 'home'].includes(k) ? { status: 'prayed', place: k } : { status: k }])), breaks: { taken: 2, skipped: 0 } }), all = (k) => day(Object.fromEntries(PRAYERS.map((p) => [p, k])));
+  const log = { '2026-12-20': all('mosque'), '2026-12-21': all('home'), '2026-12-22': { ...day({ fajr: 'missed', dhuhr: 'madeup', asr: 'prayed' }), adhkar: { morning: true } } }, m = S.month(log, '2026-12', '2026-12-23', ['fajr']);
+  assert.equal(m.due, 16); assert.deepEqual(m.total, { mosque: 5, home: 5, prayed: 1, madeup: 1, missed: 1, none: 3 }); assert.equal(m.by.fajr.missed, 1); assert.equal(m.walks, 6); assert.equal(m.adhkar, 1);
+  assert.equal(S.streak(log, '2026-12-21'), 2); assert.equal(S.streak(log, '2026-12-22'), 2); assert.equal(S.streak(log, '2026-12-23'), 0); assert.equal(S.back('2026-01', 2), '2025-11'); assert.equal(S.month(log, '2026-11', '2026-12-23', []).due, 0);
+  const e = make({}, { activeFrom: at('2026-12-22T14:00') }), t = asr(e); e.tick(t); e.goPray(t); e.tick(t + 11 * M); assert.ok(e.prayed(t + 11 * M, 'mosque')); assert.equal(e.log['2026-12-22'].prayers.asr.place, 'mosque');
+  e.mark('2026-12-22', 'asr', 'home', t + 12 * M); assert.equal(S.kind(e.log['2026-12-22'].prayers.asr), 'home'); e.mark('2026-12-22', 'asr', 'missed', t + 12 * M); assert.equal(e.log['2026-12-22'].prayers.asr.place, undefined); assert.equal(e.mark('2026-12-22', 'asr', 'work', t + 12 * M), false);
+});
+test('Islamic days and Sunnah fasts follow the Hijri calendar', () => {
+  const D = require('../src/core/days'), x = (s, o = 0) => [D.ahead(at(s + 'T12:00'), o), D.fast(at(s + 'T12:00'), o)];
+  assert.deepEqual(D.hijri(at('2026-02-18T12:00')), { d: 1, m: 9, y: 1447 }); assert.deepEqual(x('2026-02-18')[0], { key: 'ramadan', in: 0 }); assert.deepEqual(x('2026-02-18')[1], { today: null, tomorrow: null }, 'no extra fasts in Ramadan');
+  assert.equal(x('2026-02-17', 0)[0].in, 1); assert.equal(x('2026-02-17', 1)[0].in, 0); assert.equal(x('2026-05-27')[0].key, 'adha'); assert.equal(x('2026-05-27')[1].tomorrow, null, 'Thursday, but a day of Tashreeq'); assert.equal(x('2026-12-06')[1].tomorrow, 'monday');
+});
 test('reads microphone use from the Windows registry output', () => {
   const { inUse } = require('../src/meeting'), row = (v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\C:#zoom.exe\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\nEnd of search: 1 match(es) found.\r\n`;
   assert.ok(inUse(row('0x0'))); assert.ok(!inUse(row('0x1db54a0f3c1d2e0'))); assert.ok(!inUse(''));

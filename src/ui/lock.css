@@ -1,29 +1,31 @@
 *{box-sizing:border-box;margin:0}[hidden]{display:none!important}
-body{--ink:#fff;--on:#12293a;height:100vh;overflow:hidden;color:var(--ink);background:#0b1230;font:350 19px/1.55 Readex,"Segoe UI",sans-serif;user-select:none}
-#sky,#scene{position:fixed;inset:0;width:100%;height:100%}
-main{position:relative;height:100%;padding:0 clamp(28px,6vw,104px);display:grid;grid-template-rows:70% 30%}
-header{position:absolute;inset-inline:clamp(28px,6vw,104px);top:clamp(20px,4.5vh,48px);display:flex;justify-content:space-between}
-#clock{font-weight:600}
-#body{align-self:center;max-width:43rem;padding-top:7vh}
-h1{font-size:clamp(40px,5.6vw,92px);line-height:1.1;font-weight:600;letter-spacing:-.03em;text-wrap:balance}[lang=ar] h1{letter-spacing:0;line-height:1.3}
-#line{margin-top:.7em;font-size:clamp(18px,1.35vw,24px);max-width:32em;text-wrap:pretty}
-#count{direction:ltr;width:max-content;font-size:clamp(44px,5vw,84px);font-weight:250;line-height:1.1;margin-top:.25em}
-#actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-button{font:500 18px/1.2 Readex,"Segoe UI",sans-serif;padding:16px 26px;border-radius:99px;border:0;background:#0005;color:var(--ink);cursor:pointer}
-button:hover{background:#0008}button.main{background:#fff;color:var(--on)}button.main:hover{background:#e4ebf2}button:active{transform:scale(.98)}
+body{--ink:#fff;--on:#101a33;--gold:#ffd98a;height:100vh;overflow:hidden;color:var(--ink);background:#0b1230;font:350 19px/1.55 Readex,"Segoe UI",sans-serif;user-select:none}
+#back,#sky,#scene,#photo,#shade{position:fixed;inset:0;width:100%;height:100%}#photo{overflow:hidden}#photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#photo.night img{filter:brightness(.82)}
+/* The photo stays clear in the middle. It is darker only where words stand on it. */
+#shade{background:linear-gradient(to right,#050a18e0,#050a1899 34%,#050a1800 66%),linear-gradient(to top,#050a18e6,#050a1866 24%,#050a1800 44%),linear-gradient(#050a1880,#050a1800 16%)}[dir=rtl] #shade{background:linear-gradient(to left,#050a18e0,#050a1899 34%,#050a1800 66%),linear-gradient(to top,#050a18e6,#050a1866 24%,#050a1800 44%),linear-gradient(#050a1880,#050a1800 16%)}
+main{--edge:clamp(28px,5.4vw,104px);position:relative;height:100%;padding:clamp(20px,4.5vh,48px) var(--edge) clamp(20px,4.6vh,52px);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;column-gap:48px}
+header{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline}#clock{font-size:clamp(28px,2.4vw,46px);font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+#body{align-self:center;display:flex;align-items:center;gap:clamp(28px,3.4vw,64px)}#body>div:last-child{max-width:46rem}
+h1{font-size:clamp(40px,5vw,92px);line-height:1.1;font-weight:600;letter-spacing:-.03em;text-wrap:balance}[lang=ar] h1{letter-spacing:0;line-height:1.3}
+#line{margin-top:.6em;font-size:clamp(18px,1.35vw,24px);max-width:32em;text-wrap:pretty}
+/* The time left, as a ring that empties */
+#count{position:relative;flex:none;width:clamp(170px,15vw,290px);aspect-ratio:1;display:grid;place-items:center}#count svg{position:absolute;inset:0;transform:rotate(-90deg)}#count circle{fill:#050a1880;stroke:#ffffff3d;stroke-width:3}#count #ring{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset 1s linear}#count b{position:relative;direction:ltr;font-size:clamp(40px,3.5vw,68px);font-weight:300;font-variant-numeric:tabular-nums}
+#actions{display:grid;gap:12px;margin-top:30px}#actions>div{display:flex;flex-wrap:wrap;gap:12px}
+button{font:500 18px/1.2 Readex,"Segoe UI",sans-serif;padding:16px 26px;border-radius:99px;border:0;background:#ffffff2b;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:.6em}button .ic{width:1.25em;height:1.25em}
+button:hover{background:#ffffff45}button.main{background:#fff;color:var(--on)}button.main:hover{background:#e4ebf2}button:active{transform:scale(.98)}
 button:disabled{opacity:.6;cursor:default}button.quiet{background:none;padding-inline:10px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 button.quiet:only-child{padding-inline-start:0}
-:focus-visible{outline:3px solid #ffd98a;outline-offset:3px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #noteBox{margin-top:26px}#noteBox label{font-size:16px}#noteBox input{display:block;margin-top:6px;width:min(480px,60vw);user-select:text}
-form{margin-top:22px}form div{display:flex;gap:10px;margin-top:6px}input{font:inherit;padding:13px 20px;width:min(320px,50vw);border-radius:99px;border:0;background:#0007;color:var(--ink)}#msg{min-height:1.5em;margin-top:8px}
-#adhkar{grid-row:1/3;align-self:center;--dface:#0b1230;--dhover:#182252;--dring:#ffe2a6;--dtrack:#ffffff40;max-width:72rem;position:relative;background:#0b1230b8;border-radius:28px;padding:clamp(24px,4vh,48px)}#adhkar h1{font-size:clamp(28px,2.6vw,44px);margin-bottom:12px}#adhkar .leave{margin-top:20px}
-/* the verse rests on the ground */
-figure{align-self:center;padding-top:5vh;max-width:min(100%,78rem)}
-#ar{font:clamp(22px,2.1vw,36px)/2 "Amiri Quran",serif;direction:rtl;width:fit-content;max-width:100%}
-blockquote{margin-top:.2em;font-size:clamp(15px,1.05vw,18px)}figcaption{margin-top:.35em;font-size:14px;opacity:.8}
+form{margin-top:22px}form div{display:flex;gap:10px;margin-top:6px}input{font:inherit;padding:13px 20px;width:min(320px,50vw);border-radius:99px;border:0;background:#ffffff24;color:var(--ink)}#msg{min-height:1.5em;margin-top:8px}
+#panel{align-self:center;width:clamp(290px,20vw,400px)}
+#adhkar{grid-area:1/1/4/3;align-self:center;--dface:#0b1230;--dhover:#182252;--dring:#ffe2a6;--dtrack:#ffffff40;max-width:72rem;position:relative;background:#0b1230d9;border-radius:28px;padding:clamp(24px,4vh,48px)}#adhkar h1{font-size:clamp(28px,2.6vw,44px);margin-bottom:12px}#adhkar .leave{margin-top:20px}
+figure{grid-column:1/3;max-width:min(100%,78rem)}
+#ar{font:clamp(24px,2.2vw,42px)/1.9 "Amiri Quran",serif;direction:rtl;width:fit-content;max-width:100%}
+blockquote{margin-top:.1em;font-size:clamp(15px,1.05vw,20px)}figcaption{margin-top:.3em;font-size:14px;opacity:.85}
 #preview{position:fixed;z-index:2;top:16px;left:50%;transform:translateX(-50%);background:#fff;color:#14213d;padding:8px 20px;border-radius:99px;font-size:15px;font-weight:500}
-body.side header,body.side #body{visibility:hidden}
-@media(max-height:760px){#ar{font-size:20px;line-height:1.8}h1{font-size:46px}#count{font-size:48px}#actions{margin-top:18px}figure{padding-top:3vh}}
-/* one moment: the sun comes up into its place */
-@media(prefers-reduced-motion:no-preference){#sky,#scene{transform-origin:50% 100%;animation:dawn 1.6s ease-out}@keyframes dawn{from{opacity:0;transform:scale(1.07)}}}
-input::placeholder{color:#ffffffa6}
+body.side header,body.side #body,body.side #panel,body.side figure,body.side #shade{display:none}body.side #adhkar{display:none}
+@media(max-width:1180px){#panel{width:270px}main{column-gap:28px}}@media(max-width:940px){#panel{display:none}}
+@media(max-height:760px){#ar{font-size:20px;line-height:1.8}h1{font-size:44px}#line{font-size:17px}#actions{margin-top:18px}#noteBox{margin-top:16px}button{font-size:16px;padding:13px 20px}input{padding:10px 18px}#panel .w-days{display:none}.panel section{padding-block:12px}#panel .w-month{border-radius:0 0 20px 20px}#count{width:150px}#count b{font-size:36px}}
+@media(prefers-reduced-motion:no-preference){#back{animation:dawn 1.4s ease-out}@keyframes dawn{from{opacity:0}}}
+input::placeholder{color:#ffffffb0}

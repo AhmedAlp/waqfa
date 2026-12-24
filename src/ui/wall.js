@@ -25,15 +25,12 @@ function recite(was) {
   if (!!was.words !== !!v.words) words(); else if (was.lang !== v.lang && item) { item = v.words[(i - 1) % v.words.length]; show(); } else if (was.showWords !== v.showWords) show();
   reader.volume = v.voiceVolume;
 }
-function panel() {
-  const p = v.panel; $('panel').className = p ? 'in' : ''; if (!p) return; const d = new Date(Date.now() + v.shift), h = new Date(d); h.setDate(h.getDate() + p.hijri);
-  $('date').textContent = `${L.date(d, { weekday: 'long', day: 'numeric', month: 'long' })}, ${L.hijri(h, { day: 'numeric', month: 'long', year: 'numeric' })}`; $('next').textContent = p.next;
-  $('times').replaceChildren(...p.list.map((x) => { const li = document.createElement('li'), n = document.createElement('span'), t = document.createElement('time'); li.className = x.state; n.textContent = x.name; if (x.prayed) { const i = document.createElement('i'); i.textContent = '✓'; n.append(i); } t.textContent = x.at; li.append(n, t); return li; }));
-  $('note').hidden = !p.note; if (p.note) { $('note').children[0].textContent = p.note.title; $('note').children[1].textContent = p.note.text; }
-}
+let minute = 0;
+function panel() { const p = v.panel, now = Date.now() + v.shift; minute = Math.floor(now / 60000); $('panel').className = p ? 'panel in' : 'panel'; if (p) $('panel').replaceChildren(...Widgets.build(p, L, now)); }
 function take(n) {
   if (!n) return; const was = v; v = n; v.shift = n.now - Date.now(); L = I18N.lang(n.lang); document.documentElement.lang = L.code; document.documentElement.dir = L.dir; panel();
   if (was && (was.name !== n.name || was.own !== n.own)) off = 0;
   paint(); recite(was); nature();
 }
 waqfa.on('wall', take); waqfa.wall().then(take); addEventListener('resize', () => { off = 0; paint(); }); setInterval(() => waqfa.wall().then(take), 60000);
+setInterval(() => { if (v?.panel?.clock && Math.floor((Date.now() + v.shift) / 60000) !== minute) panel(); }, 1000);

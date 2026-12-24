@@ -6,7 +6,7 @@ let api;
 function load() {
   const koffi = require('koffi'), u = koffi.load('user32.dll'), s = koffi.load('shell32.dll');
   koffi.struct('POINT', { x: 'long', y: 'long' }); koffi.struct('RECT', { left: 'long', top: 'long', right: 'long', bottom: 'long' });
-  return { front: u.func('void* __stdcall GetForegroundWindow()'), at: u.func('void* __stdcall WindowFromPoint(POINT p)'), root: u.func('void* __stdcall GetAncestor(void* h, uint32 f)'), rect: u.func('bool __stdcall GetWindowRect(void* h, _Out_ RECT* r)'),
+  return { setFront: u.func('bool __stdcall SetForegroundWindow(uintptr_t h)'), move: u.func('void __stdcall mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr_t e)'), front: u.func('void* __stdcall GetForegroundWindow()'), at: u.func('void* __stdcall WindowFromPoint(POINT p)'), root: u.func('void* __stdcall GetAncestor(void* h, uint32 f)'), rect: u.func('bool __stdcall GetWindowRect(void* h, _Out_ RECT* r)'),
     name: u.func('int __stdcall GetClassNameW(void* h, _Out_ uint16_t* s, int n)'), style: u.func('long __stdcall GetWindowLongW(void* h, int i)'), pid: u.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* p)'), size: u.func('int __stdcall GetSystemMetrics(int i)'), state: s.func('long __stdcall SHQueryUserNotificationState(_Out_ int* s)') };
 }
 const isFull = (w, width, height) => !SHELL.test(w.name) && (w.style & CAPTION) !== CAPTION && w.left <= 0 && w.top <= 0 && w.right >= width && w.bottom >= height;
@@ -21,4 +21,13 @@ function fullscreen() {
     return [api.front(), api.root(api.at({ x: w >> 1, y: h >> 1 }), 2)].some((x) => { const i = look(x); return !!i && !i.mine && isFull(i, w, h); });
   } catch { return false; }
 }
-module.exports = { fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: look(api.front()), w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };
+// Windows only lets the program with the last input come forward, so this first sends a mouse move of nothing (PowerToys does the same).
+// True when a window of this app is in front. The taskbar and the Start menu then go behind the lock.
+function toFront(win) {
+  if (!real) return true;
+  try {
+    api ??= load(); const f = look(api.front()); if (f?.mine) return true;
+    api.move(1, 0, 0, 0, 0); api.setFront(win.getNativeWindowHandle().readBigUInt64LE()); return !!look(api.front())?.mine;
+  } catch { return true; }
+}
+module.exports = { toFront, fullscreen, isFull, info: () => { try { api ??= load(); const s = [0]; api.state(s); return { state: s[0], front: look(api.front()), w: api.size(0), h: api.size(1) }; } catch (e) { return String(e); } } };

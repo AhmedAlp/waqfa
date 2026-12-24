@@ -2,6 +2,7 @@
 // Decides when the PC is locked and what opens it. No Electron here, so it can be tested with a fake clock.
 const { windows, dateKey } = require('./times');
 const MIN = 60000;
+const PLACES = ['mosque', 'home'];
 const LONGEST_HOLD = 60; // minutes a call can hold a lock back
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
@@ -150,10 +151,10 @@ class Engine {
     const x = this.state.session; x.stage = 'ask'; delete x.prayingFrom; delete x.until;
     return true;
   }
-  prayed(now) {
+  prayed(now, place) {
     const v = this.view(now); if (!v?.can.prayed) return false;
     const x = this.state.session;
-    Object.assign(this.entry(x), { status: 'prayed', at: now, snoozes: this.prayerState(x.key).snoozes });
+    Object.assign(this.entry(x), { status: 'prayed', at: now, snoozes: this.prayerState(x.key).snoozes }); if (PLACES.includes(place)) this.entry(x).place = place;
     if (v.blocked) { x.marked = true; x.stage = 'ask'; } // out of extra time: the password still opens the PC
     else if (this.settings.adhkarAfter) { x.stage = 'adhkar'; this.prayerState(x.key).released = true; }
     else this.release(x.key);
@@ -184,11 +185,12 @@ class Engine {
   release(key) { this.prayerState(key).released = true; this.state.session = null; }
 
   // Calendar edits. Only prayers whose time has started can be marked.
-  mark(date, name, status, now) {
-    const start = this.startOf(date, name);
+  // 'mosque' and 'home' mean prayed there.
+  mark(date, name, what, now) {
+    const start = this.startOf(date, name), place = PLACES.includes(what) ? what : null, status = place ? 'prayed' : what;
     if (!start || start > now || ![null, 'prayed', 'madeup', 'missed'].includes(status)) return false;
     const e = this.entry({ date, name });
-    if (status) { e.status = status; e.at = now; } else { delete e.status; delete e.at; }
+    delete e.place; if (status) { e.status = status; e.at = now; if (place) e.place = place; } else { delete e.status; delete e.at; }
     return true;
   }
   startOf(date, name) {

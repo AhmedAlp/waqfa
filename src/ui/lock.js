@@ -12,9 +12,9 @@ function words() {
   if (v.stage === 'praying') return [v.title, L.t('prayingL')];
   return w(v.stage === 'confirm' ? 'confirm' : v.blocked ? 'blocked' : v.can.prayed ? 'have' : 'time');
 }
-function button(text, action, cls) {
-  const b = document.createElement('button'); b.textContent = text; if (cls) b.className = cls;
-  b.onclick = async () => { b.disabled = true; if (action === 'pass') { openPass = true; passAt = Date.now() + v.passwordDelay * 1000; shown = ''; draw(); } else await waqfa.lock(action); };
+function button(text, action, cls, place) {
+  const b = document.createElement('button'); if (place) b.append(Widgets.icon(place)); b.append(text); if (cls) b.className = cls;
+  b.onclick = async () => { b.disabled = true; if (action === 'pass') { openPass = true; passAt = Date.now() + v.passwordDelay * 1000; shown = ''; draw(); } else await waqfa.lock(action, place); };
   return b;
 }
 function draw() {
@@ -23,40 +23,36 @@ function draw() {
   if (id !== shown) {
     shown = id;     $('preview').hidden = !v.preview; $('preview').textContent = v.preview ? L.t('previewL') : '';
     [$('title').textContent, $('line').textContent] = words();
-    const a = [], c = v.can;
-    if (c.prayed) a.push(button(L.t(v.stage === 'praying' ? 'done' : 'yes'), 'prayed', v.stage === 'confirm' || !c.goPray ? 'main' : ''));
-    if (c.goPray) a.unshift(button(L.t('go'), 'goPray', 'main'));
+    const a = [], c = v.can, where = c.prayed ? [button(L.t('prayedM'), 'prayed', 'main', 'mosque'), button(L.t('prayedH'), 'prayed', 'main', 'home')] : [];
+    if (c.goPray) a.push(button(L.t('go'), 'goPray', c.prayed ? '' : 'main'));
     if (c.notYet) a.push(button(L.t('notYet'), 'notYet'));
     if (c.snooze) a.push(button(L.t('more', { n: v.snoozeMinutes, k: v.snoozesLeft }), 'snooze'));
     if (!openPass) a.push(button(L.t('usePw'), 'pass', 'quiet'));
-    $('actions').replaceChildren(...a); $('pass').hidden = !openPass;
+    $('actions').replaceChildren(...[where, a].filter((x) => x.length).map((x) => { const d = document.createElement('div'); d.append(...x); return d; })); $('pass').hidden = !openPass;
     $('ar').textContent = v.verse.ar; $('en').textContent = L.code === 'ar' ? '' : v.verse[L.code]; $('ref').textContent = L.t('quran', { ref: L.code === 'ar' ? v.verse.refAr : v.verse.ref });
     $('noteBox').hidden = !!v.preview || v.stage === 'confirm' || v.marked; $('notel').textContent = L.t('noteL'); $('note').placeholder = L.t('noteP'); if (document.activeElement !== $('note')) $('note').value = v.note || '';
     $('pwl').textContent = L.t('password'); $('openb').textContent = L.t('open');
   }
-  const dh = v.stage === 'adhkar'; $('adhkar').hidden = !dh; $('body').hidden = dh; $('verse').hidden = dh;
+  const dh = v.stage === 'adhkar'; $('adhkar').hidden = !dh; $('body').hidden = dh; $('verse').hidden = dh; $('panel').hidden = dh; $('panel').replaceChildren(...(main && v.panel ? Widgets.build(v.panel, L, Date.now() + drift) : []));
   if (dh && !counting) {
     counting = true; const h = document.createElement('h1'), box = document.createElement('div'), b = button(L.t('dLeave'), 'x', 'leave'); h.textContent = L.t('dAfter'); b.onclick = () => waqfa.lock('endAdhkar', false);
     $('adhkar').replaceChildren(h, box, b); Adhkar.run(box, v.adhkar, L, () => waqfa.lock('endAdhkar', true));
   }
   tickView(); sky();
 }
-const scene = Scenes.attach($('scene')), amb = Sounds.ambience();
+const stage = Stage($('sky'), $('scene'), $('photo')), amb = Sounds.ambience();
 function sky() {
-  if (!v) return; const w = innerWidth, h = innerHeight, timed = v.stage === 'praying' || v.stage === 'resting', now = Date.now() + drift, from = v.prayingFrom || v.start;
-  const p = Sky.paint($('sky'), now, v.times, { w, h, horizon: 0.7, area: main ? [0.62, 0.86] : [0.1, 0.9], rtl: L.dir === 'rtl', r: Math.min(w, h) * 0.075, stars: 160, lift: v.scene === 'mosque' ? 6.6 : 1.9, ring: timed ? Math.max(0, (v.until - now) / (v.until - from)) : null });
-  scene.update(v.scene, p, { w, h, horizon: 0.7, rtl: L.dir === 'rtl', frame: true });
-  amb.set(main && v.sceneSound && !v.preview && !adhanOn && now - v.start > 5000 ? v.scene : '', !p.day, v.volume * 0.7);
-  document.body.style.setProperty('--on', p.ground);
+  if (!v) return; const now = Date.now() + drift, { night } = stage.update(v.scene, now, v.times, { w: innerWidth, h: innerHeight, rtl: L.dir === 'rtl', own: v.own });
+  amb.set(main && v.sceneSound && !v.preview && !adhanOn && now - v.start > 5000 ? v.scene : '', night, v.volume * 0.7);
 }
-addEventListener('resize', sky); setInterval(sky, 1000);
+addEventListener('resize', sky); setInterval(sky, 5000);
 function tickView() {
   if (!v) return;
   const now = Date.now() + drift, d = new Date(now);
   $('clock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   $('until').textContent = v.kind === 'prayer' ? L.t('endsAt', { p: v.title, at: v.endsAt }) : v.next ? L.t('nextAt', { p: v.next.name, at: v.next.at }) : '';
   const timed = v.stage === 'praying' || v.stage === 'resting', s = Math.max(0, Math.ceil((v.until - now) / 1000));
-  $('count').hidden = !timed; $('count').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  $('count').hidden = !timed; $('count').lastElementChild.textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; if (timed) $('ring').style.strokeDashoffset = 100 - (100 * Math.max(0, v.until - now)) / (v.until - (v.prayingFrom || v.start));
   document.body.classList.add('ready');
   if (openPass) {
     const wait = Math.ceil((passAt - Date.now()) / 1000), i = $('pw');

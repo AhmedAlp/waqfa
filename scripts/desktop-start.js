@@ -20,7 +20,7 @@ const launch = (...args) => _electron.launch({ executablePath: require('electron
   await app.evaluate(() => { global.waqfaTest.data.state.activeFrom = 0; global.waqfaTest.to(+new Date('2026-12-23T15:40:00+03:00')); }); await wait(4000); assert.ok(await app.evaluate(() => global.waqfaTest.locks), 'no lock'); photo('lock');
   const bad = [], look = (what, c = '') => { const r = ps(API + c + bottom); console.log('TASKBAR', what, r); if (/Tray/.test(r)) bad.push(what); };
   look('with a lock'); look('raised', "$t=[W]::FindWindow('Shell_TrayWnd',$null); [void][W]::SetWindowPos($t,[IntPtr](-1),0,0,0,0,3); Start-Sleep -m 900; "); look('made active', "$t=[W]::FindWindow('Shell_TrayWnd',$null); [void][W]::SetForegroundWindow($t); Start-Sleep -m 900; ");
-  look('after the Windows key', "[System.Windows.Forms.SendKeys]::SendWait('^{ESC}'); Start-Sleep -m 1500; "); photo('lock-after');
+  look('after the Windows key', "[System.Windows.Forms.SendKeys]::SendWait('^{ESC}'); Start-Sleep -m 1500; "); photo('lock-after'); look('a moment later'); assert.ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('lock.html') && w.isFocused())), 'the lock is not in front');
   await app.evaluate(({ app }) => { global.waqfaTest.data.settings.wall = true; global.waqfaTest.data.settings.lockPrayers = {}; global.waqfaTest.data.state.session = null; global.waqfaTest.to(Date.now()); }); await app.evaluate(({ app }) => app.quit()).catch(() => {}); await wait(3000); other.kill();
   // The app starts before the desktop does.
   ps("Set-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon' AutoRestartShell 0; taskkill /f /im explorer.exe | Out-Null"); await wait(2000);

@@ -34,7 +34,7 @@ const Sounds = (() => {
     };
     const people = (night) => { wind(0.3); const m = chain(noise(true), 0.22, ['bandpass', 330, 1.1]); sway(m.g, 0.13, 0.07); if (!night) every(bird, 2500, 8000); }; // a large, calm crowd far away
     const shore = (night) => { make.sea(); every(night ? crickets : bird, night ? 900 : 2500, night ? 2600 : 7000); };
-    Object.assign(make, { kaaba: people, madinah: people, istanbul: shore, lake: shore, quds: make.mosque, sultanahmet: make.mosque, own: make.sky, suleymaniye: (night) => { make.pattern(); every(night ? crickets : bird, night ? 700 : 2000, night ? 1800 : 6000); } });
+    Object.assign(make, { kaaba: people, madinah: people, istanbul: shore, lake: shore, quds: make.mosque, haram: people, nabawi: people, aqsa: make.mosque, zayed: shore, hassan: shore, kazan: make.mosque, domes: make.mosque, dome: people, golden: shore, maiden: shore, bridge: shore, dunes: make.sky, stars: make.sky, sultanahmet: make.mosque, own: make.sky, suleymaniye: (night) => { make.pattern(); every(night ? crickets : bird, night ? 700 : 2000, night ? 1800 : 6000); } });
     const quiet = () => { timers.forEach((x) => (x.on = false)); timers = []; if (!out) return; const g = out, s = stops; stops = []; out = null; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => { s.forEach((n) => { try { n.stop(); } catch {} }); g.disconnect(); }, 1500); };
     return {
       // An empty name is silence.

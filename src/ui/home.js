@@ -21,7 +21,7 @@ function render() {
   face(); if (tab !== 'today') $('hero').replaceChildren();
   const u = $('update'), up = info.update; u.hidden = up.status !== 'ready';
   if (!u.hidden) { u.children[0].textContent = L.t('updBar', { v: up.version }); u.children[1].textContent = L.t('updReady', { v: up.version }); u.children[1].onclick = () => waqfa.home('update'); }
-  if (tab !== 'scenes') thumbs(); ({ today, calendar, adhkar, scenes, settings })[tab](); sky();
+  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, adhkar, scenes, settings })[tab](); sky();
 }
 function face() { const b = $('mute'), m = info.settings.muted, t = L.t(m ? 'unmute' : 'mute'); b.setAttribute('aria-pressed', m); b.setAttribute('aria-label', t); b.title = info.muteKey ? `${t} (${info.muteKey})` : t; b.lastChild.textContent = m ? L.t('mutedT') : ''; }
 $('mute').onclick = async () => { info.settings.muted = await waqfa.home('mute'); face(); };
@@ -43,11 +43,12 @@ document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab 
 waqfa.on('changed', (why) => { if (why === 'mute') return void waqfa.home('info').then((i) => { if (info && !i.setup) { info.settings.muted = i.settings.muted; face(); } }); if (why === 'wall' && tab === 'scenes') return; if (why === 'voices') { if (tab === 'scenes' && document.querySelector('.hear')) waqfa.home('info').then((i) => { info = i; if (tab === 'scenes') scenes(); }); return; } if ((!['settings', 'adhkar', 'scenes'].includes(tab) || why === 'update') && info && !info.setup && !$('ask').open) refresh(); });
 waqfa.on('ask', (a) => (a === 'reminders' ? (tab = 'settings', part = 'remind', draft = null, refresh()) : a === 'pause' ? askPause() : ask(L.t('quitT'), L.t('quitL'), L.t('quit'), (p) => waqfa.home('quit', p))));
 
+const kind = (e) => (e?.status === 'prayed' ? e.place || 'prayed' : e?.status || 'none');
 function marks(date, name) {
-  const cur = log[date]?.prayers[name]?.status;
-  return el('div', { className: 'marks' }, ...Object.entries(MARK).map(([s, t]) => { const b = el('button', { onclick: async () => { await waqfa.home('mark', date, name, cur === s ? null : s); refresh(); } }, t); b.dataset.s = s; b.setAttribute('aria-pressed', cur === s); b.setAttribute('aria-label', `${NAME[name]}: ${t}`); return b; }));
+  const cur = kind(log[date]?.prayers[name]);
+  return el('div', { className: 'marks' }, ...Object.entries(MARK).map(([s, t]) => { const b = el('button', { onclick: async () => { await waqfa.home('mark', date, name, cur === s ? null : s); refresh(); } }, ...(s === 'mosque' || s === 'home' ? [Widgets.icon(s)] : []), t); b.dataset.s = s; b.setAttribute('aria-pressed', cur === s); b.setAttribute('aria-label', `${NAME[name]}: ${L.kind[s]}`); return b; }));
 }
-function note(date, name) { const e = log[date]?.prayers[name]; if (!e) return ''; return [e.snoozes ? L.t('extra', { n: e.snoozes }) : '', e.password ? L.t('openedPw') : ''].filter(Boolean).join(L.code === 'ar' ? '، ' : ', '); }
+function note(date, name) { const e = log[date]?.prayers[name]; if (!e) return ''; return [kind(e) === 'prayed' ? L.t('whereQ') : '', e.snoozes ? L.t('extra', { n: e.snoozes }) : '', e.password ? L.t('openedPw') : ''].filter(Boolean).join(L.code === 'ar' ? '، ' : ', '); }
 function row(date, p, later) {
   const n = note(date, p);
   return el('div', { className: 'row' + (later ? ' later' : '') }, el('b', {}, NAME[p]), el('small', { className: 'soft' }, n), later ? el('span', {}, info.times[p].at) : marks(date, p));
@@ -78,41 +79,57 @@ async function adhkar() {
 let live = [], place = 'desk'; const thumbs = () => { live.forEach((x) => x.stop()); live = []; };
 // One gallery, two homes for it: the Windows desktop, and the app with its lock screen.
 function scenes() {
-  thumbs(); const desk = place === 'desk', s = info.settings, w = info.wall, cur = desk ? s.wallScene : s.scene, shown = desk ? w.name : info.scene, auto = cur === 'auto', t = ms(), rtl = L.dir === 'rtl', night = !Sky.state(info.now, t).day;
+  thumbs(); const desk = place === 'desk', s = info.settings, w = info.wall, cur = desk ? s.wallScene : s.scene, shown = desk ? w.name : info.lockScene, auto = cur === 'auto', t = ms(), rtl = L.dir === 'rtl', night = !Sky.state(info.now, t).day;
   const again = async () => { info = await waqfa.home('info'); scenes(); };
   const wall = async (p) => { await waqfa.home('wall', p); await again(); }, use = async (n) => (desk ? wall({ wall: true, wallScene: n }) : (await waqfa.home('scene', n), again()));
-  const cards = (desk ? Scenes.WALLS : Scenes.NAMES).map((n) => {
-    const on = cur === n && (!desk || s.wall), kids = []; if (desk) { if (n !== 'own') kids.push(el('img', { src: `photos/small/${n}.jpg`, alt: '' })); else if (info.own) kids.push(el('img', { src: info.own, alt: '' })); } else { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cv = el('canvas'); kids.push(svg, cv); const o = { w: 640, h: 360, horizon: 0.7, area: [0.62, 0.86], rtl, r: 27, stars: 70, frame: true }, a = Scenes.attach(cv, 15); a.update(n, Sky.paint(svg, info.now, t, o), o); live.push(a); }
+  const cards = (desk ? Scenes.WALLS : [...Scenes.WALLS.filter((n) => n !== 'own' || info.own), ...Scenes.NAMES]).map((n) => {
+    const on = cur === n && (!desk || s.wall), kids = []; if (Scenes.WALLS.includes(n)) { if (n !== 'own') kids.push(el('img', { src: `photos/small/${n}.jpg`, alt: '' })); else if (info.own) kids.push(el('img', { src: info.own, alt: '' })); } else { const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), cv = el('canvas'); kids.push(svg, cv); const o = { w: 320, h: 180, horizon: 0.7, area: [0.62, 0.86], rtl, r: 14, stars: 40, frame: true }, a = Scenes.attach(cv, 10); a.update(n, Sky.paint(svg, info.now, t, o), o); live.push(a); }
     const pickOwn = async () => { if (await waqfa.home('ownPhoto')) await again(); };
-    if (n === 'own' && !info.own) { const f = el('figure', {}, el('button', { className: 'view add', onclick: pickOwn }, el('b', {}, L.t('ownAdd'))), el('figcaption', {}, L.t('s_own'))); f.dataset.s = n; return f; }
-    const f = el('figure', { className: on ? 'on' : '' }, el('button', { className: 'view', 'aria-label': desk && !on ? `${L.t('wallUse')}: ${L.t('s_' + n)}` : L.t('playIt', { s: L.t('s_' + n) }), onclick: () => (desk && !on ? use(n) : waqfa.home('play', n)) }, ...kids, el('span', {}, L.t(desk && !on ? 'wallUse' : 'play'))), el('figcaption', {}, L.t('s_' + n), on && n === 'own' ? el('button', { onclick: pickOwn }, L.t('ownChange')) : on ? el('span', {}, L.t('inUse')) : el('button', { 'aria-label': `${L.t('useIt')}: ${L.t('s_' + n)}`, onclick: () => use(n) }, L.t('useIt'))));
+    if (n === 'own' && !info.own) { const f = el('figure', {}, el('button', { className: 'view add', onclick: pickOwn }, L.t('ownAdd'))); f.dataset.s = n; return f; }
+    const f = el('figure', { className: on ? 'on' : '', title: L.t('s_' + n) }, el('button', { className: 'view', 'aria-label': `${L.t(on ? 'playIt' : desk ? 'wallUse' : 'useIt', { s: L.t('s_' + n) })}${on ? '' : ': ' + L.t('s_' + n)}`, onclick: () => (on ? waqfa.home('play', n) : use(n)) }, ...kids, el('span', { className: 'do' }, L.t(on ? 'play' : 'useIt')), el('b', {}, L.t('s_' + n))), on && n === 'own' ? el('button', { className: 'swap', onclick: pickOwn }, L.t('ownChange')) : null);
     f.dataset.s = n; return f; });
   const press = (text, on, fn, id) => { const b = el('button', { onclick: fn }, text); b.setAttribute('aria-pressed', on); if (id) b.id = id; return b; };
   const flip = (k, text) => el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', checked: s[k], id: k, onchange: (e) => wall({ [k]: e.target.checked }) }), el('span', {}, L.t(text)));
   const pickOne = (k, text, list) => el('label', { className: 'opt' }, el('span', {}, L.t(text)), el('select', { id: k, onchange: (e) => wall({ [k]: k === 'wallGap' ? +e.target.value : e.target.value }) }, ...list.map(([v, t]) => el('option', { value: v, selected: v === s[k] }, t))));
   $('view').replaceChildren(...[el('div', { className: 'bar' }, el('div', { className: 'sets' }, press(L.t('placeDesk'), desk, () => { place = 'desk'; scenes(); }, 'placeDesk'), press(L.t('placeApp'), !desk, () => { place = 'app'; scenes(); }, 'placeApp')), el('div', { className: 'sets' }, press(L.t('sceneAuto'), auto && (!desk || s.wall), () => use(auto && (!desk || s.wall) ? shown : 'auto'), 'auto'), desk ? press(L.t('wallMix'), cur === 'mix' && s.wall, () => use(cur === 'mix' && s.wall ? shown : 'mix'), 'mix') : '')),
     el('div', { className: 'sline' }, el('p', { className: 'soft' }, desk && w.failed ? L.t('wallFail') : desk && !s.wall ? L.t('wallOffL') : L.t(desk ? (auto ? 'wallAutoL' : cur === 'mix' ? 'wallMixL' : 'wallL') : auto ? 'sceneAutoL' : 'sceneL', { s: L.t('s_' + shown) }))),
-    desk ? el('div', { className: 'opts' }, flip('wall', 'wallOn'), ...(s.wall ? [flip('wallMotion', 'wallMotion'), flip('wallSound', 'wallSound'), flip('wallWords', 'wallWords'), flip('wallPanel', 'wallPanel')] : [])) : null,
+    desk ? el('div', { className: 'opts' }, flip('wall', 'wallOn'), ...(s.wall ? [flip('wallMotion', 'wallMotion'), flip('wallSound', 'wallSound'), flip('wallWords', 'wallWords')] : [])) : null,
+    desk && s.wall ? el('div', { className: 'opts wg' }, el('span', {}, L.t('widgets')), el('div', { className: 'checks' }, ...[['wallPanel', 'wgPanel'], ['wallMonth', 'wgMonth'], ['wallAzkar', 'wgAzkar'], ['wallDays', 'wgDays'], ['wallClock', 'wgClock']].map(([k, t]) => el('label', {}, el('input', { type: 'checkbox', checked: s[k], id: k, onchange: (e) => wall({ [k]: e.target.checked }) }), el('span', {}, L.t(t)))))) : null,
     desk && s.wall && s.wallSound ? el('div', { className: 'opts hear' }, pickOne('wallPlay', 'hear', [['voice', L.t('hearVoice')], ['nature', L.t('hearNature')], ['both', L.t('hearBoth')]]), s.wallPlay === 'nature' ? null : pickOne('wallGap', 'gap', [2, 5, 10, 15, 30, 60].map((n) => [n, L.dur(0, n)])), s.wallPlay === 'nature' ? null : el('span', { className: 'soft' }, L.t(info.voices.ready ? 'reciters' : info.voices.failed ? 'voicesFail' : 'voicesLoad'))) : null,
-    el('div', { className: desk ? 'gallery four' : 'gallery' }, ...cards)].filter(Boolean));
+    el('div', { className: 'gallery' }, ...cards)].filter(Boolean));
 }
+let stTable = false;
+async function stats() {
+  const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); const r = await waqfa.home('stats', key(month).slice(0, 7)); if (tab !== 'stats' || !r) return;
+  const m = r.months.at(-1), n = m.total, K = ['mosque', 'home', 'prayed', 'madeup', 'missed', 'none'], use = K.filter((k) => k !== 'prayed' || n.prayed), done = n.mosque + n.home + n.prayed + n.madeup, placed = n.mosque + n.home, go = (k) => () => { month = new Date(month.getFullYear(), month.getMonth() + k, 1); stats(); };
+  const seg = (x, w, tip, tall) => { const i = el('i', { className: x }); i.style[tall ? 'height' : 'width'] = `${w}%`; i.dataset.tip = tip; return i; }, name = (ym) => L.date(new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1), { month: 'short' }), most = Math.max(1, ...r.months.map((x) => x.due));
+  const bars = el('div', { className: 'hbars' }, ...P.map((p) => { const b = m.by[p], due = K.reduce((a, k) => a + b[k], 0); return el('div', { className: 'hbar' }, el('span', {}, NAME[p]), el('div', { className: 'track' }, ...use.filter((k) => b[k]).map((k) => seg(k, (b[k] / due) * 100, `${NAME[p]}, ${L.kind[k]}: ${b[k]}`))), el('b', {}, `${due - b.missed - b.none}/${due}`)); }));
+  const cols = el('div', { className: 'cols' }, ...r.months.map((x) => el('button', { className: 'col', 'aria-pressed': x === m, 'aria-label': `${name(x.month)}: ${L.t('stHead', { a: x.due - x.total.missed - x.total.none, b: x.due })}`, onclick: () => { month = new Date(+x.month.slice(0, 4), +x.month.slice(5) - 1, 1); stats(); } }, el('b', {}, x.due ? String(x.due - x.total.missed - x.total.none) : ''), el('div', { className: 'stack', style: `height:${(x.due / most) * 100}%` }, ...[...K].reverse().filter((k) => x.total[k]).map((k) => seg(k, (x.total[k] / x.due) * 100, `${name(x.month)}, ${L.kind[k]}: ${x.total[k]}`, true))), el('span', {}, name(x.month)))));
+  const table = el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, L.t('prayer')), ...use.map((k) => el('th', {}, L.kind[k])))), el('tbody', {}, ...[...P.map((p) => [NAME[p], m.by[p]]), [L.t('stTotal'), n]].map(([x, b]) => el('tr', {}, el('th', {}, x), ...use.map((k) => el('td', {}, String(b[k])))))));
+  const fact = (v, x) => el('p', {}, el('b', {}, String(v)), x), later = key(month).slice(0, 7) >= info.today.slice(0, 7), nextB = el('button', { onclick: go(1), 'aria-label': L.t('nextM'), disabled: later }, L.dir === 'rtl' ? '‹' : '›');
+  $('view').replaceChildren(el('div', { className: 'st' },
+    el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, m.due ? L.t('stHead', { a: done, b: m.due }) : L.t('stEmpty'))), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), nextB),
+    el('div', { className: 'nums' }, ...use.map((k) => el('div', { className: k }, el('b', {}, String(n[k])), el('span', {}, el('i', { className: k }), L.kind[k])))),
+    el('section', {}, el('header', {}, el('h2', {}, L.t('stBy')), el('button', { className: 'link', id: 'stTable', onclick: () => { stTable = !stTable; stats(); } }, L.t(stTable ? 'stChart' : 'stTable'))), stTable ? table : bars, placed ? el('p', { className: 'soft' }, L.t('stMosqueOf', { n: Math.round((n.mosque / placed) * 100) })) : null),
+    el('section', {}, el('header', {}, el('h2', {}, L.t('stSix'))), cols),
+    el('div', { className: 'facts' }, fact(r.streak, L.t('stStreak')), fact(m.walks, L.t('stWalks')), fact(m.adhkar, L.t('stAdhkar'))), el('div', { id: 'tip', hidden: true })));
+}
+// One small label follows the pointer over any mark that carries a value.
+addEventListener('mousemove', (e) => { const t = $('tip'), x = e.target.dataset?.tip; if (!t) return; t.hidden = !x; if (x) { t.textContent = x; t.style.left = `${Math.min(innerWidth - t.offsetWidth - 8, e.clientX + 14)}px`; t.style.top = `${e.clientY - 38}px`; } });
 function calendar() {
   const t = new Date(info.now); month ??= new Date(t.getFullYear(), t.getMonth(), 1); day ??= info.today;
   const n = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate(), lead = (month.getDay() + 6) % 7, go = (k) => () => { month = new Date(month.getFullYear(), month.getMonth() + k, 1); calendar(); };
   const last = new Date(month.getFullYear(), month.getMonth(), n), h1 = hijri(month, { month: 'long' }), h2 = hijri(last, { month: 'long', year: 'numeric' });
   const cells = Array.from({ length: n }, (_, i) => { const d = new Date(month.getFullYear(), month.getMonth(), i + 1), k = key(d), l = log[k];
-    const b = el('button', { className: 'day' + (k === info.today ? ' today' : ''), disabled: k > info.today, onclick: () => { day = k; calendar(); } }, el('b', {}, String(i + 1)), el('small', {}, hijri(d, { day: 'numeric', month: 'short' })), el('div', { className: 'dots' }, ...(k > info.today ? [] : P.map((p) => el('i', { className: l?.prayers[p]?.status || '', title: `${NAME[p]}: ${MARK[l?.prayers[p]?.status] || L.notMarked}` })))));
+    const b = el('button', { className: 'day' + (k === info.today ? ' today' : ''), disabled: k > info.today, onclick: () => { day = k; calendar(); } }, el('b', {}, String(i + 1)), el('small', {}, hijri(d, { day: 'numeric', month: 'short' })), el('div', { className: 'dots' }, ...(k > info.today ? [] : P.map((p) => el('i', { className: kind(l?.prayers[p]), title: `${NAME[p]}: ${L.kind[kind(l?.prayers[p])]}` })))));
     if (d.getDate() === 1) b.style.gridColumnStart = lead + 1; b.setAttribute('aria-pressed', k === day); return b; });
   const sel = new Date(day + 'T12:00'), br = log[day]?.breaks, open = P.filter((p) => day < info.today || info.times[p].ms <= info.now);
-  let done = 0, due = 0; const first = Object.keys(log).sort()[0] || info.today;
-  for (let i = 1; i <= n; i++) { const k = key(new Date(month.getFullYear(), month.getMonth(), i)); if (k > info.today) break; if (k < first) continue; for (const p of P) if (k < info.today || info.times[p].ms <= info.now) { due++; if (['prayed', 'madeup'].includes(log[k]?.prayers[p]?.status)) done++; } }
   $('view').replaceChildren(el('div', { className: 'split' }, el('div', {},
     el('div', { className: 'calhead' }, el('div', {}, el('h1', {}, L.date(month, { month: 'long', year: 'numeric' })), el('p', { className: 'soft' }, h2.startsWith(h1) ? h2 : L.t('range', { a: h1, b: h2 }))), el('button', { onclick: go(-1), 'aria-label': L.t('prevM') }, L.dir === 'rtl' ? '›' : '‹'), el('button', { onclick: go(1), 'aria-label': L.t('nextM') }, L.dir === 'rtl' ? '‹' : '›')),
     el('div', { className: 'grid' }, ...[1, 2, 3, 4, 5, 6, 7].map((x) => el('span', {}, L.date(new Date(2024, 0, x), { weekday: 'short' }))), ...cells),
-    el('div', { className: 'key soft' }, ...[...Object.entries(MARK), ['', L.notMarked]].map(([c, x]) => el('span', {}, el('span', { className: 'dots' }, el('i', { className: c })), x)))),
+    el('div', { className: 'key soft' }, ...[...Object.entries(MARK), ['none', L.notMarked]].map(([c, x]) => el('span', {}, el('span', { className: 'dots' }, el('i', { className: c })), x)))),
     el('aside', { className: 'detail' }, el('h2', {}, L.date(sel, { weekday: 'long', day: 'numeric', month: 'long' })), el('p', { className: 'soft' }, br && br.taken + br.skipped ? L.t('breaks', { a: br.taken, b: br.skipped }) : L.t('noBreaks')), adhkarLine(day) ? el('p', { className: 'soft' }, L.t('dDay', { t: adhkarLine(day) })) : null,
-      ...open.map((p) => row(day, p)), open.some((p) => !log[day]?.prayers[p]?.status) ? el('button', { className: 'link', onclick: async () => { await waqfa.home('markAll', day); refresh(); } }, L.t('markAll')) : null,
-      due ? el('p', { className: 'soft', style: 'margin-top:18px' }, L.t('monthSum', { a: done, b: due })) : null)));
+      ...open.map((p) => row(day, p)), open.some((p) => !log[day]?.prayers[p]?.status) ? el('div', { className: 'rest' }, el('span', { className: 'soft' }, L.t('restAt')), ...['mosque', 'home'].map((k) => el('button', { className: 'link', onclick: async () => { await waqfa.home('markAll', day, k); refresh(); } }, L.kind[k]))) : null)));
 }
 function settings() {
   draft ??= structuredClone(info.settings); const s = draft;

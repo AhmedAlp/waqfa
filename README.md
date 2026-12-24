@@ -13,6 +13,9 @@ A Windows tray app that locks the PC at prayer times and for walk breaks, in Ara
 ## Sound and notifications
 `src/main.js` shows every notification as one card (daytime reminders are dhikr only), `src/ui/card.html`. In a call or meeting (`src/meeting.js`) it comes without sound. Over a full-screen app only the sound comes. Ctrl+Alt+Shift+M, the tray, the card and the app's top bar mute everything.
 
+## Prayer records
+A prayer is `prayed` (with `place`: `mosque` or `home`), `madeup` or `missed`. `src/core/stats.js` counts them for the Statistics page and the widgets. `src/core/days.js` finds the next Islamic day and the Sunnah fasts.
+
 ## Release a version
 Raise the version in `package.json`, push `main`, then publish a GitHub release with the tag `vX.Y.Z`. GitHub builds the installer and adds it to that release, and installed apps pick it up by themselves. This needs the releases to be public.
 
