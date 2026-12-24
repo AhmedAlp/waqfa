@@ -40,6 +40,7 @@ const speed = async () => { const t = []; for (const n of ['example.com', 'githu
     const bad = []; for (const [name, run] of [['chrome', () => chrome('chrome')], ['msedge', () => chrome('msedge')], ['firefox', firefox]]) {
       const r = await run(); if (!r) { bad.push(name); continue; } for (const [k, v] of Object.entries(r)) console.log('SHIELD', name, k, v.ok ? 'opened' : 'stopped', v.ip || '', v.why || '', k === 'youtube' ? JSON.stringify(v.text) : '');
       for (const k of ['shut', 'under', 'rare', 'ending']) if (r[k].ok) bad.push(`${name} opened ${k}`); for (const k of ['free', 'code', 'google', 'youtube', 'bing', 'duck']) if (!r[k].ok) bad.push(`${name} stopped ${k}`);
+      for (const k of ['under', 'ending']) if (!/ERR_BLOCKED_BY_ADMINISTRATOR|blockedByPolicy/.test(r[k].why)) bad.push(`${name} has no rule of its own for ${k}`); // these names do not exist, so a page that does not open proves nothing
       if (!/DNS restrictions are on\s+Strict/.test(r.youtube.text)) bad.push(`${name} youtube is not strict`);
       if (r.google.ip && r.google.ip !== x.pins.google) bad.push(`${name} google at ${r.google.ip}`);
     }

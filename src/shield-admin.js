@@ -39,7 +39,11 @@ function clearRules() {
 }
 function setRules(l, level) {
   clearRules(); const { lists, single } = C.rules(l, level), out = [], mine = [];
-  for (const { key, values: want } of lists) { const there = Object.keys(values(key)?.v || {}).length; out.push(`[${long(key)}]`, ...want.slice(0, Math.max(0, 1000 - there)).map((d, i) => `${quote(C.FIRST + i)}=${quote(d)}`)); }
+  for (const { key, values: want } of lists) {
+    // Firefox only takes values for a list when there is one with the name 1. When nobody else has it, it is ours, and is written down like a single rule.
+    const v = values(key)?.v || {}, one = key.includes('Firefox') && !('1' in v);
+    out.push(`[${long(key)}]`, ...want.slice(0, Math.max(0, 1000 - Object.keys(v).length)).map((d, i) => `${quote(one && !i ? 1 : C.FIRST + i)}=${quote(d)}`)); if (one) mine.push(`${quote(`${key.slice(C.POLICIES.length)}|1`)}=${quote(want[0])}`);
+  }
   // A rule that is already there belongs to someone else, such as an employer, and stays.
   for (const { key, name, value } of single) if (values(key)?.v[name] === undefined) { const hex = value.toString(16).padStart(8, '0'); out.push(`[${long(key)}]`, `${quote(name)}=dword:${hex}`); mine.push(`${quote(`${key.slice(C.POLICIES.length)}|${name}`)}=dword:${hex}`); }
   put([...out, `[${long(C.OWN)}]`, `"id"=${quote(l.id)}`, ...mine]);
