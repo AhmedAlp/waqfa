@@ -26,7 +26,8 @@ const sound = (b) => b.length > 1000 && (b.subarray(0, 3).toString('latin1') ===
 let kept = 0;
 function tidy() {
   if (kept++ % 200) return; const list = [];
-  for (const r of reciters) { const d = place('recitations', r.id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
+  let ids = []; try { ids = fs.readdirSync(place('recitations')); } catch {}
+  for (const id of ids) { const d = place('recitations', id); let names = []; try { names = fs.readdirSync(d); } catch {} for (const x of names) try { const s = fs.statSync(path.join(d, x)); list.push([s.mtimeMs, s.size, path.join(d, x)]); } catch {} }
   let size = list.reduce((a, x) => a + x[1], 0); for (const x of list.sort((a, b) => a[0] - b[0])) { if (size <= MOST) break; try { fs.unlinkSync(x[2]); size -= x[1]; } catch {} }
 }
 // Where a verse of a reciter is. 'n' is the verse, from 0 to 6235, and 'key' its surah and number. Reciters with a folder come from everyayah.com, the others from the Islamic Network.
