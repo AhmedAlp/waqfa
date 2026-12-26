@@ -31,4 +31,12 @@ chrome.runtime.onMessage.addListener((m, from, answer) => {
   if (m.to === 'worker' && m.check) { const go = () => model().then(() => chrome.runtime.sendMessage({ to: 'model', check: m.check })); go().catch(go).then(answer, () => answer(null)); return true; } // the second try is for a model that was just closing
   if (m.to === 'worker' && m.idle) { chrome.offscreen.closeDocument().catch(() => {}); }
 });
+// A blocked site leaves the browser's own page, "blocked by your organization". Waqfa's page takes its place, but only for names on Waqfa's list:
+// an employer's rules keep their own page. The list is opened only when a page has failed, and goes when the worker sleeps.
+let names = null;
+const listed = async (host) => { names ??= fetch(chrome.runtime.getURL('closed/adult.gz')).then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()); const t = `${await names}\n`, p = host.split('.'); return /^(xxx|porn|adult|sex)$/.test(p.at(-1)) || p.some((_, i) => i < p.length - 1 && t.includes(`\n${p.slice(i).join('.')}\n`)); };
+chrome.webNavigation.onErrorOccurred.addListener(async (e) => {
+  if (e.frameId !== 0 || e.error === 'net::ERR_ABORTED' || !/^https?:/.test(e.url) || (e.documentLifecycle && e.documentLifecycle !== 'active')) return; const s = await read(); if (!s.closed?.on || !(await listed(new URL(e.url).hostname))) return;
+  const t = await chrome.tabs.get(e.tabId).catch(() => null); if (t && (t.pendingUrl || t.url) === e.url) await chrome.tabs.update(e.tabId, { url: chrome.runtime.getURL(`closed.html?${s.closed.lang}`) });
+});
 chrome.alarms.onAlarm.addListener(sync); chrome.action.onClicked.addListener(sync); for (const e of [chrome.runtime.onStartup, chrome.runtime.onInstalled]) e.addListener(() => { chrome.alarms.create('look', { periodInMinutes: 1 }); sync(); });

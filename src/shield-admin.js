@@ -11,8 +11,8 @@ function writeHosts(change) {
   let old = ''; try { old = fs.readFileSync(HOSTS, 'latin1'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const text = change(old); if (text === old) return; const spare = `${HOSTS}.waqfa-old`;
   if (old) { try { fs.chmodSync(HOSTS, 0o666); } catch {} fs.writeFileSync(spare, old, 'latin1'); }
-  // Written in place, so the file keeps its permissions. Antivirus programs may hold it for a moment.
-  for (let i = 0; ; i++) try { fs.writeFileSync(HOSTS, text, 'latin1'); break; } catch (e) { if (i > 5) { if (old) try { fs.writeFileSync(HOSTS, old, 'latin1'); fs.rmSync(spare, { force: true }); } catch {} throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+  // Written in place, so the file keeps its permissions. Windows and antivirus programs read it after every change and can hold it for a few seconds, so this keeps trying for twenty.
+  for (let i = 0; ; i++) try { fs.writeFileSync(HOSTS, text, 'latin1'); break; } catch (e) { if (i > 65) { if (old) try { fs.writeFileSync(HOSTS, old, 'latin1'); fs.rmSync(spare, { force: true }); } catch {} throw e; } Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
   fs.rmSync(spare, { force: true });
 }
 

@@ -15,7 +15,11 @@ http.createServer((q, s) => { const f = path.join('dist-0.0.2', path.basename(de
   const dir = ['waqfa', 'Waqfa'].map((n) => path.join(process.env.LOCALAPPDATA, 'Programs', n)).find((d) => fs.existsSync(path.join(d, 'Waqfa.exe'))); assert.ok(dir, 'installed');
   const version = () => { asar.uncacheAll(); return JSON.parse(asar.extractFile(path.join(dir, 'resources', 'app.asar'), 'package.json')).version; };
   assert.equal(version(), '0.0.1');
-  const app = await _electron.launch({ executablePath: path.join(dir, 'Waqfa.exe') }), p = await app.firstWindow(); p.setDefaultTimeout(120000);
+  // The first page must come every time. When it does not, what the page said is worth more than the timeout.
+  const open = async (args = []) => { const app = await _electron.launch({ executablePath: path.join(dir, 'Waqfa.exe'), args }), p = await app.firstWindow(), said = []; p.on('console', (m) => said.push(m.text())); p.on('pageerror', (e) => said.push(e.stack)); const t = Date.now();
+    await p.waitForSelector('.form input[type=password]', { timeout: 30000 }).catch(async () => { await p.reload().catch(() => {}); await wait(3000); throw Error(`no first page: ${JSON.stringify({ said, now: await p.evaluate(() => [document.readyState, document.body.className, document.querySelector('#view')?.innerHTML.slice(0, 200)]).catch((e) => e.message) })}`); }); return { app, p, ms: Date.now() - t }; };
+  const took = []; for (let i = 0; i < 15; i++) { const x = await open([`--user-data-dir=${fs.mkdtempSync(path.join(require('os').tmpdir(), 'waqfa'))}`]); took.push(x.ms); await x.app.evaluate(({ app }) => app.exit(0)).catch(() => {}); await x.app.close().catch(() => {}); } console.log('first page after', took.join(' '), 'ms');
+  const { p } = await open(); p.setDefaultTimeout(120000);
   const pw = p.locator('input[type=password]'); await pw.nth(0).fill('walk1'); await pw.nth(1).fill('walk1'); await p.click('.form button.main'); await p.click('.form button.main');
   await p.locator('#update button').click(); console.log('clicked update');
   for (let i = 0; i < 90; i++) { await wait(1000); try { if (version() === '0.0.2') { console.log('updated to 0.0.2'); await wait(5000); console.log('running again:', execSync('tasklist').toString().includes('Waqfa.exe')); process.exit(0); } } catch {} }
