@@ -13,6 +13,17 @@ async function chrome(channel) {
   const go = async (u) => { const page = await b.newPage(); try { const r = await page.goto(u, { timeout: 30000, waitUntil: 'domcontentloaded' }); return { ok: true, ip: (await r.serverAddr())?.ipAddress, text: await page.locator('body').innerText().catch(() => '') }; } catch (e) { return { ok: false, why: (/net::(\w+)/.exec(e.message) || [])[1] || e.message.slice(0, 120) }; } };
   for (const [k, u] of Object.entries(LOOK)) out[k] = await go(u); await b.close(); return out;
 }
+// The same with the extension in the browser: Waqfa's own page in place of the browser's, but not for what an employer blocked.
+async function closed(channel) {
+  const folder = path.join(dir, 'browser-extension'), own = channel === 'chromium', b = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'browser')), { ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel }), headless: true, viewport: { width: 1280, height: 760 }, ignoreDefaultArgs: ['--disable-extensions'], args: own ? [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`, '--no-proxy-server', '--host-resolver-rules=MAP example.com 127.0.0.1:9, MAP * 0.0.0.0'] : ['--enable-unsafe-extension-debugging'] });
+  if (!own) await (await b.browser().newBrowserCDPSession()).send('Extensions.loadUnpacked', { path: folder }); const w = b.serviceWorkers()[0] || (await b.waitForEvent('serviceworker')); await wait(1500);
+  let page; const mine = () => /^chrome-extension:.*closed\.html/.test(page.url()), go = async (u) => { page = await b.newPage(); await page.goto('about:blank#before'); await page.goto(u, { timeout: 30000 }).catch(() => {}); for (let i = 0; i < 30 && !mine(); i++) await wait(100); return mine(); }, out = [];
+  assert.equal((await w.evaluate(() => chrome.scripting.getRegisteredContentScripts())).length, 0);
+  for (const k of ['shut', 'under', 'rare', 'ending']) { const t = Date.now(); if (!(await go(LOOK[k]))) out.push(`${channel} no page of ours for ${k}`); else console.log('CLOSED', channel, k, Date.now() - t, 'ms', await page.textContent('h1')); }
+  if (await go('https://blocked-by-work.example/')) out.push(`${channel} took over an employer's page`); await go(LOOK.shut); await wait(500); await page.screenshot({ path: `${shots}/closed-${channel}.png` });
+  await page.click('#back'); await wait(1000); if (page.url() !== 'about:blank#before') out.push(`${channel} went back to ${page.url()}`);
+  const pop = b.waitForEvent('page'); await page.evaluate((u) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); }, LOOK.shut); const p = await pop; await p.waitForURL(/closed\.html/, { timeout: 8000 }); assert.equal(await p.isVisible('#back'), false); const gone = p.waitForEvent('close'); await p.click('#shut').catch(() => {}); await gone; await b.close(); return out;
+}
 async function firefox() {
   const exe = path.join(process.env.GECKOWEBDRIVER || '', 'geckodriver.exe'); if (!fs.existsSync(exe)) { console.log('no geckodriver'); return null; }
   const p = spawn(exe, ['--port', '4455'], { stdio: 'ignore' }); await wait(3000); const call = async (m, u, b) => (await (await fetch(`http://127.0.0.1:4455${u}`, { method: m, headers: { 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) })).json()).value;
@@ -46,15 +57,17 @@ const speed = async () => { const t = []; for (const n of ['example.com', 'githu
     }
     // Windows' own antivirus must not take the file for an attack.
     const mp = path.join(process.env.ProgramFiles, 'Windows Defender', 'MpCmdRun.exe'); try { console.log('SHIELD defender', execFileSync(mp, ['-Scan', '-ScanType', '3', '-File', HOSTS, '-DisableRemediation'], { encoding: 'utf8' }).trim()); } catch (e) { console.log('SHIELD defender', e.status, e.stdout, e.stderr); if (/threat/i.test(e.stdout || '')) bad.push('defender'); }
+    for (const c of ['chrome', 'msedge']) bad.push(...(await closed(c)));
     assert.deepEqual(bad, []);
-  }
+  } else assert.deepEqual(await closed('chromium'), []);
+  for (const c of ['ar', 'tr']) { await call('language', c); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'browser-extension/state.json'))).closed.lang, c); } await call('language', 'en');
   // Someone takes it out: the page says so and puts it back.
   fs.writeFileSync(HOSTS, C.strip(text), 'latin1'); await open(); await home.waitForSelector('.sh-top.bad'); await shot('shield-gone'); await home.click('#shFix'); await home.waitForSelector('.sh-top.on');
   await home.click('#sh_moderate'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('#sh_moderate[aria-pressed=true]:not([disabled])'); assert.equal(C.read(fs.readFileSync(HOSTS, 'latin1')).youtube, 'moderate'); await home.click('#sh_strict'); await home.waitForSelector('#sh_strict[aria-pressed=true]:not([disabled])');
   await home.click('#shStop'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('#shKeep'); await shot('shield-waiting'); assert.equal(await call('shieldOff'), null, 'off before the wait is over');
   await jump(C.WAIT / 60000 - 1); assert.equal(await call('shieldOff'), null); await home.click('#shKeep'); await home.waitForSelector('#shStop'); await home.click('#shStop'); await home.fill('#askPw', 'walk1'); await home.click('#askYes'); await home.waitForSelector('#shKeep');
   for (const c of ['ar', 'tr', 'en']) { await call('language', c); await home.evaluate(() => refresh()); await open(); await home.waitForSelector('#shKeep'); await shot(`shield-${c}`); assert.ok((await home.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0); }
-  await jump(C.WAIT / 60000 + 1); await open(); await home.waitForSelector('#shNow'); await home.click('#shNow'); await home.waitForSelector('#shOn:not([disabled])'); assert.equal(fs.readFileSync(HOSTS, 'latin1').trimEnd(), before.trimEnd());
+  await jump(C.WAIT / 60000 + 1); await open(); await home.waitForSelector('#shNow'); await home.click('#shNow'); await home.waitForSelector('#shOn:not([disabled])'); assert.equal(fs.readFileSync(HOSTS, 'latin1').trimEnd(), before.trimEnd()); assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'browser-extension/state.json'))).closed.on, false);
   if (win) { const left = reg('query', `${P}Google\\Chrome`, '/s'); assert.match(left, /ForceYouTubeRestrict\s+REG_DWORD\s+0x1/); assert.match(left, /blocked-by-work/); assert.ok(!/7\d{4}|SafeSearch/.test(left), left); for (const k of [`${P}Microsoft\\Edge`, `${P}Mozilla\\Firefox`, `${P}Vivaldi`, 'HKLM\\SOFTWARE\\Waqfa\\Shield']) assert.equal(reg('query', k, '/s').trim(), '', k); }
   assert.deepEqual(errs, []); await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); console.log('desktop passed: blocking adult sites', shots); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

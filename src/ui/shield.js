@@ -17,7 +17,7 @@ function shieldBox() {
       : [el('span', {}, L.t('shOpenL')), el('span', { className: 'bk' }, btn('shNow', go('shieldOff'), 'shNow'), btn('shKeep', go('shieldKeep'), 'shKeep', true))];
     box.replaceChildren(el('div', { className: `sh-top${on && !bad ? ' on' : bad ? ' bad' : ''}` }, el('h2', {}, L.t(t)), el('p', {}, L.t(l, { n: (Math.floor(v.sites / 5000) * 5000).toLocaleString(L.code === 'tr' ? 'tr' : 'en') })), ...acts, el('p', { id: 'shMsg', role: 'status', className: 'soft' }, wait ? L.t('shAsk') : shWhy ? L.t(`shWhy_${shWhy}`) : '')),
       el('div', { className: 'f' }, el('span', {}, 'YouTube', el('br'), el('small', { className: 'soft' }, L.t(v.youtube === 'strict' ? 'shYtS' : 'shYtM'))), seg),
-      ...(on ? [el('div', { className: 'f' }, ...off)] : []), el('p', { className: 'fx soft' }, L.t('shNote')));
+      ...(on ? [el('div', { className: 'f' }, ...off), el('p', { className: 'fx' }, L.t('shPage')), blurAdd()] : []), el('p', { className: 'fx soft' }, L.t('shNote')));
     if (v.stage === 'waiting') timer = setTimeout(() => { if (box.isConnected) load(); }, 15000);
   }
   setTimeout(load); return box;

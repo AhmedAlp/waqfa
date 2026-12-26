@@ -1,13 +1,13 @@
 {
  "manifest_version": 3,
  "name": "Waqfa",
- "description": "Blurs sexual images and videos on this PC. Nothing you browse is sent anywhere. It is switched on and off in the Waqfa app.",
- "version": "1.0.0",
+ "description": "Blurs sexual images and videos, and shows a calm page where a site is blocked. Nothing you browse is sent anywhere. It is switched on and off in the Waqfa app.",
+ "version": "1.1.0",
  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq3DRqju27PhrES4ctJizyGR6kJ173PswbjuZgSRm9S3qX2VlQKiNw5XKRngupxyjPikkfKKFBDhHoCtm1j6qFpjW3ifXlurfmrKbCyAcGfLlTWxo5pfjoVckbmfPuqFaAKVY5vOYlarCjX8nBWklXkCWvJ9uRNeu7lZYcMGEW6Lux2RJ072zFpLeDAWDLy+a4elBKMWgT0UX1kY5oVo2JxFGU5GWYv2lsCHgLSjlMSTTuDvm2l8NoShKLohvXahgtlJdjAYVGSVEr6SEFlyZnLK8lsSx6HR/BmAqH4Ht6xlsbi387qtiUHncKo4RKUQURJigVD26p7R8nEuSO445CQIDAQAB",
  "minimum_chrome_version": "119",
  "icons": { "32": "icon32.png", "128": "icon128.png" },
  "action": { "default_icon": "icon32.png", "default_title": "Waqfa" },
- "permissions": ["scripting", "storage", "alarms", "offscreen"],
+ "permissions": ["scripting", "storage", "alarms", "offscreen", "webNavigation"],
  "host_permissions": ["<all_urls>"],
  "background": { "service_worker": "worker.js" },
  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'" }

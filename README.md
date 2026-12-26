@@ -39,6 +39,9 @@ Settings, "Adult sites". It is off until the person turns it on, and works for t
 
 `scripts/make-adult.py` builds the list from StevenBlack/hosts (MIT), with ordinary sites that were in it left out by hand. `scripts/e2e-shield.js` tries it with real browsers and **changes the PC it runs on** when that is Windows.
 
+### Waqfa's page in place of "blocked by your organization"
+The browser draws that page itself and no rule can change it. The extension below can: when a page has failed (`webNavigation.onErrorOccurred`) and its name is on Waqfa's list, it opens `closed.html` in the tab. The list, the photo and the fonts are copied into the extension's folder by `src/blur.js`. This works without the blur. It does not cover Firefox, or private windows unless the extension is allowed there; the site stays blocked there all the same.
+
 ## Blurring sexual pictures
 Settings, "Blur images", off by default. `src/extension` is a browser extension for Chrome, Edge and Brave; `src/blur.js` copies it to `%APPDATA%\waqfa\browser-extension`, where the person adds it once with "Load unpacked". Chrome takes extensions by itself only from its Web Store, so that step goes away once it is published there.
 - The app writes the choices to `state.json` in that folder and the extension reads it once a minute. While it is off, no script is in any page and no model is in memory. While it is on, the extension reports how much it checked to a port on 127.0.0.1.
