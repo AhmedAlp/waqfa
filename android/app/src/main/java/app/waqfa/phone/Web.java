@@ -60,6 +60,7 @@ final class Web {
     if (p.contains("..")) return none(403);
     try {
       if (p.equals("net")) return fetch(u.getQueryParameter("u"), r.getRequestHeaders().get("Range"));
+      if (p.startsWith("icon/")) return new WebResourceResponse("image/png", null, Usage.icon(c, p.substring(5)));
       InputStream in = p.startsWith("own/") ? new FileInputStream(new File(c.getFilesDir(), p)) : c.getAssets().open("web/" + p);
       String t = TYPES.getOrDefault(p.substring(p.lastIndexOf('.') + 1), "application/octet-stream");
       return new WebResourceResponse(t, t.startsWith("text") || t.endsWith("json") || t.endsWith("xml") ? "utf-8" : null, in);
@@ -107,6 +108,7 @@ final class Web {
       Notices.countdown(c);
       TimesWidget.draw(c);
       PrayerService.resume(c);
+      Watch.set(c);
       return true;
     }
     static boolean ok(String file) { return file.matches("[a-z0-9-]{1,40}\\.(mp3|jpg|audio)"); }

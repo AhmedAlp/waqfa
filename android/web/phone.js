@@ -2,9 +2,9 @@
 // The phone's own pages and its way around the app. Loaded after home.js, whose helpers it uses and whose pages for a wide window it replaces.
 if (!CSS.supports('color', 'light-dark(red,blue)')) { const x = document.createElement('p'); x.style.cssText = 'position:fixed;inset:0;z-index:9;background:#0b1430;color:#fff;padding:80px 28px;font:20px/1.5 sans-serif'; x.textContent = I18N.lang(Phone.system()).t('oldView'); document.body.append(x); } // a phone whose browser part was never updated cannot draw the pages
 place = 'app'; // the gallery is about the photo behind the app, not a desktop
-const ICON = { ...TAB, todo: 'M3 5.2l1.4 1.4L7 4M3 11.200l1.400 1.400L7 10M10 5.500h7M10 11.500h7M10 16.500h7M3.500 16.500h2', more: 'M4 10h.01M10 10h.01M16 10h.01', adhan: 'M4 8v4h3l4 3.500v-11L7 8zM14 7.500a4 4 0 010 5', lock: 'M5 9h10v8H5zM7 9V6.500a3 3 0 016 0V9', bell: 'M10 3a4.500 4.500 0 00-4.500 4.500c0 4-1.500 5-1.500 5h12s-1.500-1-1.500-5A4.500 4.500 0 0010 3zM8.500 15.500a1.600 1.600 0 003 0', mute: 'M4 8v4h3l4 3.500v-11L7 8zM14 8l3.500 4M17.500 8L14 12', plus: 'M10 4v12M4 10h12', back: 'M12.500 4l-6 6 6 6', go: 'M7.500 4l6 6-6 6', check: 'M4 10.500l4 4 8-9', times: 'M10 2.500a7.500 7.500 0 100 15 7.500 7.500 0 000-15zM10 6v4l2.600 1.800', worship: 'M10 5.200C8 3.600 5.400 3.400 2.600 3.800v11.600c2.800-.4 5.400-.2 7.400 1.400 2-1.600 4.600-1.800 7.400-1.400V3.800C14.600 3.400 12 3.600 10 5.200z', place: 'M10 17.500s5.500-5 5.500-9.300a5.500 5.500 0 00-11 0c0 4.300 5.500 9.300 5.500 9.300zM10 10h.01' };
+const ICON = { ...TAB, usage: 'M6 2.500h8a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500H6A1.500 1.500 0 014.500 16V4A1.500 1.500 0 016 2.500zM10 7v3.200l2 1.300', todo: 'M3 5.2l1.4 1.4L7 4M3 11.200l1.400 1.400L7 10M10 5.500h7M10 11.500h7M10 16.500h7M3.500 16.500h2', more: 'M4 10h.01M10 10h.01M16 10h.01', adhan: 'M4 8v4h3l4 3.500v-11L7 8zM14 7.500a4 4 0 010 5', lock: 'M5 9h10v8H5zM7 9V6.500a3 3 0 016 0V9', bell: 'M10 3a4.500 4.500 0 00-4.500 4.500c0 4-1.500 5-1.500 5h12s-1.500-1-1.500-5A4.500 4.500 0 0010 3zM8.500 15.500a1.600 1.600 0 003 0', mute: 'M4 8v4h3l4 3.500v-11L7 8zM14 8l3.500 4M17.500 8L14 12', plus: 'M10 4v12M4 10h12', back: 'M12.500 4l-6 6 6 6', go: 'M7.500 4l6 6-6 6', check: 'M4 10.500l4 4 8-9', times: 'M10 2.500a7.500 7.500 0 100 15 7.500 7.500 0 000-15zM10 6v4l2.600 1.800', worship: 'M10 5.200C8 3.600 5.400 3.400 2.600 3.800v11.600c2.800-.4 5.400-.2 7.400 1.400 2-1.600 4.600-1.800 7.400-1.400V3.800C14.600 3.400 12 3.600 10 5.200z', place: 'M10 17.500s5.500-5 5.500-9.300a5.500 5.500 0 00-11 0c0 4.300 5.500 9.300 5.500 9.300zM10 10h.01' };
 const ico = (k) => { const n = el('span', { className: 'i', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 20 20"><path d="${ICON[k]}"/></svg>`; return n; };
-const MAIN = ['today', 'quran', 'adhkar', 'todo', 'more'], SUB = ['calendar', 'stats', 'owed', 'focus', 'scenes', 'settings'], short = { quran: 'quranTab', more: 'moreTab', owed: 'owedTab' }, title = (k) => L.t(short[k] || k);
+const MAIN = ['today', 'quran', 'adhkar', 'todo', 'more'], SUB = ['calendar', 'stats', 'owed', 'focus', 'usage', 'scenes', 'settings'], short = { quran: 'quranTab', more: 'moreTab', owed: 'owedTab' }, title = (k) => L.t(short[k] || k);
 const act = (text, fn, cls = '', icon) => el('button', { className: cls, onclick: fn }, icon ? ico(icon) : null, text), P5 = () => info.todo.filter((x) => x.kind === 'prayer');
 
 // ---- the way around ----
@@ -26,7 +26,7 @@ globalThis.phoneBack = () => {
 const drawn = render; let hour = '';
 render = function () {
   if (!MAIN.includes(tab) && !SUB.includes(tab)) tab = 'today'; document.body.className = tab + (fullOn ? ' full' : ''); tabs();
-  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings, todo, more })[tab](); sky(); player(); bars();
+  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings, todo, more, usage })[tab](); sky(); player(); bars();
   if (SUB.includes(tab) && tab !== 'settings') new MutationObserver((_, o) => { o.disconnect(); frame(); }).observe($('view'), { childList: true }); frame();
 };
 void drawn;
@@ -100,7 +100,7 @@ function editTask(x) {
 // ---- more ----
 function more() {
   const m = info.settings.muted, item = (k) => { const b = el('button', { className: 'way', onclick: () => open1(k) }, ico(k), el('span', {}, L.t(k)), ico('go')); b.dataset.go = k; return b; };
-  $('view').replaceChildren(head(L.t('moreTab')), el('div', { className: 'list1' }, ...['calendar', 'stats', 'owed', 'focus'].map(item)), el('div', { className: 'list1' }, item('scenes'), item('settings'), el('label', { className: 'way' }, ico('mute'), el('span', {}, L.t('muteAll')), el('input', { type: 'checkbox', role: 'switch', className: 'switch', checked: m, onchange: async () => { info.settings.muted = await waqfa.home('mute'); } }))), el('p', { className: 'soft foot' }, el('span', {}, `Waqfa ${info.version || ''}`), el('span', {}, L.t('phoneOnly'))));
+  $('view').replaceChildren(head(L.t('moreTab')), el('div', { className: 'list1' }, ...['usage', 'calendar', 'stats', 'owed', 'focus'].map(item)), el('div', { className: 'list1' }, item('scenes'), item('settings'), el('label', { className: 'way' }, ico('mute'), el('span', {}, L.t('muteAll')), el('input', { type: 'checkbox', role: 'switch', className: 'switch', checked: m, onchange: async () => { info.settings.muted = await waqfa.home('mute'); } }))), el('p', { className: 'soft foot' }, el('span', {}, `Waqfa ${info.version || ''}`), el('span', {}, L.t('phoneOnly'))));
 }
 function ownPhoto() { const g = $('view').querySelector('.gallery'); if (!g || $('ownAdd')) return; const b = el('button', { id: 'ownAdd', onclick: async () => { if (await waqfa.home('ownPhoto')) { info = await waqfa.home('info'); scenes(); sky(); } } }, ico('plus'), L.t('photoOwn')); g.before(b); }
 

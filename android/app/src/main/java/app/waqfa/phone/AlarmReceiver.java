@@ -30,6 +30,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (e.has("voice") && Quiet.mayPlay(c, false)) PrayerService.begin(c, "event", id); else Notices.event(c, e);
         break;
       }
+      case "quietapp": Watch.quiet(c, id); return;
       case "stop": PrayerService.begin(c, "stop", id); break;
       case "mosque": case "home": {
         Store.answer(c, what, id);

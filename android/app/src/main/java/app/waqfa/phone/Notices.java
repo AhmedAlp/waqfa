@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 /** Every notification of the app. */
 final class Notices {
-  static final int PRAYER = 1, COUNT = 2, UPDATE = 4, EVENT = 10;
+  static final int PRAYER = 1, COUNT = 2, UPDATE = 4, WATCH = 5, USAGE = 6, EVENT = 10;
 
   static PendingIntent open(Context c, String tab) {
     return PendingIntent.getActivity(c, tab.hashCode(), new Intent(c, MainActivity.class).setAction("open " + tab).putExtra("tab", tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -37,6 +37,12 @@ final class Notices {
     Notification.Builder b = base(c, App.REMIND, e.optString("title"), e.optString("text")).setContentIntent(open(c, e.optString("tab", "today"))).setAutoCancel(true);
     if (e.has("until")) b.setTimeoutAfter(Math.max(1000, e.optLong("until") - System.currentTimeMillis()));
     c.getSystemService(NotificationManager.class).notify(e.optString("group", e.optString("id")), EVENT, b.build());
+  }
+
+  /** An app has taken long: something better is offered. */
+  static void usage(Context c, String app, String title, String text, String go, String quiet, String tab) {
+    show(c, USAGE, base(c, App.REMIND, title, text).setContentIntent(open(c, tab)).setAutoCancel(true).setTimeoutAfter(20 * 60000)
+        .addAction(new Notification.Action.Builder(null, go, open(c, tab)).build()).addAction(new Notification.Action.Builder(null, quiet, AlarmReceiver.press(c, "quietapp", app)).build()).build());
   }
 
   /** Android wants the person's yes for a new version. */

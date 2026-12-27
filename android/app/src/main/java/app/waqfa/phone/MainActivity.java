@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
   private void come(Intent i) { String t = i == null ? null : i.getStringExtra("tab"); if (t != null) { tab = t; i.removeExtra("tab"); if (ready) tell("tab", take()); } }
   private String take() { String t = tab; tab = ""; return t; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); come(i); }
-  @Override protected void onStart() { super.onStart(); seen = true; Updates.opened(getApplicationContext()); }
+  @Override protected void onStart() { super.onStart(); seen = true; Watch.set(getApplicationContext()); Updates.opened(getApplicationContext()); }
   @Override protected void onStop() { super.onStop(); seen = false; Updates.left(getApplicationContext()); }
   @Override protected void onResume() { super.onResume(); page.onResume(); if (ready) tell("resume", ""); }
   @Override protected void onPause() { super.onPause(); if (ready) tell("pause", ""); } // the page is not stopped: a recitation goes on with the screen off
@@ -161,11 +161,14 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String updates() { return Updates.state(); }
     @JavascriptInterface public void update() { Updates.press(c); }
 
+    @JavascriptInterface public String usage() { return Usage.report(c); }
+    @JavascriptInterface public void usageForget() { Usage.forget(c); }
+
     /** What the person has allowed so far. */
     @JavascriptInterface public String allowed() throws JSONException {
       return new JSONObject().put("notify", c.getSystemService(NotificationManager.class).areNotificationsEnabled()).put("overlay", Settings.canDrawOverlays(c))
           .put("exact", Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms()).put("battery", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
-          .put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
+          .put("usage", Usage.allowed(c)).put("sites", Sites.allowed(c)).put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
     }
 
     @JavascriptInterface public void ask(String what) {
@@ -175,6 +178,9 @@ public class MainActivity extends Activity {
           case "notify": if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFY); else a.go(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName())); break;
           case "overlay": a.go(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me)); break;
           case "exact": if (Build.VERSION.SDK_INT >= 31) a.go(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); break;
+          case "usage": a.go(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, me)); break;
+          case "sites": a.go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
+          case "about": a.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)); break;
           case "battery": a.go(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); break;
           case "place": if (a.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) a.place(); else a.requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, PLACE); break;
           default: break;

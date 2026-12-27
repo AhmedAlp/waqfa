@@ -19,8 +19,8 @@ async function make() {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'content'), { recursive: true });
   const skip = /^(card|note|wall|shield|blur|tray|icon)|\.html$/; for (const f of fs.readdirSync(at('src/ui'))) if (!skip.test(f)) fs.cpSync(at('src/ui', f), path.join(out, f), { recursive: true });
   for (const f of ['quran', 'quran-en', 'quran-tr', 'quran-search', 'mushaf']) fs.copyFileSync(at('src/content', `${f}.json`), path.join(out, 'content', `${f}.json`));
-  for (const f of ['phone.js', 'phone.css', 'lock-phone.js', 'lock-phone.css']) fs.copyFileSync(at('android/web', f), path.join(out, f)); fs.writeFileSync(path.join(out, 'bell.wav'), bell());
-  page('home.html', ['phone.css'], ['phone.js'], 'sound.js'); page('lock.html', ['lock-phone.css'], ['lock-phone.js'], 'stage.js'); page('show.html', ['lock-phone.css'], [], 'stage.js');
+  for (const f of ['usage.js', 'phone.js', 'phone.css', 'lock-phone.js', 'lock-phone.css']) fs.copyFileSync(at('android/web', f), path.join(out, f)); fs.writeFileSync(path.join(out, 'bell.wav'), bell());
+  page('home.html', ['phone.css'], ['usage.js', 'phone.js'], 'sound.js'); page('lock.html', ['lock-phone.css'], ['lock-phone.js'], 'stage.js'); page('show.html', ['lock-phone.css'], [], 'stage.js');
   const home = path.join(out, 'home.html'); fs.writeFileSync(home, fs.readFileSync(home, 'utf8').replace(/<script src="(blur|shield)\.js"><\/script>/g, ''));
   await require('esbuild').build({ entryPoints: [at('android/web/bridge.js')], bundle: true, minify: true, target: 'chrome110', format: 'iife', outfile: path.join(out, 'bridge.js'), alias: { zlib: at('android/web/zlib.js') }, inject: [at('android/web/buffer.js')], define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' });
 }

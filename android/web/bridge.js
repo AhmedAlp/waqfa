@@ -3,7 +3,7 @@
 // The app page and the lock page each have one. They share the file through the phone, which refuses a save that began from an older version.
 require('./words');
 const { Engine } = require('../../src/core/engine'), { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('../../src/core/times');
-const stats = require('../../src/core/stats'), days = require('../../src/core/days'), quran = require('../../src/core/quran'), focus = require('../../src/core/focus'), owed = require('../../src/core/owed'), moments = require('../../src/core/moments'), backup = require('../../src/core/backup'), todo = require('../../src/core/todo'), { Mushaf, COLOURS } = require('../../src/core/mushaf');
+const stats = require('../../src/core/stats'), days = require('../../src/core/days'), quran = require('../../src/core/quran'), focus = require('../../src/core/focus'), owed = require('../../src/core/owed'), moments = require('../../src/core/moments'), backup = require('../../src/core/backup'), todo = require('../../src/core/todo'), use = require('../../src/core/usage'), { Mushaf, COLOURS } = require('../../src/core/mushaf');
 const base = require('../../src/core/defaults'), own = require('./defaults'), books = require('./books'), { read, sum, get, once } = require('./store'), { make, hhmm } = require('./plan'), ADHANS = require('./adhans.json');
 const adhkar = require('../../src/content/adhkar.json'), dhikr = require('../../src/content/reminders.json'), verses = require('../../src/content/verses.json'), IFTAR = require('../../src/content/iftar.json'), VOICES = require('../../src/content/voices.json').dhikr;
 const { S, lang } = globalThis.I18N, Scenes = globalThis.Scenes, Phone = globalThis.Phone, onLock = /lock\.html$/.test(location.pathname), preview = new URLSearchParams(location.search).get('preview') === '1';
@@ -84,9 +84,10 @@ const focusFit = () => focus.fit(now(), engine.next(now()), data.settings.focusM
 const allowed = () => { try { return JSON.parse(Phone.allowed()); } catch { return {}; } };
 
 function clean(s) {
-  const o = structuredClone(data.settings), range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const o = structuredClone(data.settings), range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], usageNudge: [0, 240], usageTotal: [0, 1440], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'weekly', 'adhkarAfter', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'phoneLock', 'countdown', 'adhanLoud', 'adhkarRemind', 'quranRemind']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'weekly', 'adhkarAfter', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'phoneLock', 'countdown', 'adhanLoud', 'adhkarRemind', 'quranRemind', 'usageWarn']) if (k in s) o[k] = !!s[k];
+  if (s.usageLimits) o.usageLimits = use.limits(s.usageLimits);
   if (s.scene === 'auto' || Scenes.ALL.includes(s.scene)) o.scene = s.scene; if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city; if (S[s.language]) o.language = s.language; if (METHODS.includes(s.method)) o.method = s.method;
   for (const k of ['adhanFile', 'adhanFajr']) if (s[k] === '' || /^adhan(fajr)?-[a-z0-9]{1,30}\.(mp3|audio)$/.test(s[k])) o[k] = s[k]; for (const k of ['adhanName', 'adhanFajrName']) if (typeof s[k] === 'string') o[k] = s[k].slice(0, 120);
   for (const p of PRAYERS) { for (const k of ['lockPrayers', 'adhanOn']) if (s[k] && p in s[k]) o[k][p] = !!s[k][p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
@@ -175,6 +176,13 @@ const home = {
   owed: () => owed.view(data, now(), data.settings.hijriOffset), owedSet: (k, n) => change(() => owed.set(data, k, n)), owedDone: (k, n) => change(() => owed.pray(data, engine, k, n, now())),
   fast: (d, kind) => change(() => typeof d === 'string' && owed.fast(data, engine, d, kind, now(), data.settings.hijriOffset)),
   focusLen: (n) => { if ([25, 50, 90].includes(n)) change(() => { data.settings.focusMinutes = n; }); }, focusStart: () => change(() => !engine.state.focus && engine.startFocus(now(), focusFit())), focusStop: () => change(() => { engine.endFocus(now()); }),
+  // The time on the phone. The numbers come from Android, the history is in a file of its own and never in a backup.
+  usage(kind, back) {
+    const r = JSON.parse(Phone.usage()); if (!r.allowed) return { allowed: false }; kind = use.SPAN[kind] ? kind : 'day'; back = Math.max(0, Math.min(400, Math.floor(+back) || 0)); const t = today(), dates = use.dates(kind, t, back), ago = Object.fromEntries(use.dates('month', t, 0).map((d, i, a) => [d, a.length - 1 - i]));
+    return { allowed: true, sitesOn: r.sites, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
+  },
+  usageApp: (id) => use.line(JSON.parse(Phone.usage()).days || {}, today(), String(id)),
+  usageForget: () => { Phone.usageForget(); return true; },
   update: () => Phone.update(), wall: () => data.settings,
 };
 let chosen = null, filling = null, looked = null; const kept = (field) => (data.quran[field] ??= {}), dark = () => matchMedia('(prefers-color-scheme: dark)').matches;

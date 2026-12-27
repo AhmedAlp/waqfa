@@ -4,7 +4,7 @@
   "description": "Prayer times and a smart screen lock",
   "main": "src/main.js",
   "scripts": {
-    "test": "node --test test/core.test.js",
+    "test": "node --test test/core.test.js test/usage.test.js",
     "start": "electron ."
   },
   "license": "UNLICENSED",
