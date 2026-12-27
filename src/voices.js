@@ -4,6 +4,8 @@
 const { app, net } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { pathToFileURL } = require('url');
 const list = require('./content/voices.json'), all = list.dhikr, ok = new Set(), state = { ready: false, failed: false };
 const file = (c) => path.join(app.getPath('userData'), 'voices', c.id + '.mp3'), good = (b, c) => crypto.createHash('sha256').update(b).digest('hex') === c.sha256;
+// GitHub turns away addresses that ask it for much; jsDelivr has the same files.
+const from = (u) => [u, u.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//, 'https://cdn.jsdelivr.net/gh/$1/$2@$3/')];
 let busy = false, tries = 0, again, changed = () => {};
 async function get() {
   if (busy || state.ready) return; busy = true; clearTimeout(again); state.failed = false;
@@ -12,8 +14,9 @@ async function get() {
     try {
       let b = null; try { b = fs.readFileSync(file(c)); } catch {}
       if (!b || !good(b, c)) {
-        const r = await net.fetch(c.url, { signal: AbortSignal.timeout(30000), credentials: 'omit' }); b = Buffer.from(await r.arrayBuffer());
-        if (!r.ok || !good(b, c)) throw Error(`${c.id}: ${r.status}`); // never play something else in its place
+        b = null; const why = [];
+        for (const u of from(c.url)) try { const r = await net.fetch(u, { signal: AbortSignal.timeout(30000), credentials: 'omit' }), x = Buffer.from(await r.arrayBuffer()); if (r.ok && good(x, c)) { b = x; break; } why.push(r.status); } catch (e) { why.push(e.message); }
+        if (!b) throw Error(`${c.id}: ${why.join(', ')}`); // never play something else in its place
         fs.mkdirSync(path.dirname(file(c)), { recursive: true }); fs.writeFileSync(file(c) + '.tmp', b); fs.renameSync(file(c) + '.tmp', file(c));
       }
       ok.add(c.id);
