@@ -1,5 +1,5 @@
 'use strict';
-// The recitation test: gets the two models once, and runs the process that listens while the microphone is on.
+// The recitation test: gets the model once, and runs the process that listens while the microphone is on.
 const { app, net, utilityProcess } = require('electron'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const models = require('./content/hear.json'), size = models.files.reduce((a, f) => a + f.size, 0);
 const place = (f) => path.join(app.getPath('userData'), 'hear', f.name), whole = (f) => { try { return fs.statSync(place(f)).size === f.size; } catch { return false; } };
@@ -16,12 +16,12 @@ module.exports = (say) => {
   const words = (n, v, basmala) => new Promise((done) => { if (!child) return done(null); asks.set(++asked, done); child.postMessage({ type: 'places', id: asked, n, v, basmala }); });
   const drop = () => { for (const done of asks.values()) done(null); asks.clear(); };
   function stop() { drop(); const c = child; child = null; clearTimeout(ending); c?.kill(); }
-  function start(from, to) {
+  function start(from, to, hint) {
     if (!models.files.every(whole)) return false; stop();
-    const c = (child = utilityProcess.fork(path.join(__dirname, 'hear', 'worker.mjs'), models.files.map(place), { serviceName: 'Waqfa recitation' })); c.postMessage({ type: 'start', from, to });
+    const c = (child = utilityProcess.fork(path.join(__dirname, 'hear', 'worker.mjs'), models.files.map(place), { serviceName: 'Waqfa recitation' })); c.postMessage({ type: 'start', from, to, hint });
     c.on('message', (m) => { if (c !== child) return; if (m.type === 'places') { asks.get(m.v.id)?.(m.v.at); asks.delete(m.v.id); return; } say(m.type, m.v); if (m.type === 'end' || m.type === 'failed') stop(); }); c.on('exit', () => { if (c === child) { child = null; drop(); say('failed', 'exit'); } }); return true;
   }
   // The last words are still being judged when the microphone closes. If that takes too long, what is known by then stays.
   function end() { if (!child) return; child.postMessage({ type: 'end' }); const c = child; ending = setTimeout(() => { if (c === child) { stop(); say('end', null); } }, 20000); }
-  return { have, get, start, sound: (x) => child?.postMessage({ type: 'sound', v: x }), gap: () => child?.postMessage({ type: 'gap' }), end, stop, words, pid: () => child?.pid };
+  return { have, get, start, sound: (x) => child?.postMessage({ type: 'sound', v: x }), go: () => child?.postMessage({ type: 'go' }), end, stop, words, pid: () => child?.pid };
 };

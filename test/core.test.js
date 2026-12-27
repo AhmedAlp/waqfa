@@ -173,16 +173,33 @@ test('the microphone of the app itself is not a call', () => {
   const { inUse } = require('../src/meeting'), row = (exe, v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\${exe}\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\n`, own = 'C:\\Users\\a b\\Waqfa\\Waqfa.exe', me = 'C:#Users#a b#Waqfa#Waqfa.exe';
   assert.equal(inUse(row(me, '0x0'), own), false); assert.equal(inUse(row(me, '0x0')), true); assert.equal(inUse(row(me, '0x0') + row('C:#zoom.exe', '0x0'), own), true); assert.equal(inUse(row('C:#zoom.exe', '0x1d') + row(me, '0x0'), own), false);
 });
-test('a recitation is marked by what was heard: left out, too early, wrong, and taken back', () => {
-  const { Judge } = require('../src/hear/judge'), words = [4, 3, 2, 3, 4], at = (s, a) => (s === 1 && a >= 1 && a <= 5 ? a - 1 : -1), ref = (x) => { const [ayah, word] = x.split(':').map(Number); return { surah: 1, ayah, word }; };
-  const run = (...list) => { const j = new Judge(words, at, 0, 4); for (const x of list) { if (typeof x !== 'string') { j.event({ type: 'checker', id: 'a', errorClass: 'wrong_word', ...x, location: ref(x.location) }); continue; } if (x === 'gap') { j.gap(); continue; } if (x === 'lost') { j.event({ type: 'position', state: 'lost', observed: [] }); continue; } const [a, b] = x.split('-'); j.event({ type: 'position', state: 'locked', observed: [{ span: { start: ref(a) }, word: ref(b) }] }); } return j.view(); };
-  const marks = (v) => [0, 1, 2, 3, 4].map((n) => v.verses[n]?.mark?.[0] || '-').join('');
-  let v = run('1:1-1:4', '1:1-3:2', '1:1-5:4'); assert.equal(marks(v), 'ggggg'); assert.ok(v.done); assert.equal(v.good, 5); assert.equal(marks(run('1:1-2:2')), 'g----');
-  v = run('1:1-2:3', '4:1-4:3'); assert.equal(marks(v), 'ggbg-'); assert.deepEqual(v.verses[2], { said: [], wrong: [1, 2], mark: 'bad', skipped: true }); assert.equal(marks(run('1:1-2:3', '4:1-4:3', '3:1-4:3')), 'gggg-', 'going back for it makes it right');
-  v = run('1:1-2:3', '4:1-4:3', '3:1-3:2', '5:1-5:4'); assert.equal(marks(v), 'gggbg'); assert.ok(v.verses[3].early); assert.equal(marks(run('3:1-3:2')), '--g--', 'starting later is no mistake');
-  assert.equal(marks(run('1:1-2:1', 'lost', '4:1-4:3')), 'g--g-', 'where the engine lost the reader, nothing is judged'); assert.equal(marks(run('1:1-1:4', '3:1-3:2', 'gap', '5:1-5:4')), 'gbg-g', 'nor what was said over the reciter'); assert.equal(marks(run('1:1-1:4', 'gap', '1:1-2:1', '1:1-2:3', '4:1-4:3')), 'ggbg-', 'only that');
-  const wrong = { location: '2:2' }; assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected' })), 'ggg--'); assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected', due: true })), 'gbg--'); assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected', due: true }, { ...wrong, state: 'resolved' })), 'ggg--'); assert.deepEqual(run('1:1-3:2', { ...wrong, state: 'confirmed' }).verses[1].wrong, [2]);
-  assert.equal(marks(run('1:1-1:4', { state: 'confirmed', location: '9:1' })), 'g----');
+// A small text of five verses, and a voice that says it: every sound is clear for three moments, then nothing for one. After a mistake nothing is heard until resume().
+const TEXT = [['kaba', 'rima', 'sudu'], ['fila', 'nuru'], ['hasa', 'tika', 'lumi'], ['kaba', 'dufa'], ['misa', 'taru', 'nabi']], TOKENS = 'abdfhiklmnrstu', all = TEXT.flat();
+const follow = (starts = [[0, 0]]) => { const { Follow } = require('../src/hear/follow'), f = new Follow(TOKENS, TEXT.flatMap((v) => v.map((w, i) => ({ forms: [w], first: !i })))); f.begin(starts); let t = 0; return { f, say: (s, quiet = 0) => { const out = [], one = (i) => { if (out.at(-1)?.type === 'mistake') return; const lp = new Float32Array(TOKENS.length + 1).fill(-14); lp[i] = -0.001; out.push(...f.hear(lp, (t += 0.04))); }; for (const c of s) { for (let k = 0; k < 3; k++) one(TOKENS.indexOf(c) + 1); one(0); } for (let k = 0; k < quiet; k++) one(0); return out; } }; };
+const told = (l) => l.map((e) => (e.type === 'mistake' ? `${e.kind} ${e.word}${e.kind === 'skip' ? `>${e.to}` : ''}` : e.type === 'word' ? e.word : `${e.type} ${e.word}`)).join(' ');
+test('a recitation is followed word by word, and no word counts before it was said', () => {
+  let x = follow(); assert.equal(told(x.say(all.join(''), 30)), 'found 0 0 1 2 3 4 5 6 7 8 9 10 11 12');
+  x = follow(); const seen = []; all.forEach((w, i) => { for (const c of w) for (const e of x.say(c)) if (e.type === 'word') { assert.ok(e.word < i || (e.word === i && c === w.at(-1)), `${e.word} while ${i} is said`); seen.push(e.word); } }); assert.ok(seen.length >= 11);
+  x = follow(); assert.match(told(x.say(all.slice(0, 12).join('') + 'muhu', 30)), / 11 wrong 12$/, 'the last word, said wrong, is never taken for right'); assert.match(told(follow().say(all.slice(0, 12).join('') + 'dulu', 30)), / 11$/, 'nor for a step back');
+});
+test('a wrong word, words left out and a verse left out are told apart, and it waits at the right place', () => {
+  const upto = (n) => all.slice(0, n).join(''); let x = follow(); assert.match(told(x.say(`${upto(6)}dulufa${all[7]}${all[8]}`, 12)), / 5 wrong 6/); x.f.resume(); assert.equal(told(x.say(all.slice(6).join(''), 30)), '6 7 8 9 10 11 12');
+  x = follow(); assert.match(told(x.say(upto(5) + all.slice(8, 11).join(''), 12)), / 4 skip 5>8$/); x.f.resume(); assert.equal(told(x.say(all.slice(5).join(''), 30)), '5 6 7 8 9 10 11 12');
+  x = follow(); assert.match(told(x.say(upto(3) + all.slice(4, 8).join(''), 12)), /^found 0 0 1 2 skip 3>4$/);
+  x = follow(); assert.ok(!/wrong|skip/.test(told(x.say(`${upto(7)}`, 30)) + told(x.say(all.slice(5).join(''), 30))), 'to take a verse up again is no mistake');
+});
+test('a recitation may begin at any word', () => {
+  const starts = all.map((_, i) => [i, 1]); assert.match(told(follow(starts).say(all.slice(5).join(''), 30)), /^found 5 5 6 7 8/); assert.equal(told(follow([[0, 0], [1, 1]]).say(all.slice(8, 12).join(''), 30)), '', 'what is not there is not found');
+});
+test('marks say what was right, wrong and left out in each verse', () => {
+  const { Marks } = require('../src/hear/marks'), run = (...l) => { const m = new Marks([3, 2, 3, 2, 3]); for (const e of l) m.event(typeof e === 'number' ? { type: 'word', word: e } : { type: 'mistake', ...e }); return m.view(); }, marks = (v) => [0, 1, 2, 3, 4].map((n) => v.verses[n]?.mark?.[0] || '-').join('');
+  let v = run(0, 1, 2, 3); assert.equal(marks(v), 'g----'); assert.deepEqual(v.here, [1, 2]); assert.equal(run(...all.keys()).done, true);
+  v = run(0, 1, 2, 3, 4, { kind: 'skip', word: 5, to: 8 }); assert.equal(marks(v), 'ggb--'); assert.ok(v.verses[2].skipped); assert.deepEqual(v.here, [2, 1]); assert.deepEqual(v.fix, { id: 1, n: 2, a: 1, b: 3, kind: 'verse', other: null });
+  v = run(0, 1, { kind: 'wrong', word: 2 }, 2, 3, 4); assert.equal(marks(v), 'bg---'); assert.deepEqual([v.verses[0].wrong, v.fix.a, v.fix.b, v.fix.kind], [[3], 3, 3, 'wrong']); v = run(0, 1, { kind: 'wrong', word: 2 }, 4); assert.equal(marks(v), 'bg---', 'what was said along with the reciter is no mistake'); assert.deepEqual(v.verses[1].free, [1]);
+  assert.equal(run(0, { kind: 'wrong', word: 5 }).fix.b, 3); assert.deepEqual(run(0, 1, 2, { kind: 'wrong', word: 3, place: 10 }).fix, { id: 1, n: 1, a: 1, b: 2, kind: 'other', other: 4 });
+});
+test('sounds are found where they are in the text, and only if that is one place', () => {
+  const { Places } = require('../src/hear/place'), p = new Places(all); assert.equal(p.find('hasatikalumi').word, 5); assert.equal(p.find('hasatukalumi').word, 5, 'one sound may differ'); assert.equal(p.find('gugugugugugu'), null); assert.equal(new Places([...all, ...all]).find('hasatikalumi'), null);
 });
 test('meetings are recognised by their window title, and other windows are not', () => {
   const { isMeeting } = require('../src/meeting');
