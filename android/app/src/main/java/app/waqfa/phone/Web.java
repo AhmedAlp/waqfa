@@ -63,7 +63,7 @@ final class Web {
       InputStream in = p.startsWith("own/") ? new FileInputStream(new File(c.getFilesDir(), p)) : c.getAssets().open("web/" + p);
       String t = TYPES.getOrDefault(p.substring(p.lastIndexOf('.') + 1), "application/octet-stream");
       return new WebResourceResponse(t, t.startsWith("text") || t.endsWith("json") || t.endsWith("xml") ? "utf-8" : null, in);
-    } catch (IOException e) { return none(404); }
+    } catch (IOException e) { if (p.equals("net")) android.util.Log.w("Waqfa", "download: " + e); return none(404); }
   }
 
   private static WebResourceResponse fetch(String url, String range) throws IOException {
