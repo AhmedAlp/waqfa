@@ -2,6 +2,7 @@
 // The words that only the phone has, and those that speak of a PC there. They take their place in I18N.S.
 const { S } = globalThis.I18N;
 Object.assign(S.en, {
+  oldView: 'Update “Android System WebView” in the Play Store, then open Waqfa again.',
   noBreaks: '', noteP: 'For example, the page I was reading',
   warnPhone: 'Your phone locks then. Find a stopping point.', azkarL: 'Your place is kept, so you can stop and come back.', iftarPhone: 'Get your water and dates ready.', weekPhone: 'See how last week went.', taskNow: 'On your list for now.', fDonePhone: 'Good work. Put the phone down for a moment.', adhanTry: 'This is how it sounds', adhanTryL: 'Stop ends the adhan. Nothing is recorded.',
   chRemind: 'Reminders', chCount: 'Time to the next prayer', laterN: '{n} more minutes', phoneCall: 'Phone', todo: 'To do', moreTab: 'More', sAdhan: 'Adhan', soundAt: 'Play the adhan at', theAdhan: 'Adhan', adhanOwn: 'Your own file', adhanAdd: 'Choose a file…', adhanFajr: 'Another adhan for Fajr', sameA: 'The same', fajrL: 'None of the adhans here is a Fajr one. If you have a recording with “prayer is better than sleep”, choose it here.',
@@ -14,6 +15,7 @@ Object.assign(S.en, {
   photo: 'Photo behind the app', photoOwn: 'Choose your own photo', phoneOnly: 'Only on this phone', stopNow: 'Stop', wifi: 'The rest of the mushaf is saved over Wi-Fi.', lockSet: 'Lock settings', adhkarOn: 'Remind me of the morning and evening adhkar', quranOn: 'Remind me of my Quran pages in the evening', reciteN: 'Quran', version: 'Version {v}',
 });
 Object.assign(S.tr, {
+  oldView: 'Play Store’dan “Android System WebView” uygulamasını güncelle, sonra Waqfa’yı yeniden aç.',
   noBreaks: '', noteP: 'Örneğin, okuduğum sayfa',
   warnPhone: 'O zaman telefonun kilitlenir. Uygun bir yerde bırak.', azkarL: 'Yerin saklanır; ara verip dönebilirsin.', iftarPhone: 'Suyunu ve hurmanı hazırla.', weekPhone: 'Geçen haftana bir göz at.', taskNow: 'Listende sırası geldi.', fDonePhone: 'Eline sağlık. Telefonu biraz bırak.', adhanTry: 'Ezan böyle duyulur', adhanTryL: 'Durdur, ezanı bitirir. Hiçbir şey kaydedilmez.',
   chRemind: 'Hatırlatmalar', chCount: 'Sıradaki vakte kalan süre', laterN: '{n} dakika daha', phoneCall: 'Telefon', todo: 'Yapılacaklar', moreTab: 'Diğer', sAdhan: 'Ezan', soundAt: 'Ezan okunacak vakitler', theAdhan: 'Ezan', adhanOwn: 'Kendi dosyan', adhanAdd: 'Dosya seç…', adhanFajr: 'Sabah için ayrı ezan', sameA: 'Aynısı', fajrL: 'Buradaki ezanların hiçbiri sabah ezanı değil. “Namaz uykudan hayırlıdır” sözünün geçtiği bir kaydın varsa buradan seç.',
@@ -26,6 +28,7 @@ Object.assign(S.tr, {
   photo: 'Uygulamanın arkasındaki fotoğraf', photoOwn: 'Kendi fotoğrafını seç', phoneOnly: 'Yalnızca bu telefonda', stopNow: 'Durdur', wifi: 'Mushafın kalanı Wi-Fi ile kaydedilir.', lockSet: 'Kilit ayarları', adhkarOn: 'Sabah ve akşam zikirlerini hatırlat', quranOn: 'Akşamları Kur’an sayfalarımı hatırlat', reciteN: 'Kur’an', version: 'Sürüm {v}',
 });
 Object.assign(S.ar, {
+  oldView: 'حدّث «Android System WebView» من متجر Play ثم افتح Waqfa من جديد.',
   noBreaks: '', noteP: 'مثلاً: الصفحة التي كنت أقرؤها',
   warnPhone: 'سيُقفل هاتفك حينها، فتوقف عند موضع مناسب.', azkarL: 'يُحفظ موضعك، فيمكنك التوقف ثم العودة.', iftarPhone: 'جهّز الماء والتمر.', weekPhone: 'انظر كيف كان أسبوعك الماضي.', taskNow: 'حان وقتها في قائمتك.', fDonePhone: 'أحسنت. اترك الهاتف قليلًا.', adhanTry: 'هكذا يُسمع الأذان', adhanTryL: 'زر الإيقاف ينهي الأذان. لا يُسجَّل شيء.',
   chRemind: 'التذكيرات', chCount: 'الوقت المتبقي للصلاة القادمة', laterN: '{n} دقائق أخرى', phoneCall: 'الهاتف', todo: 'المهام', moreTab: 'المزيد', sAdhan: 'الأذان', soundAt: 'يُسمع الأذان عند', theAdhan: 'الأذان', adhanOwn: 'ملفك', adhanAdd: 'اختيار ملف…', adhanFajr: 'أذان آخر للفجر', sameA: 'نفسه', fajrL: 'ليس بين هذه الأصوات أذان للفجر. إن كان لديك تسجيل فيه «الصلاة خير من النوم» فاختره هنا.',
