@@ -378,7 +378,7 @@ onHome('mute', () => { setMuted(!data.settings.muted); return data.settings.mute
 onHome('markAll', (d, place) => { if (typeof d !== 'string') return; for (const p of PRAYERS) if (!data.log[d]?.prayers[p]?.status) engine.mark(d, p, ['mosque', 'home'].includes(place) ? place : 'prayed', now()); sync(); });
 onHome('update', () => (updater.state.status === 'ready' ? installUpdate() : updater.check()));
 onHome('theme', (v) => { if (!['system', 'light', 'dark'].includes(v)) return false; data.settings.theme = v; nativeTheme.themeSource = v; save(); return true; });
-onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) sync(); return true; });
+onHome('language', (l) => { if (!S[l]) return false; data.settings.language = l; if (data.auth) { sync(); shieldView(); } return true; });
 onHome('log', () => data.log);
 // The chosen month and the five before it.
 onHome('stats', (ym) => { if (!/^\d{4}-\d\d$/.test(ym)) return null; return { months: [5, 4, 3, 2, 1, 0].map((n) => monthView(stats.back(ym, n))), streak: stats.streak(data.log, dateKey(new Date(now()))) }; });
@@ -393,7 +393,7 @@ const handleOf = () => (home && !home.isDestroyed() && process.platform === 'win
 function shieldView() {
   const s = data.shield, up = shield.look(); if (up && !s.on) { s.on = true; s.youtube = up.youtube; save(); } // the settings were lost, the blocking was not
   if (s.offAt && stage() === 'on') { s.offAt = 0; save(); }
-  return { stage: stage(), up: !!up, old: shield.old(), youtube: s.youtube, offAt: s.offAt, sites: shield.sites(), wait: Shield.WAIT / 60000 };
+  blur.close(!!up, L().code); return { stage: stage(), up: !!up, old: shield.old(), youtube: s.youtube, offAt: s.offAt, sites: shield.sites(), wait: Shield.WAIT / 60000 };
 }
 async function shieldOn(level) {
   const why = await shield.on(level, handleOf()); if (!why || why === 'part') { Object.assign(data.shield, { on: true, youtube: level }); save(); } return { why, view: shieldView() };
