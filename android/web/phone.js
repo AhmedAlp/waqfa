@@ -137,6 +137,7 @@ function voices1(then = (p) => put(p)) {
   return el('div', { className: 'vas' }, ...p.adhans.map((a) => row1(a.name, a.file, s.adhanFile === a.file && !a.here ? L.t(p.adhan.failed === a.id ? 'adhanFail' : 'adhanLoad') : '', () => waqfa.home('adhanGet', a.id), () => { waqfa.home('adhanGet', a.id); then({ adhanFile: a.file, adhanName: '' }); }, s.adhanFile === a.file)), own ? row1(s.adhanName || L.t('adhanOwn'), s.adhanFile, L.t('adhanOwn'), async () => true, () => {}, true) : null,
     act(L.t('adhanAdd'), async () => { const r = await waqfa.home('adhanPick', 'all'); if (r) then({ adhanFile: r.file, adhanName: r.name }); }, 'link'));
 }
+Object.defineProperty(Test, 'can', { value: false }); // the recitation test listens with a part that only the PC has so far
 waqfa.on('adhan', () => { if (info?.setup) { if (stepN === 2) setup(); } else if (tab === 'settings' && part === 'adhan' && !trial) again(); });
 function placeBox() {
   const s = info.settings, m = el('p', { className: 'soft', role: 'status' }, s.city === 'Custom' ? `${L.t('placeIs')}: ${s.lat}, ${s.lon}` : '');
