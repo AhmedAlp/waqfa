@@ -26,11 +26,19 @@ jobs:
       - name: Read, search and recite the mushaf, with the real downloads
         shell: bash
         run: node scripts/e2e-quran.js shots
+      - name: Recite from memory, with the real downloads
+        shell: bash
+        run: node scripts/e2e-recite.js shots
       - name: Build the installer
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: npx electron-builder --win --x64 --publish ${{ startsWith(github.ref, 'refs/tags/v') && 'always' || 'never' }}
+      - name: The packed app can listen to a recitation
+        shell: bash
+        run: |
+          mkdir -p models && node -e "const m=require('./src/content/hear.json');for(const f of m.files)console.log(m.from+f.path,f.name,f.sha256)" | while read -r u n h; do curl -sSfL --retry 3 -o "models/$n" "$u"; echo "$h  models/$n" | sha256sum -c; done
+          node scripts/packed-hear.js dist/win-unpacked/Waqfa.exe models
       - name: Uninstall while adult sites are blocked, and find Windows as it was
         run: node scripts/uninstall-test.js
       - uses: actions/upload-artifact@v4
