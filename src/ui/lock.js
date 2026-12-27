@@ -43,12 +43,18 @@ function draw() {
   tickView(); sky();
 }
 const stage = Stage($('sky'), $('scene'), $('photo')), amb = Sounds.ambience(), reader = Sounds.reader();
-function sky() {
-  if (!v) return; const now = Date.now() + drift, { night } = stage.update(v.scene, now, v.times, { w: innerWidth, h: innerHeight, rtl: L.dir === 'rtl', own: v.own });
+// A click on an empty place, or a key that nothing else needs, brings another photo. All of them pass before one comes again.
+let picked = '', left = [], turned = 0;
+const upNext = () => { if (!left.length) left = Scenes.PHOTOS.filter((n) => n !== (picked || v.scene)).sort(() => Math.random() - 0.5); new Image().src = `photos/${left[0]}.jpg`; };
+function another() { const now = Date.now(); if (!v || now - turned < 400) return; turned = now; if (!left.length) upNext(); picked = left.shift(); sky(600); upNext(); }
+addEventListener('click', (e) => { if (!e.target.closest('button,input,label,form,a,#adhkar')) another(); });
+addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || ['Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'].includes(e.key) || e.target.closest('input') || (e.target.closest('button') && ['Enter', ' '].includes(e.key)) || v?.stage === 'adhkar') return; another(); });
+function sky(fade) {
+  if (!v) return; const now = Date.now() + drift, scene = picked || v.scene, { night } = stage.update(scene, now, v.times, { w: innerWidth, h: innerHeight, rtl: L.dir === 'rtl', own: v.own, ...(fade && { fade }) });
   // The sound of the place on the photo, softer under a recitation.
-  amb.set(main && !silent && !adhanOn && (tune || (v.sceneSound && !v.preview && now - v.start > 5000)) ? v.scene : '', night, v.volume * (reader.on ? 0.25 : 0.7));
+  amb.set(main && !silent && !adhanOn && (tune || (v.sceneSound && !v.preview && now - v.start > 5000)) ? scene : '', night, v.volume * (reader.on ? 0.25 : 0.7));
 }
-addEventListener('resize', sky); setInterval(sky, 5000);
+addEventListener('resize', () => sky()); setInterval(() => sky(), 5000);
 function tickView() {
   if (!v) return;
   const now = Date.now() + drift, d = new Date(now);
