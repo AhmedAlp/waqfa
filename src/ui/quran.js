@@ -7,7 +7,7 @@ const pref = (k, v) => (v === undefined ? localStorage[k] || '' : (localStorage[
 const qSize = () => Math.min(4, Math.max(0, +(localStorage.qSize ?? 0))), textView = () => pref('qView') === 'text' || !!Q.noFont;
 const surahName = (s) => L.t('surah', { s: s.name }), comma = () => (L.code === 'ar' ? '، ' : ', '), verseName = (v) => `${Q.index.surahs[v.s - 1].name} ${v.s}:${v.a}`;
 const svg = (d) => { const n = el('span', { className: 'gi', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 20 20"><path d="${d}"/></svg>`; return n; };
-const GI = { taj: 'M10 3.2c2.6 3 4.4 5.2 4.4 7.6a4.4 4.4 0 01-8.8 0C5.600 8.400 7.400 6.200 10 3.200zM10 12.900a2.100 2.100 0 002.100-2.100', ribbon: 'M6 3h8v14l-4-3.200L6 17z', play: 'M6.5 4v12l9-6z', pause: 'M6.5 4.5v11M13.5 4.5v11', next: 'M5 4.5v11l7.5-5.5zM15 4.5v11', prev: 'M15 4.5v11L7.5 10zM5 4.5v11', stop: 'M5 5l10 10M15 5L5 15', two: 'M10 4.5v11M2.5 4.5h15v11h-15z', hide: 'M3 10s2.6-4.6 7-4.6S17 10 17 10s-2.6 4.6-7 4.6S3 10 3 10zM4 16L16 4', side: 'M2.5 4h15v12h-15zM12.5 4v12', full: 'M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5', more: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4', copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7', find: 'M8.5 3.5a5 5 0 100 10 5 5 0 000-10zM12.2 12.2L16.5 16.5', left: 'M12.5 4L6.5 10l6 6', right: 'M7.5 4l6 6-6 6', up: 'M4 12.5l6-6 6 6', down: 'M4 7.5l6 6 6-6' };
+const GI = { tick: 'M4.500 10.500l3.800 3.800 7.200-8', taj: 'M10 3.2c2.6 3 4.4 5.2 4.4 7.6a4.4 4.4 0 01-8.8 0C5.600 8.400 7.400 6.200 10 3.200zM10 12.900a2.100 2.100 0 002.100-2.100', ribbon: 'M6 3h8v14l-4-3.200L6 17z', play: 'M6.5 4v12l9-6z', pause: 'M6.5 4.5v11M13.5 4.5v11', next: 'M5 4.5v11l7.5-5.5zM15 4.5v11', prev: 'M15 4.5v11L7.5 10zM5 4.5v11', stop: 'M5 5l10 10M15 5L5 15', two: 'M10 4.5v11M2.5 4.5h15v11h-15z', hide: 'M3 10s2.6-4.6 7-4.6S17 10 17 10s-2.6 4.6-7 4.6S3 10 3 10zM4 16L16 4', side: 'M2.5 4h15v12h-15zM12.5 4v12', full: 'M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5', more: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4', copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7', find: 'M8.5 3.5a5 5 0 100 10 5 5 0 000-10zM12.2 12.2L16.5 16.5', left: 'M12.5 4L6.5 10l6 6', right: 'M7.5 4l6 6-6 6', up: 'M4 12.5l6-6 6 6', down: 'M4 7.5l6 6 6-6' };
 const tool = (icon, name, props = {}) => el('button', { className: 'ib', title: L.t(name), 'aria-label': L.t(name), ...props }, svg(GI[icon]));
 
 // ---- the page fonts ----
@@ -59,6 +59,24 @@ const headName = (s) => (s === 1 ? '\uf1f8' : String.fromCharCode(0xf26c + NAMES
 const centred = (t) => el('b', {}, el('span', { style: `translate:${sit([t])}` }, t));
 // A silk ribbon at the top of a page keeps the place of the whole page.
 const ribbon = (n) => { const on = !!Q.ribbons?.includes(n), b = el('button', { className: 'ribbon', title: L.t(on ? 'qRibOff' : 'qRibOn'), 'aria-label': `${L.t(on ? 'qRibOff' : 'qRibOn')}: ${L.t('qPgN', { n })}`, onclick: async (e) => { e.stopPropagation(); await waqfa.home('pageMark', n); await loadMarks(); b.replaceWith(ribbon(n)); if (Q.panel === 'marks') panel(); } }); b.setAttribute('aria-pressed', on); return b; };
+// The foot of a page: its number, a button for "I have read this page", and a sign on the page where the next reading starts.
+function foot(n) {
+  const q = Q.q, on = q.read.includes(n), b = el('button', { className: 'read', title: L.t(on ? 'qReadOff' : 'qReadOn'), 'aria-label': `${L.t('qReadOn')}: ${L.t('qPgN', { n })}`, onclick: (e) => { e.stopPropagation(); readPage(n); } }, svg(GI.tick), el('span', { className: 'long' }, L.t(on ? 'qReadIs' : 'qReadOn')), el('span', { className: 'short' }, L.t('qReadIs'))); b.setAttribute('aria-pressed', on);
+  return el('footer', {}, centred(arNum(n)), b, n === q.page && (q.read.length || q.page > 1 || q.done) ? el('span', { className: 'from' }, svg(GI.play), L.t('qStart')) : '');
+}
+async function readPage(n) {
+  const r = await waqfa.home('quranDone', n); if (!r || tab !== 'quran') return; if (r.finished) return finished();
+  const q = Q.q, now = await waqfa.home('quran', q.shown); if (tab !== 'quran' || q !== Q.q) return; Object.assign(q, { page: now.page, read: now.read, done: now.done, today: now.today, goal: now.goal, ends: now.ends, kahf: now.kahf }); qShown = q.shown === q.page ? null : q.shown;
+  for (const x of document.querySelectorAll('.spread .pg[data-page]')) x.querySelector('footer').replaceWith(foot(+x.dataset.page)); document.querySelector(`.pg[data-page="${n}"] .read`)?.focus({ preventScroll: true }); if (Q.panel === 'mine') panel();
+  const next = Math.min(604, n + 1); if (!r.on) return tip(L.t('qTipOff', { n }));
+  if (r.moved) return tip(L.t(q.every ? 'qTipNext' : 'qTipSaved', { n: q.page }));
+  tip(L.t('qTipKept', { n: q.page }), q.kahf && n >= 293 && n <= 304 ? null : [L.t('qTipMove', { n: next }), async () => { await waqfa.home('quranMove', next); qShown = q.shown; quran(); tip(L.t(q.every ? 'qTipNext' : 'qTipSaved', { n: next })); }]);
+}
+// A word about what a click did. It goes away by itself.
+function tip(text, act) {
+  clearTimeout(Q.tip); $('qTip')?.remove(); const box = document.querySelector('.book'); if (!box) return; const x = el('div', { id: 'qTip', role: 'status' }, el('span', {}, text), act ? el('button', { onclick: () => { x.remove(); act[1](); } }, act[0]) : ''); document.querySelector('.mu-main').append(x); Q.tip = setTimeout(() => x.remove(), act ? 9000 : 4500);
+}
+const finished = () => { Q.sel = null; qShown = null; $('view').replaceChildren(el('div', { className: 'q-fin' }, el('h1', {}, L.t('qFin')), el('p', { className: 'soft' }, L.t('qFinL')), el('button', { className: 'main', onclick: () => quran() }, surahName(Q.q.surahs[0])))); };
 function sheet(p) {
   const s = Q.index.surahs, at = Q.q.surahsOn[p.page], left = p.page % 2 === 0, open = p.lines.length < 15, page = el('section', { className: `pg ${left ? 'left' : 'right'}${open ? ' open' : ''}`, 'aria-label': `${L.t('qPage', { n: p.page })}` });
   let k = 0, seen = 0; const T = Q.index.tajweed, glyphs = (w) => (p.taj ? [...w].map(() => { if (T.lack[p.page] === seen++) return ''; if (T.skip[p.page] === k) k++; return String.fromCharCode(T.first + k++); }).join('') : w), lines = p.lines.map((l, i) => {
@@ -74,7 +92,7 @@ function sheet(p) {
   });
   page.style.setProperty('--face', family(fontOf(p))); page.dataset.page = p.page; if (p.taj) page.classList.add('taj');
   page.append(el('header', {}, el('span', { className: at === 1 ? 'first' : '', 'aria-label': `سورة ${s[at - 1].ar}` }, headName(at)), el('span', { 'aria-label': `الجزء ${arNum(p.juz)}` }, String.fromCharCode(0xf2d0 + p.juz - 1))),
-    el('div', { className: 'lines' }, ...lines, open ? el('div', { className: 'ln sura' }, centred(`آياتها ${arNum(s[at - 1].count)}`)) : '', ...signs(p)), el('footer', {}, centred(arNum(p.page))), ribbon(p.page));
+    el('div', { className: 'lines' }, ...lines, open ? el('div', { className: 'ln sura' }, centred(`آياتها ${arNum(s[at - 1].count)}`)) : '', ...signs(p)), foot(p.page), ribbon(p.page));
   return page;
 }
 // The same page as plain text, larger if wanted and with the translation under each verse.
@@ -217,8 +235,7 @@ function panel() {
 }
 function mine() {
   const q = Q.q, on = Q.pages.map((p) => p.page), here = on.includes(q.page);
-  const read = async () => { let end = false; for (const p of on.filter((p) => !here || p >= q.page)) end = (await waqfa.home('quranRead', p))?.finished || end; qSurah = 0; if (end) { qShown = null; return done(); } qShown = here ? null : Math.min(604, on.at(-1) + 1); quran(1); };
-  const done = () => { Q.sel = null; $('view').replaceChildren(el('div', { className: 'q-fin' }, el('h1', {}, L.t('qFin')), el('p', { className: 'soft' }, L.t('qFinL')), el('button', { className: 'main', onclick: () => quran() }, surahName(q.surahs[0])))); };
+  const read = async () => { let end = false; for (const p of on.filter((p) => !here || p >= q.page)) end = (await waqfa.home('quranRead', p))?.finished || end; qSurah = 0; if (end) return finished(); qShown = here ? null : Math.min(604, on.at(-1) + 1); quran(1); };
   // One arch for each prayer of the day. It fills as the pages that go with it are read.
   const arches = q.goal ? el('div', { className: 'q-day', 'aria-hidden': 'true' }, ...P.map((_, i) => { const full = Math.min(1, Math.max(0, (q.today - i * q.every) / q.every)), x = el('i'); x.style.setProperty('--full', `${full * 100}%`); return x; })) : null;
   return [el('h2', {}, L.t('qToday')), el('p', { className: 'q-count' }, q.goal ? L.t('qOf', { a: q.today, b: q.goal }) : L.t('qNone', { a: q.today })), arches, el('button', { className: 'main', id: 'qRead', onclick: read }, L.t(on.length > 1 && (!here || q.page === on[0]) ? 'qRead2' : 'qRead')),
