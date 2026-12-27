@@ -17,7 +17,7 @@ app.setAppUserModelId('app.waqfa.desktop');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); for (const s of ['disable-backgrounding-occluded-windows', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 
 const fastingAt = (t) => owed.fasting(data, t, data.settings.hijriOffset, data.settings.ramadanMode);
-let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
+let shift = dev && process.env.WAQFA_NOW ? process.env.WAQFA_NOW - Date.now() : 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
 const L = () => lang(data.settings.language || (S[app.getLocale().slice(0, 2)] ? app.getLocale().slice(0, 2) : 'en'));
 const cum = []; let book; // the Quran is read from disk only when it is needed
