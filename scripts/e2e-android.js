@@ -8,6 +8,7 @@ let device; const pages = async (name) => { const v = await device.webView({ pkg
 const clock = (ms) => sh(`cmd alarm set-time ${ms}`), notices = () => sh('dumpsys notification --noredact').split('NotificationRecord(').filter((x) => x.includes(`pkg=${PKG}`)).join('\n'), windows = () => sh('dumpsys window windows'), locked = () => /Waqfa lock/.test(windows());
 
 // A press that may take the page itself away, as an answer on the lock does.
+const drawn = (name) => { const w = windows(), i = w.indexOf(name); return /isOnScreen=true/.test(w.slice(i, i + 6000)) && /mHasSurface=true/.test(w.slice(i, i + 6000)); };
 const press = (p, what) => p.evaluate((w) => { setTimeout(() => document.querySelector(w).click()); }, what);
 
 (async () => {
@@ -18,7 +19,7 @@ const press = (p, what) => p.evaluate((w) => { setTimeout(() => document.querySe
   // ---- the first minutes ----
   sh(`am start -W -n ${PKG}/.MainActivity`); let p = await until('the app page', () => pages('home.html')); await p.waitForSelector('.form .main'); await wait(1500); shot('01-first');
   await p.selectOption('#firstCity', 'Istanbul'); await p.waitForSelector('.dots3 i:nth-child(2).on'); await p.click('.form .main'); await wait(2500); shot('02-permission'); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); sh('input keyevent BACK'); await wait(800); sh(`am start -W -n ${PKG}/.MainActivity`);
-  await p.waitForFunction(() => document.querySelector('.form .main')?.textContent === L.t('begin')); await p.click('.form .main'); await p.waitForSelector('.vas'); await wait(500); shot('03-adhans'); await p.click('.form .main'); await p.waitForSelector('.arcade'); await wait(1200); shot('04-today');
+  await p.waitForFunction(() => document.querySelector('.form .main')?.textContent === L.t('begin')); await p.click('.form .main'); await p.waitForSelector('.vas'); await wait(500); shot('03-adhans'); await p.click('.form .main'); await p.waitForSelector('.arcade'); await wait(5000); shot('04-today');
   const inset = await p.evaluate(() => ['--st', '--sb'].map((k) => parseInt(getComputedStyle(document.documentElement).getPropertyValue(k)))); assert(inset[0] > 10, `room for the status bar: ${inset}`);
   await until('the alarms', () => (sh('dumpsys alarm').match(new RegExp(`${PKG}/.AlarmReceiver|${PKG}.MOMENT`, 'g')) || []).length > 5); console.log('ok: first minutes, alarms');
   await until('the recording of the adhan', () => p.evaluate(() => Phone.has('adhan-ozcan.mp3')), 90000); console.log('ok: adhan downloaded');
@@ -31,10 +32,10 @@ const press = (p, what) => p.evaluate((w) => { setTimeout(() => document.querySe
   // ---- the lock ----
   sh(`appops set ${PKG} SYSTEM_ALERT_WINDOW allow`); sh(`am start -W -n ${PKG}/.MainActivity`); p = await until('the app page', () => pages('home.html'));
   assert.match(await p.evaluate(() => waqfa.home('lockOn', 'secret')), /^\w{4}-\w{4}-\w{4}$/); await p.evaluate((d) => waqfa.home('mark', d, 'dhuhr', 'home'), next.start && '2027-01-13'); await wait(1500);
-  const asr = await p.evaluate(() => waqfa.home('info').then((i) => i.next)); assert.equal(asr.name, 'asr'); sh('am start -a android.settings.SETTINGS'); await wait(1500); clock(asr.start - 4000); await until('the lock', locked, 40000);
-  let l = await until('the lock page', () => pages('lock.html')); await l.waitForSelector('#actions button.main'); await wait(2500); shot('07-lock'); assert.equal(await l.evaluate(() => Phone.sounding()), true); await l.click('#hushAdhan'); await until('quiet', () => l.evaluate(() => !Phone.sounding())); sh('input keyevent HOME'); await wait(1000); assert(locked(), 'the home button does not take the lock away');
+  const asr = await p.evaluate(() => waqfa.home('info').then((i) => i.next)); assert.equal(asr.name, 'asr'); sh('am start -a android.intent.action.DIAL'); /* not Settings: Android hides every overlay there */ await wait(1500); clock(asr.start - 4000); await until('the lock', locked, 40000);
+  let l = await until('the lock page', () => pages('lock.html')); await l.waitForSelector('#actions button.main'); await until('the lock on the screen', () => drawn('Waqfa lock')); await wait(3000); shot('07-lock'); assert.equal(await l.evaluate(() => Phone.sounding()), true); await l.click('#hushAdhan'); await until('quiet', () => l.evaluate(() => !Phone.sounding())); sh('input keyevent HOME'); await wait(1000); assert(locked(), 'the home button does not take the lock away');
   await l.evaluate(() => { const b = [...document.querySelectorAll('#actions button')].find((x) => x.textContent.startsWith('5 more')); setTimeout(() => b.click()); }); await until('the lock to leave', () => !locked()); await wait(500); const t = Number(sh('date +%s')) * 1000; clock(t + 5 * 60000 - 3000); await until('the lock again', locked, 40000); l = await until('the lock page', () => pages('lock.html')); await l.waitForSelector('#actions button'); console.log('ok: lock, more minutes, back again');
-  await l.click('#actions button.main'); await wait(1500); shot('08-lock-praying'); clock(Number(sh('date +%s')) * 1000 + 11 * 60000); await wait(2500); shot('09-lock-asked'); await press(l, '#actions button.main'); await wait(1500); if (locked()) { shot('10-lock-after'); await press(l, '#adhkar .leave'); } await until('the lock to end', () => !locked());
+  await press(l, '#actions button.main'); await wait(1500); shot('08-lock-answered'); clock(Number(sh('date +%s')) * 1000 + 11 * 60000); await wait(2500); shot('09-lock-asked'); await press(l, '#actions button.main'); await wait(1500); if (locked()) { shot('10-lock-after'); await press(l, '#adhkar .leave'); } await until('the lock to end', () => !locked());
   sh(`am start -W -n ${PKG}/.MainActivity`); p = await until('the app page', () => pages('home.html')); await until('the record', () => p.evaluate(() => waqfa.home('log').then((x) => x['2027-01-13']?.prayers.asr?.status === 'prayed'))); assert(!/channel=prayer/.test(notices()), 'no notification of a prayer that is recorded'); console.log('ok: recorded from the lock');
 
   // ---- the lock comes back after the app was killed, and after a restart ----
