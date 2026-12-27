@@ -39,7 +39,7 @@ const steps = {
   async first(b) {
     const p = await phone(b, { allow: false }); await p.goto(HOME + 'home.html'); await p.waitForSelector('.form'); await p.shot('01-first');
     await p.click('.form .main'); await p.waitForSelector('.dots3 i:nth-child(2).on'); await p.shot('02-first-notify'); await p.click('.form .main'); await p.waitForFunction(() => document.querySelector('.form .main')?.textContent === L.t('begin')); await p.click('.form .main'); await p.waitForSelector('.vas'); await p.shot('03-first-adhan'); await p.click('.form .main'); await p.waitForSelector('.arcade');
-    const d = await p.data(); assert.equal(d.settings.city, 'Custom'); assert.equal(d.settings.lat, 41); assert.equal(d.settings.started, true); await p.waitForFunction(() => localStorage['phone.plan']); const plan = JSON.parse(await p.evaluate(() => localStorage['phone.plan'])); assert(plan.prayers.length > 250 && plan.events.length > 60); await p.ctx.close();
+    const d = await p.data(); assert.equal(d.settings.city, 'Custom'); assert.equal(d.settings.lat, 41); assert.equal(d.settings.started, true); await p.waitForFunction(() => localStorage['phone.plan']); const plan = JSON.parse(await p.evaluate(() => localStorage['phone.plan'])); assert(!JSON.stringify(plan).includes('undefined')); assert(plan.prayers.length > 250 && plan.events.length > 60); await p.ctx.close();
   },
   async today(b) {
     const p = await phone(b, { data: full() }); await p.goto(HOME + 'home.html'); await p.waitForSelector('.arcade'); await p.shot('04-today'); assert.match(await p.textContent('.left'), /^\d+:\d\d:\d\d$/);
