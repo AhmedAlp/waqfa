@@ -41,7 +41,10 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - run: npm ci --ignore-scripts
       - run: node scripts/make-android.js
-      - run: gradle -p android assembleDebug lintDebug
+      - name: Build it, and a later version of it for the test of the updates
+        run: |
+          WAQFA_CODE=99 WAQFA_NAME=9.9.0 gradle -p android assembleDebug && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/next.apk"
+          gradle -p android assembleDebug lintDebug
       - name: Let the emulator use the processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -56,7 +59,7 @@ jobs:
           ram-size: ${{ matrix.ram }}
           disable-animations: true
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
-          script: node scripts/e2e-android.js shots
+          script: WAQFA_NEXT="$RUNNER_TEMP/next.apk" node scripts/e2e-android.js shots
       - if: failure()
         run: sudo dmesg | tail -40; free -m; ls -la /tmp/android-* ~/.android 2>/dev/null | head -40
       - name: Show small copies of the pictures
@@ -73,3 +76,30 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/*.apk
             shots
+  # A new version number in android/app/build.gradle on main is signed and published once every test has passed.
+  # Everything for Android lives in one release, 'android', which is never the latest one: the PC app looks there.
+  release:
+    needs: [pages, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release-android
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/make-android.js
+      - name: Sign and publish
+        env:
+          KEYSTORE: ${{ secrets.WAQFA_KEYSTORE_B64 }}
+          WAQFA_KEYPASS: ${{ secrets.WAQFA_KEYPASS }}
+        run: bash scripts/release-android.sh

@@ -35,7 +35,11 @@ public class MainActivity extends Activity {
   private static MainActivity me;
   private WebView page;
   private String tab = "", picking = "", writing = "";
-  private boolean ready;
+  private boolean ready, seen;
+
+  /** The person is looking at the app. */
+  static boolean front() { MainActivity a = me; return a != null && a.seen; }
+  static void show(Intent i) { MainActivity a = me; if (a != null) a.runOnUiThread(() -> { try { a.startActivity(i); } catch (android.content.ActivityNotFoundException | SecurityException e) { android.util.Log.w("Waqfa", "show: " + e); } }); }
 
   /** The records changed outside the page. */
   static void changed() { say("changed"); }
@@ -79,6 +83,8 @@ public class MainActivity extends Activity {
   private void come(Intent i) { String t = i == null ? null : i.getStringExtra("tab"); if (t != null) { tab = t; i.removeExtra("tab"); if (ready) tell("tab", take()); } }
   private String take() { String t = tab; tab = ""; return t; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); come(i); }
+  @Override protected void onStart() { super.onStart(); seen = true; Updates.opened(getApplicationContext()); }
+  @Override protected void onStop() { super.onStop(); seen = false; Updates.left(getApplicationContext()); }
   @Override protected void onResume() { super.onResume(); page.onResume(); if (ready) tell("resume", ""); }
   @Override protected void onPause() { super.onPause(); if (ready) tell("pause", ""); } // the page is not stopped: a recitation goes on with the screen off
   @Override protected void onDestroy() { if (me == this) me = null; page.destroy(); super.onDestroy(); }
@@ -151,6 +157,9 @@ public class MainActivity extends Activity {
     Bridge(MainActivity a) { super(a.getApplicationContext()); this.a = a; }
 
     @JavascriptInterface public String ready() { a.runOnUiThread(() -> { a.ready = true; a.page.evaluateJavascript(a.edges, null); }); return a.take(); }
+
+    @JavascriptInterface public String updates() { return Updates.state(); }
+    @JavascriptInterface public void update() { Updates.press(c); }
 
     /** What the person has allowed so far. */
     @JavascriptInterface public String allowed() throws JSONException {

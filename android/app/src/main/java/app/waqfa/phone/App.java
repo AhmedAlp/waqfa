@@ -10,6 +10,7 @@ public class App extends Application {
   @Override public void onCreate() {
     super.onCreate();
     channels(this);
+    Updates.plan(this);
   }
 
   // The names follow the language of the app, so this runs again when it changes. The app plays the sounds itself: a channel's own sound would come on top.

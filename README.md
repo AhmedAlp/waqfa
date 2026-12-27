@@ -62,6 +62,8 @@ Settings, "Blur images", off by default. `src/extension` is a browser extension 
 - Records stay in the app's own folder on the phone and are left out of Android's cloud backup. Location is asked once, rounded to about a kilometre.
 - The adhans in `android/web/adhans.json` come from Islamic Network and are downloaded once, not kept here. None of them is a Fajr adhan; a person can choose a file of their own.
 - `scripts/e2e-phone.js` walks through the pages in a browser. `scripts/e2e-android.js` drives the real app on an emulator and **moves the clock of the device**.
+- The app updates itself: `Updates.java` reads `android.json` in the release `android` on GitHub twice a day over Wi-Fi, downloads the new version, checks its SHA-256 and installs it while the app is not used and no prayer is near. From Android 12 on this normally needs no question; before that Android asks. Nothing about the person is sent.
+- To release: raise both `versionCode` and `versionName` in `android/app/build.gradle` and push `main`. Once the tests pass, `scripts/release-android.sh` signs and publishes it. It needs the repository secrets `WAQFA_KEYSTORE_B64` (the key file in base64) and `WAQFA_KEYPASS`, and publishes nothing without them.
 - A release is signed with the key named in `WAQFA_KEYSTORE` and `WAQFA_KEYPASS`. The key is not in this repository. Without the same key an installed app cannot be updated. Never mark an Android release as the latest one: the PC app looks there for its own updates.
 
 ## Release a version

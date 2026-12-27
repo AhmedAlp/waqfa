@@ -106,14 +106,14 @@ globalThis.phoneEvent = (what, value) => {
   if (what === 'place') return settle('place', value ? value.split(',').map(Number) : null);
   if (what === 'picked') { const i = value.indexOf('\n'); return settle(value.slice(0, i), value.slice(i + 1)); }
   if (what === 'changed' || what === 'resume') { if (data.settings.started) { change(() => {}); publish(); if (what === 'resume') { needVoices(); if (chosenAdhan()) getAdhan(chosenAdhan().id); } } return tell('changed', what); }
-  if (what === 'tab') return tell('ask', `tab:${value}`); if (what === 'recite') return tell('hush', { stop: true }); tell(what, value);
+  if (what === 'update') return tell('changed', 'update'); if (what === 'tab') return tell('ask', `tab:${value}`); if (what === 'recite') return tell('hush', { stop: true }); tell(what, value);
 };
 
 const home = {
   info() {
     const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
     if (!s.started) return { setup: true, now: t, today: today(), times: at, lang: L().code, cities: Object.keys(CITIES), methods: METHODS, settings: s, phone, lockScene: lockScene() };
-    return { muteKey: '', own: ownUrl(), voices, wall: { name: 'suleymaniye' }, scene: s.scene, lockScene: lockScene(), panel: panel(), update: { status: 'off' }, version: phone.version, lang: L().code, now: t, today: today(), settings: s, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil, phone,
+    return { muteKey: '', own: ownUrl(), voices, wall: { name: 'suleymaniye' }, scene: s.scene, lockScene: lockScene(), panel: panel(), update: JSON.parse(Phone.updates()), version: phone.version, lang: L().code, now: t, today: today(), settings: s, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil, phone,
       current: cur && { name: cur.name, date: cur.date, end: cur.end, title: label(cur) }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) }, times: Object.fromEntries(Object.entries(at).map(([k, v]) => [k, { at: hhmm(v), ms: v }])),
       fast: { line: fastLine(t, at), today: data.log[today()]?.fast || '', ramadan: days.hijri(t, s.hijriOffset).m === 9, why: days.fast(t, s.hijriOffset).today, on: fastingAt(t) }, every: 0, work: 0, held: false, heldBy: '',
       focus: { on: engine.state.focus, fit: focusFit(), plan: focus.plan(engine.state.focus ? engine.state.focus.until : t, s, s.focusMinutes, !!engine.state.focus), today: data.log[today()]?.focus || 0 }, todo: todo.day(data, t), days: daysView() };
@@ -175,7 +175,7 @@ const home = {
   owed: () => owed.view(data, now(), data.settings.hijriOffset), owedSet: (k, n) => change(() => owed.set(data, k, n)), owedDone: (k, n) => change(() => owed.pray(data, engine, k, n, now())),
   fast: (d, kind) => change(() => typeof d === 'string' && owed.fast(data, engine, d, kind, now(), data.settings.hijriOffset)),
   focusLen: (n) => { if ([25, 50, 90].includes(n)) change(() => { data.settings.focusMinutes = n; }); }, focusStart: () => change(() => !engine.state.focus && engine.startFocus(now(), focusFit())), focusStop: () => change(() => { engine.endFocus(now()); }),
-  update: () => {}, wall: () => data.settings,
+  update: () => Phone.update(), wall: () => data.settings,
 };
 let chosen = null, filling = null, looked = null; const kept = (field) => (data.quran[field] ??= {}), dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 

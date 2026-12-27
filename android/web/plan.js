@@ -29,7 +29,7 @@ function make(data, now, { L, dhikr, voice, page }) {
   if (data.state.focus?.until > now) events.push({ id: 'focus', at: data.state.focus.until, title: T('fDoneT', { t: L.dur(0, data.state.focus.minutes) }), text: T('fDonePhone'), tab: 'focus', group: 'focus' });
   const w0 = prayers[0], test = { ...w0, key: 'try', title: T('adhanTry'), call: T('adhanTry'), callText: T('adhanTryL'), start: now, lockAt: now, end: now + 365 * 86400000, lock: false, adhan: true, sound: s.adhanFile, done: false };
   const say = Math.floor(now / 1000) % dhikr.length;
-  return { made: now, zone: dateKey(new Date(now)), muted: !!s.muted, volume: s.volume, loud: !!s.adhanLoud, snooze: s.snoozeMinutes, countdown: !!s.countdown, words: { chPrayer: T('sTimes'), chRemind: T('chRemind'), chCount: T('chCount'), openMe: T('openApp'), stop: T('qStop'), mosque: T('prayedM'), home: T('prayedH'), later: T('laterN', { n: s.snoozeMinutes }), call: T('phoneCall') },
+  return { made: now, zone: dateKey(new Date(now)), muted: !!s.muted, volume: s.volume, loud: !!s.adhanLoud, snooze: s.snoozeMinutes, countdown: !!s.countdown, words: { chPrayer: T('sTimes'), chRemind: T('chRemind'), chCount: T('chCount'), openMe: T('openApp'), stop: T('qStop'), mosque: T('prayedM'), home: T('prayedH'), later: T('laterN', { n: s.snoozeMinutes }), call: T('phoneCall'), update: T('updN'), updateL: T('updNL') },
     prayers, events, tryPrayer: test, tryDhikr: { id: 'try', at: 0, title: dhikr[say].ar, text: L.code === 'ar' ? dhikr[say].refAr : dhikr[say][L.code], tab: 'adhkar', group: 'dhikr', ...(voice(say) && { voice: voice(say) }) } };
 }
 module.exports = { make, locks, hhmm, DAYS, PRAYERS };

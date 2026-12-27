@@ -49,6 +49,8 @@ public class PrayerService extends Service {
   private int failures;
   private volatile String edges = "0,0"; // the heights of the bars of the phone
 
+  static boolean busy() { return me != null; }
+
   static void begin(Context c, String what, String id) {
     Intent i = new Intent(c, PrayerService.class).putExtra("what", what).putExtra("id", id);
     if (what.equals("stop")) { if (me != null) me.stopSound(); return; }

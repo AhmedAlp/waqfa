@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 /** Every notification of the app. */
 final class Notices {
-  static final int PRAYER = 1, COUNT = 2, EVENT = 10;
+  static final int PRAYER = 1, COUNT = 2, UPDATE = 4, EVENT = 10;
 
   static PendingIntent open(Context c, String tab) {
     return PendingIntent.getActivity(c, tab.hashCode(), new Intent(c, MainActivity.class).setAction("open " + tab).putExtra("tab", tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -38,6 +38,9 @@ final class Notices {
     if (e.has("until")) b.setTimeoutAfter(Math.max(1000, e.optLong("until") - System.currentTimeMillis()));
     c.getSystemService(NotificationManager.class).notify(e.optString("group", e.optString("id")), EVENT, b.build());
   }
+
+  /** Android wants the person's yes for a new version. */
+  static void update(Context c, String version) { show(c, UPDATE, base(c, App.REMIND, Plan.words(c).optString("update", "Waqfa {v}").replace("{v}", version), Plan.words(c).optString("updateL")).setContentIntent(open(c, "today")).setAutoCancel(true).build()); }
 
   static void show(Context c, int id, Notification n) { c.getSystemService(NotificationManager.class).notify(id, n); }
   static void hide(Context c, int id) { c.getSystemService(NotificationManager.class).cancel(id); }
