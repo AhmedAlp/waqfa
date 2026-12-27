@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String allowed() throws JSONException {
       return new JSONObject().put("notify", c.getSystemService(NotificationManager.class).areNotificationsEnabled()).put("overlay", Settings.canDrawOverlays(c))
           .put("exact", Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms()).put("battery", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
-          .put("usage", Usage.allowed(c)).put("sites", Sites.allowed(c)).put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
+          .put("usage", Usage.allowed(c)).put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
     }
 
     @JavascriptInterface public void ask(String what) {
@@ -179,7 +179,6 @@ public class MainActivity extends Activity {
           case "overlay": a.go(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me)); break;
           case "exact": if (Build.VERSION.SDK_INT >= 31) a.go(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); break;
           case "usage": a.go(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, me)); break;
-          case "sites": a.go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
           case "about": a.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)); break;
           case "battery": a.go(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); break;
           case "place": if (a.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) a.place(); else a.requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, PLACE); break;

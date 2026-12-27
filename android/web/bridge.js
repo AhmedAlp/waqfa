@@ -179,7 +179,7 @@ const home = {
   // The time on the phone. The numbers come from Android, the history is in a file of its own and never in a backup.
   usage(kind, back) {
     const r = JSON.parse(Phone.usage()); if (!r.allowed) return { allowed: false }; kind = use.SPAN[kind] ? kind : 'day'; back = Math.max(0, Math.min(400, Math.floor(+back) || 0)); const t = today(), dates = use.dates(kind, t, back), ago = Object.fromEntries(use.dates('month', t, 0).map((d, i, a) => [d, a.length - 1 - i]));
-    return { allowed: true, sitesOn: r.sites, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
+    return { allowed: true, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
   },
   usageApp: (id) => use.line(JSON.parse(Phone.usage()).days || {}, today(), String(id)),
   usageForget: () => { Phone.usageForget(); return true; },

@@ -32,7 +32,7 @@ import org.json.JSONObject;
 
 /** The time spent in each app. Android keeps the details for about a week; what a day came to is kept here, on this phone only. */
 final class Usage {
-  private static final int KEEP = 400, BACK = 7, SITES = 80, PAGES = 12;
+  private static final int KEEP = 400, BACK = 7;
   private static final String FILE = "usage.json";
 
   @SuppressWarnings("deprecation")
@@ -50,7 +50,7 @@ final class Usage {
 
   static Tally tally(Context c, LocalDate d, long now) {
     long from = start(d), to = Math.min(now, start(d.plusDays(1)));
-    Tally t = new Tally(from, hidden(c), Sites.BROWSERS);
+    Tally t = new Tally(from, hidden(c));
     UsageEvents e = c.getSystemService(UsageStatsManager.class).queryEvents(from, to);
     if (e != null) t.feed(e);
     t.until(to);
@@ -64,7 +64,7 @@ final class Usage {
     return o;
   }
 
-  /** Everything the page shows: each day with its apps, hours and sites, and the names of the apps. Days that are over are kept. */
+  /** Everything the page shows: each day with its apps and hours, and the names of the apps. Days that are over are kept. */
   static synchronized String report(Context c) {
     JSONObject o = read(c);
     try {
@@ -78,13 +78,12 @@ final class Usage {
         if (days.has(d.toString()) || d.toString().compareTo(o.optString("from")) < 0) continue;
         JSONObject x = day(c, d, now);
         if (x.getJSONObject("a").length() > 0) { days.put(d.toString(), x); more = true; }
-        Sites.forget(c, d);
       }
       for (Iterator<String> i = days.keys(); i.hasNext(); ) if (i.next().compareTo(today.minusDays(KEEP).toString()) < 0) { i.remove(); more = true; }
       if (more) { names(c, days, names, kinds); Store.write(c, FILE, o.toString().getBytes(StandardCharsets.UTF_8)); }
       days.put(today.toString(), day(c, today, now));
       names(c, days, names, kinds);
-      return o.put("allowed", true).put("sites", Sites.allowed(c)).toString();
+      return o.put("allowed", true).toString();
     } catch (JSONException e) { return "{}"; }
   }
 
@@ -94,8 +93,7 @@ final class Usage {
     for (Map.Entry<String, Tally.App> e : t.used().entrySet()) apps.put(e.getKey(), new JSONArray().put(e.getValue().ms).put(e.getValue().opens));
     JSONArray hours = new JSONArray();
     for (long h : t.hours) hours.put(h);
-    JSONObject out = new JSONObject().put("a", apps).put("h", hours), sites = Sites.day(c, d, t, SITES, PAGES);
-    return sites.length() > 0 ? out.put("s", sites) : out;
+    return new JSONObject().put("a", apps).put("h", hours);
   }
 
   private static void names(Context c, JSONObject days, JSONObject names, JSONObject kinds) throws JSONException {
@@ -129,7 +127,6 @@ final class Usage {
 
   /** The person wants the history gone. Counting begins again today; Android's own notes of earlier days are not read any more. */
   static synchronized void forget(Context c) {
-    Sites.forgetAll(c);
     try { Store.write(c, FILE, new JSONObject().put("from", LocalDate.now().toString()).toString().getBytes(StandardCharsets.UTF_8)); } catch (JSONException e) { new File(c.getFilesDir(), FILE).delete(); }
   }
 }
