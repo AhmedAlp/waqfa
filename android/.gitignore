@@ -1,0 +1,5 @@
+build/
+build-web/
+.gradle/
+local.properties
+*.jks

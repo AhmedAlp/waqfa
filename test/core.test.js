@@ -335,3 +335,27 @@ test('the colours of a page font are written into both kinds of file, and nothin
   const h = Buffer.alloc(64); h.write('wOFF'); h.writeUInt16BE(1, 12); h.write('CPAL', 44); const packed = zlib.deflateSync(pal); [64, packed.length, pal.length].forEach((v, i) => h.writeUInt32BE(v, 48 + i * 4));
   const one = tint(Buffer.concat([h, packed]), inks), at = one.readUInt32BE(48); assert.equal(one.readUInt32BE(8), one.length); assert.deepEqual(one.subarray(at + 16, at + 32), want); assert.throws(() => tint(one, ['#112233']));
 });
+const todo = require('../src/core/todo'), ahead = require('../src/core/ahead');
+const person = (over = {}, log = {}) => ({ settings: { ...structuredClone(defaults), adhkarRemind: true, quranRemind: true, ...over }, log, state: {}, quran: {}, owed: {} });
+test('to-do: worship puts itself on the list, tasks fill the gaps between the prayers and never cross one', () => {
+  const d = person(), now = at('2026-12-22T12:00'), a = todo.put(d, { text: ' Report ', minutes: 60 }, now), b = todo.put(d, { text: 'Call', minutes: 15, date: '2026-12-22', at: '14:00' }, now + 1), c = todo.put(d, { text: 'Bill', date: '2026-12-21' }, now + 2);
+  assert.equal(todo.put(d, { text: '  ' }, now), null); assert.ok(a && b && c); const list = todo.day(d, now), by = Object.fromEntries(list.map((x) => [x.id, x]));
+  assert.equal(by[b].from, at('2026-12-22T14:00')); assert.ok(by[c].late); assert.ok(by[c].from < by[a].from, 'what is late comes first');
+  const wins = windows(new Date(now), d.settings).filter((w) => w.date === '2026-12-22'); for (const x of [by[a], by[c]]) for (const w of wins) assert.ok(x.from + x.minutes * M <= w.start || x.from >= w.start + 20 * M, `${x.text} and ${w.name}`);
+  assert.ok(by[a].from + 60 * M <= by[b].from || by[a].from >= by[b].from + 15 * M); assert.equal(list.filter((x) => x.kind === 'prayer').length, 5); assert.ok(by.quran && by.morning && by.evening);
+  todo.done(d, a, true, now); assert.ok(todo.day(d, now).find((x) => x.id === a).done); assert.equal(todo.day(d, now + 86400000).find((x) => x.id === a), undefined, 'gone the day after'); assert.ok(todo.day(d, now + 86400000).find((x) => x.id === b).late);
+});
+test('to-do: repeating tasks are per day, and a full evening leaves the rest without a time', () => {
+  const d = person(), fri = at('2026-12-25T10:00'), w = todo.put(d, { text: 'Work', every: 'work' }, fri), k = todo.put(d, { text: 'Weekly', every: 'week' }, fri), has = (t, id) => todo.day(d, t).some((x) => x.id === id);
+  assert.ok(has(fri, w) && has(fri, k)); assert.ok(!has(fri + 86400000, w)); assert.ok(has(fri + 7 * 86400000, k)); assert.ok(!has(fri + 6 * 86400000, k)); todo.done(d, w, true, fri); assert.ok(!todo.day(d, fri + 3 * 86400000).find((x) => x.id === w).done);
+  assert.equal(todo.day(d, at('2026-12-25T22:20')).find((x) => x.id === k).from, 0); assert.ok(todo.day(d, fri).some((x) => x.kind === 'kahf'));
+  assert.equal(todo.next(todo.day(d, at('2026-12-25T14:00')), at('2026-12-25T14:00')).name, 'dhuhr'); assert.equal(todo.next(todo.day(d, at('2026-12-25T10:30')), at('2026-12-25T10:30')).id, 'morning');
+  assert.deepEqual(todo.cleanAll({ list: [{ id: 'a1', text: 'x', at: '25:00', minutes: 9999, every: 'z' }, { id: '../', text: 'y' }, null] }).list.map((x) => [x.id, x.at, x.minutes, x.every]), [['a1', '', 480, '']]);
+});
+test('messages ahead: nothing for what is done, suhoor and iftar on fasting days, dhikr never beside a prayer', () => {
+  const now = at('2026-12-24T12:00'), d = person({ dhikr: true, remindEvery: 60, kahf: true }, { '2026-12-24': { prayers: {}, breaks: {}, fast: 'sunnah', adhkar: { evening: true } } }); todo.put(d, { text: 'Tea', at: '16:30', every: 'day' }, now);
+  const all = ahead.events(d, now, 8, 14, (w) => w.name === 'isha'), ids = all.map((x) => x.id); assert.equal(new Set(ids).size, ids.length); assert.ok(all.every((x) => x.at > now));
+  assert.ok(!ids.includes('evening 2026-12-24') && ids.includes('evening 2026-12-25')); assert.ok(ids.includes('iftar 2026-12-24') && !ids.includes('iftar 2026-12-25')); assert.ok(ids.includes('kahf1 2026-12-25')); assert.ok(ids.includes('week 2026-12-28')); assert.equal(all.filter((x) => x.kind === 'task').length, 8);
+  assert.ok(all.filter((x) => x.kind === 'warn').every((x) => x.name === 'isha')); const pr = ahead.prayers(d, now, 8); assert.equal(new Set(pr.map((x) => x.key)).size, pr.length); assert.ok(pr.length >= 38);
+  for (const x of all.filter((y) => y.kind === 'dhikr')) for (const w of pr) assert.ok(Math.abs(x.at - w.start) >= 20 * M, x.id);
+});

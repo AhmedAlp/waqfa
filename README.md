@@ -53,6 +53,17 @@ Settings, "Blur images", off by default. `src/extension` is a browser extension 
 ## Weeks and backups
 `stats.week` counts a week from Monday for the week view and the Monday card. Screen time is `log[day].active`, in milliseconds. `src/core/backup.js` writes the records and settings to a file without the password and checks everything it reads back. Before a restore the old file is kept as `waqfa.json.before-restore`.
 
+## The Android app
+`android/` holds it. It shows the same pages as the PC in a WebView and has its own native side (Java, no libraries) for what must work while no page is open: alarms, the adhan, notifications, the lock and the widget.
+- `npm ci`, then `node scripts/make-android.js` makes its pages in `android/build-web`, and `gradle -p android assembleDebug` the app. Run the first again after every change in `src` or `android/web`.
+- `android/web/bridge.js` does there what `src/main.js` does on the PC: it answers `waqfa.home(...)` and `waqfa.lock(...)` with the same rules from `src/core`. `phone.js` and `phone.css` replace the pages made for a wide window. **A new `waqfa.home` call in `src/ui` needs an answer in `bridge.js` too.**
+- `plan.js` works out the prayers and messages of the next 60 days, and `Alarms.java` asks Android to wake the app for them, so the calls come without the internet and with the app closed.
+- `src/core/todo.js` holds the to-do list and finds a time between the prayers for each task.
+- Records stay in the app's own folder on the phone and are left out of Android's cloud backup. Location is asked once, rounded to about a kilometre.
+- The adhans in `android/web/adhans.json` come from Islamic Network and are downloaded once, not kept here. None of them is a Fajr adhan; a person can choose a file of their own.
+- `scripts/e2e-phone.js` walks through the pages in a browser. `scripts/e2e-android.js` drives the real app on an emulator and **moves the clock of the device**.
+- A release is signed with the key named in `WAQFA_KEYSTORE` and `WAQFA_KEYPASS`. The key is not in this repository. Without the same key an installed app cannot be updated. Never mark an Android release as the latest one: the PC app looks there for its own updates.
+
 ## Release a version
 Raise the version in `package.json`, push `main`, then publish a GitHub release with the tag `vX.Y.Z`. GitHub builds the installer and adds it to that release, and installed apps pick it up by themselves. This needs the releases to be public.
 

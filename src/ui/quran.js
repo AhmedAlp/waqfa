@@ -94,7 +94,7 @@ function plain(q) {
 async function quran(turned = 0) {
   const turn = ++Q.busy; if (!Q.index || Q.index.lang !== L.code) Q.index = { ...(await waqfa.home('mushafIndex', tajOn())), lang: L.code }; if (!Q.index.reciters.some((r) => r.id === Play.opt('who'))) delete localStorage.qr_who; // a reciter who left the list
   const q = await waqfa.home('quran', qShown); if (tab !== 'quran' || !q || turn !== Q.busy) return;
-  Q.two = twoOn() && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || (Q.two && !roomy()); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
+  Q.two = twoOn() && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || innerWidth < 760 || (Q.two && !roomy()); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
   const pages = await waqfa.home('mushaf', Q.two ? [first, first + 1] : [q.shown]); if (tab !== 'quran' || turn !== Q.busy) return;
   Q.q = q; Q.pages = pages; for (const p of pages) p.taj = tajOn() && !Q.noTaj; if (!Q.list) await loadMarks(); await document.fonts.load('20px "Amiri Quran"'); if (tab !== 'quran' || turn !== Q.busy) return; if (Q.sel != null && !shows(Q.sel)) { Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; } q.surahsOn = Object.fromEntries(pages.map((p) => [p.page, Q.index.surahs.findLastIndex((s) => s.first <= p.from) + 1])); q.ayahs.forEach((a, i) => { const p = pages.find((x) => x.page === q.shown); a.n = p.from + i; });
   const wasText = textView(); shell(); drawBook(turned, turn); if (wasText !== textView()) bar(); panel(); player();
@@ -133,7 +133,7 @@ function bar() {
   document.querySelector('.mu-tools').replaceChildren(el('span', { className: 'seg' }, seg('qMus', ''), seg('qTxt', 'text')), size(-1), size(1), text || innerWidth < WIDE ? '' : flip('qTwo', 'two', 'qTwoL'), text ? '' : taj, text ? '' : flip('qHide', 'hide', 'qHideL', () => { Q.open.clear(); drawBook(); bar(); panel(); }),
     ...(text ? [L.code === 'ar' ? '' : el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', id: 'qTr', checked: localStorage.qTr === '1', onchange: (e) => { localStorage.qTr = e.target.checked ? '1' : ''; quran(); } }), el('span', {}, L.t('qTr')))] : [el('span', { className: 'papers', role: 'group', 'aria-label': L.t('qPaper') }, ...['cream', 'white', 'mint', 'night'].map((c) => { const b = el('button', { className: `paper ${c}`, title: L.t(`qp_${c}`), 'aria-label': L.t(`qp_${c}`), onclick: () => { pref('qPaper', paper() === c ? '' : c); drawBook(); bar(); } }); b.setAttribute('aria-pressed', paper() === c); return b; }))]), Q.solo ? side : '', full);
 }
-const paper = () => pref('qPaper') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'cream');
+const paper = () => pref('qPaper') || (({ light: false, dark: true }[document.documentElement.style.colorScheme] ?? matchMedia('(prefers-color-scheme: dark)').matches) ? 'night' : 'cream');
 // The page that turns: strips of it, each hinged on the one before, so it bends like paper. It lies over the new pages and is taken away at the end.
 let flying = null;
 const land = () => { cancelAnimationFrame(flying?.frame); flying?.box.remove(); flying = null; };

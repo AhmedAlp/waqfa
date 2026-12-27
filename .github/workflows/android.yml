@@ -1,0 +1,61 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['android/**', 'src/core/**', 'src/ui/**', 'src/content/**', 'scripts/*android*', 'scripts/e2e-phone.js', 'package*.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node scripts/make-android.js
+      - name: Walk through the pages in a window of a phone's size
+        run: CHROME=$(which google-chrome) node scripts/e2e-phone.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-pages, path: shots }
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/make-android.js
+      - run: gradle -p android assembleDebug lintDebug
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Drive the real app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node scripts/e2e-android.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waqfa-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            shots
