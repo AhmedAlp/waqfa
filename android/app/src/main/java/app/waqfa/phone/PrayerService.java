@@ -46,6 +46,7 @@ public class PrayerService extends Service {
   private WebView page;
   private long awayUntil;
   private int failures;
+  private volatile String edges = "0,0"; // the heights of the bars of the phone
 
   static void begin(Context c, String what, String id) {
     Intent i = new Intent(c, PrayerService.class).putExtra("what", what).putExtra("id", id);
@@ -216,7 +217,8 @@ public class PrayerService extends Service {
         call.setLayoutParams(at);
         call.setVisibility(k.bottom > 0 ? View.GONE : View.VISIBLE);
         float d = getResources().getDisplayMetrics().density;
-        page.evaluateJavascript("document.documentElement.style.setProperty('--st','" + Math.round(b.top / d) + "px');document.documentElement.style.setProperty('--sb','" + Math.round(b.bottom / d) + "px')", null);
+        edges = Math.round(b.top / d) + "," + Math.round(b.bottom / d);
+        page.evaluateJavascript("globalThis.edges && edges('" + edges + "')", null);
       }
       return in;
     });
@@ -256,6 +258,7 @@ public class PrayerService extends Service {
   static final class Bridge extends Web.Bridge {
     private final PrayerService s;
     Bridge(PrayerService s) { super(s); this.s = s; }
+    @JavascriptInterface public String edges() { return s.edges; }
     @JavascriptInterface public boolean sounding() { return s.player != null; }
     @JavascriptInterface public void hushAdhan() { s.hand.post(s::stopSound); }
 
