@@ -9,5 +9,5 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), text = () => fs.read
   execFileSync(setup, ['/S', '--updated']); assert.ok(C.read(text()), 'an update took the blocking out');
   const un = fs.readdirSync(dir).find((f) => /^Uninstall.*\.exe$/.test(f)); execFileSync(path.join(dir, un), ['/S']);
   for (let i = 0; i < 90 && (C.read(text()) || fs.existsSync(exe)); i++) await wait(1000);
-  assert.equal(text().trimEnd(), before.trimEnd()); assert.equal(policies(), ''); assert.ok(!fs.existsSync(exe)); console.log('uninstalled, and Windows is as it was');
+  assert.equal(text().trimEnd(), before.trimEnd()); assert.equal(policies(), ''); assert.ok(!fs.existsSync(exe), `left behind: ${fs.existsSync(dir) && fs.readdirSync(dir)}`); console.log('uninstalled, and Windows is as it was');
 })().catch((e) => { console.error(e); process.exit(1); });
