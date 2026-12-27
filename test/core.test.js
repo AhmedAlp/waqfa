@@ -169,6 +169,21 @@ test("Al-Ma'thurat is complete, with its counts, its short version and the sunse
   assert.ok(text(a.morning).includes('أَصْبَحْنَا') && !text(a.morning).includes('أَمْسَيْنَا')); assert.ok(text(a.evening).includes('أَمْسَيْنَا') && !text(a.evening).includes('أَصْبَحْنَا'));
   for (const d of [...a.morning, ...a.evening]) { assert.ok(d.parts.length === 1 || d.count === 1); assert.ok(!d.quran || d.refAr); for (const p of d.parts) for (const k of ['ar', 'en', 'tr']) assert.ok(p[k] && !/[|[\]]{2}/.test(p[k]), d.ref + k); }
 });
+test('the microphone of the app itself is not a call', () => {
+  const { inUse } = require('../src/meeting'), row = (exe, v) => `HKEY_CURRENT_USER\\Software\\x\\NonPackaged\\${exe}\r\n    LastUsedTimeStop    REG_QWORD    ${v}\r\n\r\n`, own = 'C:\\Users\\a b\\Waqfa\\Waqfa.exe', me = 'C:#Users#a b#Waqfa#Waqfa.exe';
+  assert.equal(inUse(row(me, '0x0'), own), false); assert.equal(inUse(row(me, '0x0')), true); assert.equal(inUse(row(me, '0x0') + row('C:#zoom.exe', '0x0'), own), true); assert.equal(inUse(row('C:#zoom.exe', '0x1d') + row(me, '0x0'), own), false);
+});
+test('a recitation is marked by what was heard: left out, too early, wrong, and taken back', () => {
+  const { Judge } = require('../src/hear/judge'), words = [4, 3, 2, 3, 4], at = (s, a) => (s === 1 && a >= 1 && a <= 5 ? a - 1 : -1), ref = (x) => { const [ayah, word] = x.split(':').map(Number); return { surah: 1, ayah, word }; };
+  const run = (...list) => { const j = new Judge(words, at, 0, 4); for (const x of list) { if (typeof x !== 'string') { j.event({ type: 'checker', id: 'a', errorClass: 'wrong_word', ...x, location: ref(x.location) }); continue; } if (x === 'lost') { j.event({ type: 'position', state: 'lost', observed: [] }); continue; } const [a, b] = x.split('-'); j.event({ type: 'position', state: 'locked', observed: [{ span: { start: ref(a) }, word: ref(b) }] }); } return j.view(); };
+  const marks = (v) => [0, 1, 2, 3, 4].map((n) => v.verses[n]?.mark?.[0] || '-').join('');
+  let v = run('1:1-1:4', '1:1-3:2', '1:1-5:4'); assert.equal(marks(v), 'ggggg'); assert.ok(v.done); assert.equal(v.good, 5); assert.equal(marks(run('1:1-2:2')), 'g----');
+  v = run('1:1-2:3', '4:1-4:3'); assert.equal(marks(v), 'ggbg-'); assert.deepEqual(v.verses[2], { said: [], wrong: [1, 2], mark: 'bad', skipped: true }); assert.equal(marks(run('1:1-2:3', '4:1-4:3', '3:1-4:3')), 'gggg-', 'going back for it makes it right');
+  v = run('1:1-2:3', '4:1-4:3', '3:1-3:2', '5:1-5:4'); assert.equal(marks(v), 'gggbg'); assert.ok(v.verses[3].early); assert.equal(marks(run('3:1-3:2')), '--g--', 'starting later is no mistake');
+  assert.equal(marks(run('1:1-2:1', 'lost', '4:1-4:3')), 'g--g-', 'where the engine lost the reader, nothing is judged');
+  const wrong = { location: '2:2' }; assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected' })), 'ggg--'); assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected', due: true })), 'gbg--'); assert.equal(marks(run('1:1-3:2', { ...wrong, state: 'suspected', due: true }, { ...wrong, state: 'resolved' })), 'ggg--'); assert.deepEqual(run('1:1-3:2', { ...wrong, state: 'confirmed' }).verses[1].wrong, [2]);
+  assert.equal(marks(run('1:1-1:4', { state: 'confirmed', location: '9:1' })), 'g----');
+});
 test('meetings are recognised by their window title, and other windows are not', () => {
   const { isMeeting } = require('../src/meeting');
   for (const t of ['Meet – abc-defg-hij - Google Chrome', 'Meet - Weekly sync', 'Zoom Meeting', 'Zoom Webinar', 'Weekly | Microsoft Teams meeting']) assert.ok(isMeeting(t), t);

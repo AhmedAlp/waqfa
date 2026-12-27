@@ -1,6 +1,6 @@
 {
   "name": "waqfa",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Prayer times and a smart screen lock",
   "main": "src/main.js",
   "scripts": {
@@ -9,10 +9,12 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
+    "@tilawa/core": "3.0.0",
     "adhan": "^4.4.6",
     "electron-as-wallpaper": "3.0.0",
     "electron-updater": "^6.8.11",
-    "koffi": "^2.16.4"
+    "koffi": "^2.16.4",
+    "onnxruntime-web": "1.30.0"
   },
   "devDependencies": {
     "@electron/asar": "^4.3.4",
