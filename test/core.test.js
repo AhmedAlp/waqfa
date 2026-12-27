@@ -200,7 +200,19 @@ test('the reading goal keeps the place, counts the day and names a finish date',
   const Q = require('../src/core/quran'), e = make(), d = { log: e.log }, t = at('2026-12-22T10:00');
   assert.deepEqual(Q.status(d, t, 1), { page: 1, done: 0, today: 0, goal: 5, ends: t + 120 * 1440 * M }); for (let p = 1; p <= 5; p++) Q.read(d, e, p, t);
   const s = Q.status(d, t, 1); assert.equal(s.page, 6); assert.equal(s.today, 5); assert.equal(s.ends, t + 120 * 1440 * M); assert.equal(Q.status(d, t, 0).ends, 0);
-  assert.equal(Q.read(d, e, 605, t), null); assert.deepEqual(Q.read(d, e, 604, t), { finished: false }); assert.equal(d.quran.page, 6, 'reading elsewhere keeps the place'); assert.ok(Q.move(d, 604)); assert.deepEqual(Q.read(d, e, 604, t), { finished: true }); assert.equal(d.quran.page, 1); assert.equal(d.quran.done, 1);
+  assert.equal(Q.read(d, e, 605, t), null); assert.deepEqual(Q.read(d, e, 604, t), { finished: false, moved: false }); assert.equal(d.quran.page, 6, 'reading elsewhere keeps the place'); assert.ok(Q.move(d, 604)); assert.deepEqual(Q.read(d, e, 604, t), { finished: true, moved: true }); assert.equal(d.quran.page, 1); assert.equal(d.quran.done, 1);
+});
+test('a page marked as read sets where the next pages start, and the mark can be taken back', () => {
+  const Q = require('../src/core/quran'), t = at('2026-12-22T10:00'), fresh = (page, done = 0) => { const e = make(); return [{ log: e.log, ...(page && { quran: { page, done } }) }, e]; };
+  let [d, e] = fresh(); assert.deepEqual(Q.mark(d, e, 77, t), { on: true, finished: false, moved: true }, 'without a place yet, the mark sets it'); assert.equal(d.quran.page, 78); assert.deepEqual(Q.marked(d, t), [77]); assert.equal(Q.status(d, t, 1).today, 1);
+  assert.deepEqual(Q.mark(d, e, 79, t), { on: true, finished: false, moved: true }); assert.equal(d.quran.page, 80, 'a page just ahead takes the place along');
+  assert.deepEqual(Q.mark(d, e, 79, t), { on: false, finished: false, moved: true }); assert.equal(d.quran.page, 79); assert.equal(Q.status(d, t, 1).today, 1); Q.mark(d, e, 77, t); assert.equal(d.quran.page, 79); assert.equal(Q.status(d, t, 1).today, 0);
+  assert.equal(Q.mark(d, e, 300, t).moved, false); assert.equal(d.quran.page, 79, 'a page far away does not'); assert.ok(Q.move(d, 300)); assert.deepEqual(Q.marked(d, t), [], 'reading on from there, it is to be read again');
+  [d, e] = fresh(10); Q.mark(d, e, 11, t); assert.equal(d.quran.page, 12); d.quran.page = 10; Q.mark(d, e, 10, t); assert.equal(d.quran.page, 12, 'pages already read are passed');
+  [d, e] = fresh(603); assert.equal(Q.mark(d, e, 604, t).finished, false); assert.equal(d.quran.page, 603); assert.equal(Q.mark(d, e, 603, t).finished, true); assert.deepEqual(d.quran, { page: 1, done: 1 });
+  [d, e] = fresh(); const f = at('2026-12-25T10:00'); Q.mark(d, e, 293, f); assert.equal(d.quran.page, 1); assert.deepEqual(d.log['2026-12-25'].kahf, [293]); assert.deepEqual(Q.marked(d, f + 7 * 1440 * M), [], 'Al-Kahf is read anew each Friday'); Q.mark(d, e, 293, f); assert.deepEqual(d.log['2026-12-25'].kahf, []);
+  for (const p of [0, 605, 1.5, '3']) assert.equal(Q.mark(d, e, p, t), null);
+  assert.deepEqual(require('../src/core/mushaf').saved({ read: { 5: '2026-12-22', 700: '2026-12-22', 6: 'x', x: '2026-12-22' } }), { read: { 5: '2026-12-22' } });
 });
 test('a focus session ends before the prayer, keeps walks and reminders waiting, then gives the walk', () => {
   const F = require('../src/core/focus'), T = at('2026-12-22T10:00'), noon = make().windows(T).find((w) => w.key === '2026-12-22:dhuhr');

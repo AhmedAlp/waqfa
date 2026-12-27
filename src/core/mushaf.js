@@ -63,6 +63,7 @@ function saved(q) {
   const pick = (o, ok, fix = (v) => v) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => KEY.test(k) && ok(v)).slice(0, VERSES).map(([k, v]) => [k, fix(v)]));
   const marks = pick(q?.marks, (v) => COLOURS.includes(v)), notes = pick(q?.notes, (v) => typeof v === 'string' && v.trim(), (v) => v.slice(0, 2000));
   const pages = Object.fromEntries(Object.keys(obj(q?.pages)).filter((p) => /^\d{1,3}$/.test(p) && +p >= 1 && +p <= 604).map((p) => [+p, 1]));
-  return { ...(Object.keys(pages).length && { pages }), ...(Object.keys(marks).length && { marks }), ...(Object.keys(notes).length && { notes }) };
+  const read = Object.fromEntries(Object.entries(obj(q?.read)).filter(([p, d]) => /^\d{1,3}$/.test(p) && +p >= 1 && +p <= 604 && /^\d{4}-\d\d-\d\d$/.test(d)));
+  return { ...(Object.keys(read).length && { read }), ...(Object.keys(pages).length && { pages }), ...(Object.keys(marks).length && { marks }), ...(Object.keys(notes).length && { notes }) };
 }
 module.exports = { Mushaf, saved, COLOURS, arabic, latin };

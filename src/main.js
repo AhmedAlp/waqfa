@@ -17,7 +17,7 @@ app.setAppUserModelId('app.waqfa.desktop');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); for (const s of ['disable-backgrounding-occluded-windows', 'disable-renderer-backgrounding', 'disable-background-timer-throttling']) app.commandLine.appendSwitch(s);
 
 const fastingAt = (t) => owed.fasting(data, t, data.settings.hijriOffset, data.settings.ramadanMode);
-let shift = 0; // tests move the clock with this; it stays 0 in the packaged app
+let shift = dev && process.env.WAQFA_NOW ? process.env.WAQFA_NOW - Date.now() : 0; // tests move the clock with this; it stays 0 in the packaged app
 const now = () => Date.now() + shift;
 const L = () => lang(data.settings.language || (S[app.getLocale().slice(0, 2)] ? app.getLocale().slice(0, 2) : 'en'));
 const cum = []; let book; // the Quran is read from disk only when it is needed
@@ -434,7 +434,7 @@ onHome('backupUse', (password) => {
 onHome('adhkar', () => adhkar);
 onHome('quran', (page) => {
   const q = quran.status(data, now(), data.settings.quranEvery), b = quranBook(), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, c = L().code, tr = c === 'ar' ? null : require(`./content/quran-${c}.json`);
-  return { ...q, shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[dateKey(new Date(now()))]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
+  return { ...q, read: quran.marked(data, now()), shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[dateKey(new Date(now()))]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
 });
 // ---- the mushaf ----
 let finder; const quranFinder = () => (finder ??= new Mushaf(quranBook(), require('./content/mushaf.json'), require('./content/quran-search.json')));
@@ -460,6 +460,7 @@ onHome('quranNote', (n, text) => { if (!quranFinder().ok(n) || typeof text !== '
 onHome('fullScreen', (on) => { home.setFullScreen(!!on); });
 onHome('isFull', () => home.isFullScreen());
 onHome('quranRead', (page) => { const r = quran.read(data, engine, page, now()); if (r) sync(); return r; });
+onHome('quranDone', (page) => { const r = quran.mark(data, engine, page, now()); if (r) sync(); return r; });
 onHome('quranMove', (page) => { const ok = quran.move(data, page); if (ok) sync(); return ok; });
 onHome('owed', () => owed.view(data, now(), data.settings.hijriOffset));
 onHome('owedSet', (k, n) => { const ok = owed.set(data, k, n); if (ok) sync(); return ok; });
