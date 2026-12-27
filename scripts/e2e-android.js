@@ -13,7 +13,7 @@ const drawn = (name) => { const w = windows(), i = w.indexOf(name); return /isOn
 const press = (p, what) => p.evaluate((w) => { setTimeout(() => document.querySelector(w).click()); }, what);
 
 (async () => {
-  assert.match(sh('getprop ro.kernel.qemu') + sh('getprop ro.boot.qemu'), /1/, 'only for an emulator'); fs.mkdirSync(out, { recursive: true }); adb('root'); await wait(3000); adb('wait-for-device');
+  assert.match(sh('getprop ro.kernel.qemu') + sh('getprop ro.boot.qemu'), /1/, 'only for an emulator'); fs.mkdirSync(out, { recursive: true }); for (let i = 0; ; i++) { try { adb('wait-for-device'); if (sh('id -u').trim() === '0') break; adb('root'); } catch (e) { if (i > 9) throw e; } await wait(3000); } // the connection can drop just after the start
   sh('wm size 540x1200; wm density 220'); // the emulator draws without a graphics card
   sh('settings put global hide_error_dialogs 1'); // the emulator draws with the processor and can be too slow for Android's patience; its box about that must not cover the pages. Crashes still fail the test below
   sh('settings put global auto_time 0; settings put global auto_time_zone 0; cmd alarm set-timezone Europe/Istanbul'); try { sh(`pm uninstall ${PKG}`); } catch {} adb('install', '-r', apk);
