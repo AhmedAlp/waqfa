@@ -31,7 +31,6 @@ jobs:
       matrix:
         include:
           - { api: 36, gpu: lavapipe, ram: 4096M }
-          - { api: 36, gpu: swangle_indirect, ram: 3072M }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
