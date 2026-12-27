@@ -26,6 +26,13 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, gpu: lavapipe, ram: 4096M }
+          - { api: 36, gpu: swangle_indirect, ram: 3072M }
+          - { api: 35, gpu: swiftshader_indirect, ram: 3072M }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,15 +51,16 @@ jobs:
       - name: Drive the real app
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          emulator-build: 13025442 # 37.3.10 falls over while it draws
-          ram-size: 4096M
+          ram-size: ${{ matrix.ram }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: node scripts/e2e-android.js shots
+      - if: failure()
+        run: sudo dmesg | tail -40; free -m; ls -la /tmp/android-* ~/.android 2>/dev/null | head -40
       - name: Show small copies of the pictures
         if: always()
         run: |
@@ -63,7 +71,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: waqfa-android
+          name: waqfa-android-${{ matrix.api }}-${{ matrix.gpu }}
           path: |
             android/app/build/outputs/apk/debug/*.apk
             shots
