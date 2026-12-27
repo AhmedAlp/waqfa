@@ -36,7 +36,7 @@ import org.json.JSONObject;
  */
 public class Updates extends JobService {
   private static final String FROM = "https://github.com/AhmedAlp/waqfa/releases/download/android/", DONE = "app.waqfa.phone.INSTALLED";
-  private static final int JOB = 1, MOST = 200 * 1024 * 1024;
+  private static final int JOB = 1, LEFT = 2, MOST = 200 * 1024 * 1024;
   private static final long NEAR = 10 * 60000; // no update this close to a prayer
   private static volatile String status = "idle", version = "";
   private static volatile Intent confirm; // Android wants to ask the person first
@@ -48,7 +48,10 @@ public class Updates extends JobService {
   }
 
   @Override public boolean onStartJob(JobParameters p) {
-    new Thread(() -> { look(this, false); jobFinished(p, false); }).start();
+    new Thread(() -> {
+      if (p.getJobId() == LEFT && status.equals("ready")) install(this, false); else look(this, false);
+      jobFinished(p, p.getJobId() == LEFT && status.equals("ready") && !quiet(this)); // an adhan is heard, or a prayer is near: again a little later
+    }).start();
     return true;
   }
   @Override public boolean onStopJob(JobParameters p) { return false; }
@@ -60,8 +63,10 @@ public class Updates extends JobService {
     if (n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) && (!kept(c).getString("asks", "").isEmpty() || System.currentTimeMillis() - kept(c).getLong("looked", 0) > 6 * 3600000L)) new Thread(() -> look(c, false)).start();
   }
 
-  /** The person left the app: a version that is ready goes in, unless they come back at once. */
-  static void left(Context c) { new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (status.equals("ready")) new Thread(() -> install(c, false)).start(); }, 45000); }
+  /** The person left the app: a version that is ready goes in, unless they come back at once. A job, because Android stops an app's own clock soon after it is left. */
+  static void left(Context c) {
+    if (status.equals("ready")) c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(LEFT, new ComponentName(c, Updates.class)).setMinimumLatency(30000).setOverrideDeadline(60000).setBackoffCriteria(10 * 60000, JobInfo.BACKOFF_POLICY_LINEAR).build());
+  }
 
   // ---- what the page sees and asks ----
   static String state() { try { return new JSONObject().put("status", status).put("version", version).toString(); } catch (JSONException e) { return "{}"; } }
