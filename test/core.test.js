@@ -371,3 +371,9 @@ test('messages ahead: nothing for what is done, suhoor and iftar on fasting days
   assert.ok(all.filter((x) => x.kind === 'warn').every((x) => x.name === 'isha')); const pr = ahead.prayers(d, now, 8); assert.equal(new Set(pr.map((x) => x.key)).size, pr.length); assert.ok(pr.length >= 38);
   for (const x of all.filter((y) => y.kind === 'dhikr')) for (const w of pr) assert.ok(Math.abs(x.at - w.start) >= 20 * M, x.id);
 });
+
+test('phone: every question the pages ask has an answer in the bridge', () => {
+  const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, '..', ...p), pc = new Set(['quit', 'breakNow']), bridge = fs.readFileSync(at('android/web/bridge.js'), 'utf8'), asked = new Set();
+  for (const f of ['home', 'quran', 'pick', 'focus', 'owed', 'week']) for (const m of fs.readFileSync(at('src/ui', `${f}.js`), 'utf8').matchAll(/waqfa\.home\('(\w+)'/g)) asked.add(m[1]); for (const m of fs.readFileSync(at('android/web/phone.js'), 'utf8').matchAll(/waqfa\.home\('(\w+)'/g)) asked.add(m[1]);
+  const lacks = [...asked].filter((n) => !new RegExp(`(^|[ ,{])(async )?${n}(:| ?\\()`, 'm').test(bridge)); assert.deepEqual(lacks.filter((n) => !pc.has(n)), []);
+});

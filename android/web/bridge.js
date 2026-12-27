@@ -152,7 +152,7 @@ const home = {
   // ---- Quran ----
   async quran(page) {
     const b = await book(), c = L().code, tr = await meaning(), q = quran.status(data, now(), data.settings.quranEvery), n = Number.isInteger(page) && page >= 1 && page <= quran.PAGES ? page : q.page, cum = []; let k = 0; for (const s of b.surahs) { cum.push(k); k += s.count; }
-    return { ...q, shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[today()]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
+    return { ...q, read: quran.marked(data, now()), shown: n, kahf: data.settings.kahf && new Date(now()).getDay() === 5 ? { next: moments.kahfLeft(data, now()), read: (data.log[today()]?.kahf || []).length } : null, bas: b.pages[0][0][2], juz: b.juz[n - 1], every: data.settings.quranEvery, surahs: b.surahs.map((s) => ({ name: s[c], ar: s.ar, page: s.page })), ayahs: b.pages[n - 1].map(([s, a, ar]) => ({ s, a, ar, tr: tr?.[cum[s - 1] + a - 1] })) };
   },
   async mushaf(list) { const m = await quranFinder(); return (Array.isArray(list) ? list : []).filter((p) => Number.isInteger(p) && p >= 1 && p <= quran.PAGES).slice(0, 2).map((p) => { const from = m.page.indexOf(p); return { page: p, font: m.mushaf.font[p - 1], lines: m.mushaf.pages[p - 1], widths: m.mushaf.widths[p - 1], juz: m.book.juz[p - 1], hizb: m.mushaf.hizb.findLastIndex((x) => x <= from) + 1, quarters: m.mushaf.hizb.flatMap((n, i) => (m.page[n] === p ? [[n, i]] : [])), sajda: m.mushaf.sajda.filter((n) => m.page[n] === p), from, to: m.page.lastIndexOf(p) }; }); },
   async mushafFont(n, inks) { const b = await books.font(n); return b && Array.isArray(inks) && inks.every((c) => c === null || /^#[0-9a-f]{6}$/.test(c)) ? require('../../src/core/palette').tint(b, inks) : b; },
@@ -170,7 +170,7 @@ const home = {
   pageMark: (p) => Number.isInteger(p) && p >= 1 && p <= quran.PAGES && change(() => { if (kept('pages')[p]) delete kept('pages')[p]; else kept('pages')[p] = 1; return !!data.quran.pages[p]; }),
   async quranNote(n, text) { const m = await quranFinder(); if (!m.ok(n) || typeof text !== 'string') return false; const k = m.keys[n].join(':'); return change(() => { if (text.trim()) kept('notes')[k] = text.slice(0, 2000); else delete kept('notes')[k]; return true; }); },
   fullScreen(on) { full = !!on; Phone.bars(!dark(), full); tell('changed', 'full'); }, isFull: () => full,
-  quranRead: (page) => change(() => quran.read(data, engine, page, now())), quranMove: (page) => change(() => quran.move(data, page)), quranEvery: (n) => { if (Number.isInteger(n) && n >= 0 && n <= 10) change(() => { data.settings.quranEvery = n; }); },
+  quranRead: (page) => change(() => quran.read(data, engine, page, now())), quranDone: (page) => change(() => quran.mark(data, engine, page, now())), quranMove: (page) => change(() => quran.move(data, page)), quranEvery: (n) => { if (Number.isInteger(n) && n >= 0 && n <= 10) change(() => { data.settings.quranEvery = n; }); },
   // ---- make-up, fasts, focus ----
   owed: () => owed.view(data, now(), data.settings.hijriOffset), owedSet: (k, n) => change(() => owed.set(data, k, n)), owedDone: (k, n) => change(() => owed.pray(data, engine, k, n, now())),
   fast: (d, kind) => change(() => typeof d === 'string' && owed.fast(data, engine, d, kind, now(), data.settings.hijriOffset)),

@@ -68,3 +68,4 @@ body.quran main{height:100dvh;padding:calc(var(--st) + 8px) 8px calc(var(--foot)
 /* A phone counts no walks and, for now, no hours at the screen */
 .f-rest .key,.st:not(.wk) .facts p:nth-child(2),.wk-table>:is(:nth-child(4),:nth-child(5)),.wk-charts section:nth-child(2){display:none}
 @media(max-width:380px){.mu-bar{gap:6px 4px}.mu-tools .ib{width:38px;height:38px;min-height:38px}.mu-tools .seg button{padding:7px 10px}}
+.pg button{min-height:0}#qTip{width:calc(100% - 20px);max-width:none;font-size:14.5px;justify-content:space-between}
