@@ -19,7 +19,7 @@ let data, engine, rev = '', saved = '';
 function take() {
   const t = Phone.load(), i = t.indexOf('\n'); rev = t.slice(0, i); saved = t.slice(i + 1); let d = {}; try { d = JSON.parse(saved); } catch {}
   const fresh = { ...structuredClone(base), ...structuredClone(own) };
-  data = { settings: { ...fresh, ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, todo: todo.cleanAll(d.todo), auth: d.auth || null };
+  data = { settings: { ...fresh, ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, todo: todo.cleanAll(d.todo), auth: d.auth || null, usageAuth: d.usageAuth || null };
   const s = data.settings; if (s.scene !== 'auto' && !Scenes.ALL.includes(s.scene)) s.scene = 'auto'; if (!METHODS.includes(s.method)) s.method = base.method; s.breakEnabled = false; s.fixedLocks = [];
   engine = new Engine(data); data.state = engine.state; engine.fasting = fastingAt;
 }
@@ -94,6 +94,10 @@ function clean(s) {
   return o;
 }
 const passwordOk = (t) => !!data.auth && (Phone.check(String(t), data.auth.password) || Phone.check(String(t).trim().toUpperCase(), data.auth.recovery));
+// Phone time has a password of its own. Nothing is counted less while it is shut, only the pages get no answer.
+let opened = false;
+const shut = () => (fresh(), !!data.usageAuth && !opened), USE = ['usageWarn', 'usageNudge', 'usageTotal', 'usageLimits'], sealed = (s) => (shut() ? Object.fromEntries(Object.entries(s).filter(([k]) => !USE.includes(k))) : s);
+const newAuth = (password) => { if (typeof password !== 'string' || password.length < 4) return null; const code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'); return { code, auth: { password: Phone.hash(password), recovery: Phone.hash(code) } }; };
 const free = (p) => !data.auth || passwordOk(p); // without the lock there is nothing a password would protect
 
 // With the lock on, only what makes the lock weaker needs the password.
@@ -104,6 +108,7 @@ const waiting = {}; const answer = (what, fn) => new Promise((yes) => { waiting[
 const settle = (what, v) => { const f = waiting[what]; delete waiting[what]; f?.(v); };
 let full = false, reciting = false;
 globalThis.phoneEvent = (what, value) => {
+  if (what === 'pause') opened = false;
   if (what === 'place') return settle('place', value ? value.split(',').map(Number) : null);
   if (what === 'picked') { const i = value.indexOf('\n'); return settle(value.slice(0, i), value.slice(i + 1)); }
   if (what === 'changed' || what === 'resume') { if (data.settings.started) { change(() => {}); publish(); if (what === 'resume') { needVoices(); if (chosenAdhan()) getAdhan(chosenAdhan().id); } } return tell('changed', what); }
@@ -124,9 +129,9 @@ const home = {
   wake() { needVoices(); const a = chosenAdhan(); if (a) getAdhan(a.id); publish(); },
   place: () => answer('place', () => Phone.ask('place')),
   allow: (what) => Phone.ask(what),
-  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(s)); if (!data.auth) data.settings.phoneLock = false; if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
+  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(sealed(s))); if (!data.auth) data.settings.phoneLock = false; if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
   // The lock is switched on with a new password. The code that opens it without one is shown once.
-  lockOn: (password) => { if (data.auth || typeof password !== 'string' || password.length < 4) return null; const code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'), auth = { password: Phone.hash(password), recovery: Phone.hash(code) }; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
+  lockOn: (password) => { const made = data.auth ? null : newAuth(password); if (!made) return null; const { code, auth } = made; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
   lockOff: (password) => { fresh(); if (!passwordOk(password)) return false; change(() => { data.auth = null; data.settings.phoneLock = false; engine.state.session = null; engine.state.pausedUntil = 0; }); return true; },
   password: (old, next) => { fresh(); if (!passwordOk(old) || typeof next !== 'string' || next.length < 4) return false; const h = Phone.hash(next); change(() => { data.auth.password = h; }); return true; },
   pause: (password, hours) => { fresh(); if (!free(password)) return false; const t = new Date(now()); change(() => { engine.state.pausedUntil = hours === 'today' ? +new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) : Math.max(0, +t + Math.min(24, +hours || 0) * 3600000); }); return true; },
@@ -145,7 +150,7 @@ const home = {
   week(n) { if (!Number.isInteger(n) || n < 0 || n > 520) return null; const t = now(), times = skyTimes(), due = PRAYERS.filter((p) => times[p] <= t), from = stats.next(stats.monday(today()), -7 * n); return { now: stats.week(data.log, from, today(), due), before: stats.week(data.log, stats.next(from, -7), today(), due) }; },
   async backup() { const r = await answer('saved', () => Phone.saveAs(`waqfa-backup-${today()}.json`, backup.pack(data, Phone.version?.() || '', now()))); return r ? { ok: r === 'ok', file: `waqfa-backup-${today()}.json` } : null; },
   async backupPick() { const r = await answer('backup', () => Phone.pick('backup')); if (!r) return null; chosen = backup.read(r); return chosen ? { ok: true, days: chosen.days, saved: chosen.saved } : { ok: false }; },
-  backupUse(password) { if (!chosen || !free(password)) return false; const b = chosen; chosen = null; change(() => { const lock = data.settings.phoneLock; for (const k of ['adhanFile', 'adhanFajr', 'adhanName', 'adhanFajrName']) delete b.settings[k]; Object.assign(data.settings, clean(b.settings), { phoneLock: lock, muted: !!b.settings.muted }); data.log = engine.log = b.log; data.quran = b.quran; data.owed = b.owed; data.todo = todo.cleanAll(b.todo); }); home.wake(); return true; },
+  backupUse(password) { if (!chosen || !free(password)) return false; const b = chosen; chosen = null; change(() => { const lock = data.settings.phoneLock; for (const k of ['adhanFile', 'adhanFajr', 'adhanName', 'adhanFajrName']) delete b.settings[k]; Object.assign(data.settings, clean(sealed(b.settings)), { phoneLock: lock, muted: !!b.settings.muted }); data.log = engine.log = b.log; data.quran = b.quran; data.owed = b.owed; data.todo = todo.cleanAll(b.todo); }); home.wake(); return true; },
   adhkar: () => adhkar, adhkarDone: (set) => change(() => { if (['morning', 'evening'].includes(set)) engine.adhkarDone(today(), set); }),
   // ---- to do ----
   todoPut: (x) => change(() => todo.put(data, x, now())), todoDone: (id, on) => change(() => todo.done(data, id, !!on, now())), todoRemove: (id) => change(() => todo.remove(data, id)), todoAll: () => todo.list(data),
@@ -178,11 +183,15 @@ const home = {
   focusLen: (n) => { if ([25, 50, 90].includes(n)) change(() => { data.settings.focusMinutes = n; }); }, focusStart: () => change(() => !engine.state.focus && engine.startFocus(now(), focusFit())), focusStop: () => change(() => { engine.endFocus(now()); }),
   // The time on the phone. The numbers come from Android, the history is in a file of its own and never in a backup.
   usage(kind, back) {
-    const r = JSON.parse(Phone.usage()); if (!r.allowed) return { allowed: false }; kind = use.SPAN[kind] ? kind : 'day'; back = Math.max(0, Math.min(400, Math.floor(+back) || 0)); const t = today(), dates = use.dates(kind, t, back), ago = Object.fromEntries(use.dates('month', t, 0).map((d, i, a) => [d, a.length - 1 - i]));
-    return { allowed: true, sites1: r.sites, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
+    if (shut()) return { locked: true }; const lock = !!data.usageAuth, r = JSON.parse(Phone.usage()); if (!r.allowed) return { allowed: false, lock }; kind = use.SPAN[kind] ? kind : 'day'; back = Math.max(0, Math.min(400, Math.floor(+back) || 0)); const t = today(), dates = use.dates(kind, t, back), ago = Object.fromEntries(use.dates('month', t, 0).map((d, i, a) => [d, a.length - 1 - i]));
+    return { allowed: true, lock, sitesOn: r.sites, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
   },
-  usageApp: (id) => use.line(JSON.parse(Phone.usage()).days || {}, today(), String(id)),
-  usageForget: () => { Phone.usageForget(); return true; },
+  usageApp: (id) => shut() ? [] : use.line(JSON.parse(Phone.usage()).days || {}, today(), String(id)),
+  usageForget: () => { if (shut()) return false; Phone.usageForget(); return true; },
+  usageOpen: (password) => { fresh(); const a = data.usageAuth, w = String(password); return (opened = !a || Phone.check(w, a.password) || Phone.check(w.trim().toUpperCase(), a.recovery)); },
+  usageShut: () => { opened = false; },
+  usageLock: (password) => { if (shut()) return null; const made = newAuth(password); if (!made) return null; change(() => { data.usageAuth = made.auth; }); opened = true; return made.code; },
+  usageUnlock: () => { if (shut()) return false; change(() => { data.usageAuth = null; }); return true; },
   update: () => Phone.update(), wall: () => data.settings,
 };
 let chosen = null, filling = null, looked = null; const kept = (field) => (data.quran[field] ??= {}), dark = () => matchMedia('(prefers-color-scheme: dark)').matches;

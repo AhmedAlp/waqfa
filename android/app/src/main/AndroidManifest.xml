@@ -17,11 +17,7 @@
   <queries>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
-    <provider android:authorities="app.waqfa.sites"/>
   </queries>
-  <!-- The notes of the small app beside this one (android/sites) are for this app alone. -->
-  <permission android:name="app.waqfa.phone.SITES" android:protectionLevel="signature"/>
-  <uses-permission android:name="app.waqfa.phone.SITES"/>
   <!-- Only for new versions of this app itself. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
@@ -29,6 +25,9 @@
   <uses-feature android:name="android.hardware.location" android:required="false"/>
   <!-- Nothing leaves the phone: no cloud backup of the records either. -->
   <application android:name=".App" android:label="Waqfa" android:icon="@mipmap/icon" android:theme="@style/Waqfa" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="false">
+    <!-- Android's web view sends no notes about its use to Google from this app. -->
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+    <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false"/>
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|layoutDirection|locale" android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
@@ -38,6 +37,10 @@
     <service android:name=".ReciteService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>
     <service android:name=".Watch" android:exported="false" android:foregroundServiceType="specialUse">
       <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Tells the person, who switched this on, when they have used an app for longer than they wanted"/>
+    </service>
+    <service android:name=".Sites" android:exported="true" android:label="@string/sites" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/sites"/>
     </service>
     <service android:name=".Updates" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     <receiver android:name=".Updates$Answer" android:exported="false"/>

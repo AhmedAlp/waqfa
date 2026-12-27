@@ -26,7 +26,7 @@ globalThis.phoneBack = () => {
 const drawn = render; let hour = '';
 render = function () {
   if (!MAIN.includes(tab) && !SUB.includes(tab)) tab = 'today'; document.body.className = tab + (fullOn ? ' full' : ''); tabs();
-  if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings, todo, more, usage })[tab](); sky(); player(); bars();
+  if (tab !== 'usage') leave1(); if (tab !== 'scenes') thumbs(); ({ today, calendar, stats, quran, adhkar, owed, focus, scenes, settings, todo, more, usage })[tab](); sky(); player(); bars();
   if (SUB.includes(tab) && tab !== 'settings') new MutationObserver((_, o) => { o.disconnect(); frame(); }).observe($('view'), { childList: true }); frame();
 };
 void drawn;

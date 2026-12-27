@@ -162,6 +162,10 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void update() { Updates.press(c); }
 
     @JavascriptInterface public String usage() { return Usage.report(c); }
+    /** Phone time behind a password: no picture of it in the list of open apps. */
+    @JavascriptInterface public void cover(boolean on) {
+      a.runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) a.setRecentsScreenshotEnabled(!on); else if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); });
+    }
     @JavascriptInterface public void usageForget() { Usage.forget(c); }
 
     /** What the person has allowed so far. */

@@ -84,7 +84,7 @@ final class Usage {
       if (more) { names(c, days, names, kinds); Store.write(c, FILE, o.toString().getBytes(StandardCharsets.UTF_8)); }
       days.put(today.toString(), day(c, today, now));
       names(c, days, names, kinds);
-      return o.put("allowed", true).put("sites", Sites.here(c) ? Sites.allowed(c) ? "on" : "off" : "none").toString();
+      return o.put("allowed", true).put("sites", Sites.allowed(c)).toString();
     } catch (JSONException e) { return "{}"; }
   }
 
@@ -129,7 +129,7 @@ final class Usage {
 
   /** The person wants the history gone. Counting begins again today; Android's own notes of earlier days are not read any more. */
   static synchronized void forget(Context c) {
-    Sites.forget(c, null);
+    Sites.forgetAll(c);
     try { Store.write(c, FILE, new JSONObject().put("from", LocalDate.now().toString()).toString().getBytes(StandardCharsets.UTF_8)); } catch (JSONException e) { new File(c.getFilesDir(), FILE).delete(); }
   }
 }

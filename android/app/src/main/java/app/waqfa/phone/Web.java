@@ -40,6 +40,8 @@ final class Web {
     s.setAllowContentAccess(false);
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setTextZoom(100);
+    s.setSafeBrowsingEnabled(false); // it would ask Google about addresses, and only the app's own pages are ever shown
+    w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS); // no password is offered to a password service
     w.setBackgroundColor(0xFF0B1430);
     w.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
     w.addJavascriptInterface(bridge, "Phone");
