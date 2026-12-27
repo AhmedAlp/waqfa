@@ -1,0 +1,105 @@
+name: Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['android/**', 'src/core/**', 'src/ui/**', 'src/content/**', 'scripts/*android*', 'scripts/e2e-phone.js', 'package*.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node scripts/make-android.js
+      - name: Walk through the pages in a window of a phone's size
+        run: CHROME=$(which google-chrome) node scripts/e2e-phone.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: phone-pages, path: shots }
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 36, gpu: lavapipe, ram: 4096M }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/make-android.js
+      - name: Build it, and a later version of it for the test of the updates
+        run: |
+          WAQFA_CODE=99 WAQFA_NAME=9.9.0 gradle -p android assembleDebug && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/next.apk"
+          gradle -p android assembleDebug lintDebug
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Drive the real app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: ${{ matrix.ram }}
+          disable-animations: true
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: WAQFA_NEXT="$RUNNER_TEMP/next.apk" node scripts/e2e-android.js shots
+      - if: failure()
+        run: sudo dmesg | tail -40; free -m; ls -la /tmp/android-* ~/.android 2>/dev/null | head -40
+      - name: Show small copies of the pictures
+        if: always()
+        run: |
+          pip install -q pillow
+          python3 -c "import glob,io,base64;from PIL import Image
+          for f in sorted(glob.glob('shots/*.png')):
+            i=Image.open(f).convert('RGB');i.thumbnail((420,900));b=io.BytesIO();i.save(b,'JPEG',quality=62);print('PICTURE',f,base64.b64encode(b.getvalue()).decode())"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: waqfa-android-${{ matrix.api }}-${{ matrix.gpu }}
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            shots
+  # A new version number in android/app/build.gradle on main is signed and published once every test has passed.
+  # Everything for Android lives in one release, 'android', which is never the latest one: the PC app looks there.
+  release:
+    needs: [pages, app]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency: release-android
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: npm ci --ignore-scripts
+      - run: node scripts/make-android.js
+      - name: Sign and publish
+        env:
+          KEYSTORE: ${{ secrets.WAQFA_KEYSTORE_B64 }}
+          WAQFA_KEYPASS: ${{ secrets.WAQFA_KEYPASS }}
+        run: bash scripts/release-android.sh
