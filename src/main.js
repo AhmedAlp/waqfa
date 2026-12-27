@@ -456,6 +456,8 @@ onHome('hearHave', () => hear.have());
 onHome('hearGet', () => hear.get());
 onHome('hearStart', (from, to) => { const ok = (n) => quranFinder().ok(n); return ok(from) && ok(to) && from <= to && !engine.state.session && !onCall && hear.start(from, to); });
 onHome('hearSound', (x) => { if (x instanceof Float32Array && x.length <= 16000) hear.sound(x); });
+onHome('hearWords', (n, x, basmala) => (quranFinder().ok(n) && x instanceof Float32Array && x.length <= 16000 * 600 ? hear.words(n, x, !!basmala) : null));
+onHome('hearGap', () => hear.gap());
 onHome('hearEnd', () => hear.end());
 onHome('hearStop', () => hear.stop());
 onHome('quranFind', (q) => { if (typeof q !== 'string') return null; const m = quranFinder(), r = m.find(q, meaning()); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(h.n) })) }; });

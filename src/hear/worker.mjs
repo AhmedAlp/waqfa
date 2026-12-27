@@ -6,6 +6,9 @@ let session = null, queue = Promise.resolve(), waiting = 0; const next = (fn) =>
 let engine; next(async () => { const { load } = await import('./engine.mjs'), [model, verifier] = process.argv.slice(2); engine = await load({ model: new Uint8Array(fs.readFileSync(model)), verifier: new Uint8Array(fs.readFileSync(verifier)), wasm: fs.readFileSync(inside('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm')), reference: json(inside('@tilawa/core/assets/ref-v6-45.json')), phrases: json(inside('@tilawa/core/assets/phrases-v1.json')) }); say('ready', process.memoryUsage().rss); });
 port.on('message', ({ data: m }) => {
   if (m.type === 'start') next(async () => { await session?.end(); session = engine.start(m.from, m.to, (v) => say('marks', v)); say('started'); });
+  else if (m.type === 'gap') next(() => session?.gap());
+  // The words of a recording. It is done in pieces between the sounds of the microphone.
+  else if (m.type === 'places') next(() => { engine.places(m.v, m.n, m.basmala, (fn) => new Promise((yes, no) => next(() => fn().then(yes, no)))).catch(() => null).then((at) => say('places', { id: m.id, at })); });
   // On a PC that cannot keep up, sound older than half a minute would only make the marks later and later.
   else if (m.type === 'sound') { if (++waiting > 150) { waiting--; return; } next(async () => { waiting--; await session?.push(m.v); }); }
   else if (m.type === 'end') next(async () => { const s = session; session = null; say('end', s ? { marks: await s.end(), rss: process.memoryUsage().rss, cpu: process.cpuUsage() } : null); });
