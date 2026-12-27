@@ -8,7 +8,7 @@ const locks = (data, w) => { const s = data.settings, at = leaveAt(w, s); return
 function make(data, now, { L, dhikr, voice, page }) {
   const s = data.settings, T = L.t, span = (m) => L.dur(Math.floor(m / 60), m % 60), name = (w) => L.prayer(w.name, w.friday && s.fridayPrayer);
   const sound = (p) => [p === 'fajr' && s.adhanFajr, s.adhanFile].filter(Boolean).join(',');
-  const prayers = ahead.prayers(data, now, DAYS).map((w) => { const title = name(w); return { key: w.key, date: w.date, name: w.name, title, start: w.start, end: w.end, lockAt: leaveAt(w, s), at: hhmm(w.start), day: L.date(w.start, { weekday: 'long' }), call: T('timeT', { p: title }), callText: T('endsAt', { p: title, at: hhmm(w.end) }), adhan: !!s.adhanOn[w.name], sound: sound(w.name), lock: locks(data, w), done: !!data.log[w.date]?.prayers?.[w.name]?.status }; });
+  const prayers = ahead.prayers(data, now, DAYS).map((w) => { const title = name(w); return { key: w.key, date: w.date, name: w.name, title, start: w.start, end: w.end, lockAt: leaveAt(w, s), at: hhmm(w.start), day: L.date(w.start, { weekday: 'long' }), call: T('timeT', { p: title }), callText: T('endsAt', { p: title, at: hhmm(w.end) }), adhan: !!s.adhanOn[w.name], sound: sound(w.name), lock: locks(data, w), /* opened with the password counts too: nothing is recorded then, but it is settled */ done: !!(data.log[w.date]?.prayers?.[w.name]?.status || data.state.prayers?.[w.key]?.released) }; });
   const events = ahead.events(data, now, DAYS, dhikr.length, (w) => locks(data, w)).map((e) => {
     const x = { id: e.id, at: e.at, ...(e.until && { until: e.until }) }, say = (title, text = '', tab = 'today', group = e.kind) => ({ ...x, title, text, tab, group });
     switch (e.kind) {

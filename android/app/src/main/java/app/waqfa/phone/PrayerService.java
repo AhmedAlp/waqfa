@@ -41,7 +41,8 @@ public class PrayerService extends Service {
   private final Handler hand = new Handler(Looper.getMainLooper());
   private MediaPlayer player;
   private AudioFocusRequest focus;
-  private String key = "", sounding = "";
+  private volatile String key = "";
+  private String sounding = "";
   private FrameLayout lock;
   private WebView page;
   private long awayUntil;
@@ -64,7 +65,7 @@ public class PrayerService extends Service {
   }
 
   static boolean mayLock(Context c, JSONObject p) {
-    return p != null && p.optBoolean("lock") && !Plan.done(c, p) && Settings.canDrawOverlays(c) && Plan.until(c, p.optString("key")) <= System.currentTimeMillis();
+    return p != null && p.optBoolean("lock") && !Plan.done(c, p) && !Plan.isOpen(c, p.optString("key")) && Settings.canDrawOverlays(c) && Plan.until(c, p.optString("key")) <= System.currentTimeMillis();
   }
 
   /** Brings the lock back after a restart of the phone, or takes it away when the app says the prayer is recorded. */
@@ -263,9 +264,10 @@ public class PrayerService extends Service {
     @JavascriptInterface public void hushAdhan() { s.hand.post(s::stopSound); }
 
     /** until: when it comes back, or 0 when the prayer is settled. The page has already saved what happened. */
-    @JavascriptInterface public void open(String key, String until) {
+    @JavascriptInterface public void open(String name, String until) {
       long u = Long.parseLong(until);
-      if (u > 0) Plan.later(s, key, u); else Plan.answered(s, key);
+      String key = name.isEmpty() ? s.key : name; // the page found no prayer to ask about
+      if (u > 0) Plan.later(s, key, u); else { Plan.answered(s, key); Plan.opened(s, key); }
       Alarms.set(s);
       s.hand.post(() -> { end(s, key); MainActivity.changed(); });
     }

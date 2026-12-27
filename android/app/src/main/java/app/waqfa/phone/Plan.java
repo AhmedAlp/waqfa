@@ -50,6 +50,10 @@ final class Plan {
   static void later(Context c, String key, long until) { state(c).edit().putLong("until " + key, until).commit(); }
   static void answered(Context c, String key) { state(c).edit().putBoolean("done " + key, true).commit(); }
 
+  /** The lock was opened for good: whatever the next plan says, it does not come back for this prayer. */
+  static void opened(Context c, String key) { state(c).edit().putBoolean("open " + key, true).commit(); }
+  static boolean isOpen(Context c, String key) { return state(c).getBoolean("open " + key, false); }
+
   static long rang(Context c, String what, String key) { return state(c).getLong("rang-" + what + " " + key, 0); }
   static void ring(Context c, String what, String key, long at) { state(c).edit().putLong("rang-" + what + " " + key, at).commit(); }
 
