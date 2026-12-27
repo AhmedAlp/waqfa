@@ -3,7 +3,7 @@
 // for the page and knows nothing of the app around it, so another app can use it as it is.
 // words[i] is how many words verse i has, and at(surah, ayah) gives i. The verses of the test are 'from' to 'to', all counted from 0.
 class Judge {
-  constructor(words, at, from, to) { Object.assign(this, { words, at, from, to, runs: [], wrong: new Map(), heard: new Set(), here: null, state: 'waiting', ended: false }); }
+  constructor(words, at, from, to) { Object.assign(this, { words, at, from, to, runs: [], wrong: new Map(), heard: new Set(), unheard: [], deaf: null, here: null, state: 'waiting', ended: false }); }
   // A word as one number, so that the words of the whole book stand in a row.
   key(n, w) { return n * 1000 + w; }
   next(k) { const n = Math.floor(k / 1000), w = k % 1000; return w < this.words[n] ? k + 1 : (n + 1) * 1000 + 1; }
@@ -20,8 +20,12 @@ class Judge {
     if (e.state !== 'locked' || !o || o.prefix) return was !== this.state; const a = this.ref(o.span.start), b = this.ref(o.word); if (!a || !b || b < a) return was !== this.state;
     // A run is a stretch read without a jump. While it goes on, it starts at the same word.
     let run = this.runs.at(-1); if (!run || run.a !== a) { this.runs.push((run = { a, b, lost: !!this.lost })); this.lost = false; } else run.b = Math.max(run.b, b);
+    if (this.deaf != null && b > this.deaf) { this.unheard.push([this.deaf, this.next(this.next(b))]); this.deaf = null; }
     for (let k = a, i = 0; k <= b && i < 5000; k = this.next(k), i++) this.heard.add(k); this.here = b; return true;
   }
+  // The microphone was not listened to for a while. If the reader is further on after it, the words between are not judged, nor the two after them, which may have been cut in half.
+  gap() { this.deaf ??= this.here ?? 0; }
+  free(k) { return this.unheard.some(([a, b]) => k > a && k <= b); }
   last(n) { return this.key(n, this.words[n]); }
   whole(run, n) { return run.a <= this.key(n, 1) && run.b >= this.last(n); }
   // A verse said too early: when it began, the one before it was still to come, and it was not said again after that one.
@@ -39,7 +43,7 @@ class Judge {
   view() {
     const verses = {}, of = (n) => (verses[n] ??= { said: [], wrong: [], mark: '' }); for (const k of this.heard) of(Math.floor(k / 1000)).said.push(k % 1000);
     const bad = (k) => { const v = of(Math.floor(k / 1000)), w = k % 1000; if (!v.wrong.includes(w)) v.wrong.push(w); return v; };
-    for (const x of this.wrong.values()) { const v = bad(x.k); if (x.kind === 'added_word') v.added = true; } for (const k of this.missed()) bad(k); for (const [n, v] of Object.entries(verses)) if (v.wrong.length === this.words[n]) v.skipped = true;
+    for (const x of this.wrong.values()) if (!this.free(x.k)) { const v = bad(x.k); if (x.kind === 'added_word') v.added = true; } for (const k of this.missed()) if (!this.free(k)) bad(k); for (const [n, v] of Object.entries(verses)) if (v.wrong.length === this.words[n]) v.skipped = true;
     for (const [n, v] of Object.entries(verses)) { v.said.sort((a, b) => a - b); v.wrong.sort((a, b) => a - b); if (this.early(+n)) v.early = true; v.mark = v.wrong.length || v.early ? 'bad' : v.said.length === this.words[n] ? 'good' : ''; }
     const count = (m) => Object.values(verses).filter((v) => v.mark === m).length; return { from: this.from, to: this.to, state: this.state, here: this.here && [Math.floor(this.here / 1000), this.here % 1000], verses, good: count('good'), bad: count('bad'), ended: this.ended, done: this.here === this.last(this.to) };
   }
