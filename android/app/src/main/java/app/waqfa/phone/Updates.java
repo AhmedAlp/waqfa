@@ -143,9 +143,12 @@ public class Updates extends JobService {
     return !MainActivity.front() && !PrayerService.busy() && !ReciteService.on && (next == null || Math.min(next.optLong("start"), next.optLong("lockAt", Long.MAX_VALUE)) - t > NEAR);
   }
 
+  // Android asks as long as the person has not allowed Waqfa to install apps. It leads there by itself the first time, and from Android 12 on that was the only question.
+  private static boolean asks(Context c) { return version.equals(kept(c).getString("asks", "")) && !(Build.VERSION.SDK_INT >= 31 && c.getPackageManager().canRequestPackageInstalls()); }
+
   private static synchronized void install(Context c, boolean asked) {
     if (asked && confirm != null) { MainActivity.show(confirm); return; }
-    if (!asked && (!quiet(c) || version.equals(kept(c).getString("asks", "")))) return;
+    if (!asked && (!quiet(c) || asks(c))) return;
     if (!file(c).exists()) { set("idle", ""); return; }
     PackageInstaller p = c.getPackageManager().getPackageInstaller();
     PackageInstaller.SessionParams o = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
