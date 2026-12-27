@@ -287,7 +287,7 @@ async function voice({ n, each }, who) {
 // Two reciters moved to another source in 0.18: under the first one's name was another recording.
 if (['ar.minshawimujawwad', 'ar.husarymujawwad'].includes(localStorage.qr_who)) localStorage.qr_who = localStorage.qr_who.replace('ar.', 'ea.');
 const Play = {
-  on: false, held: false, n: null, sound: null, turn: 0, from: 0, to: 0, fail: false, parts: [],
+  on: false, held: false, n: null, sound: null, turn: 0, from: 0, to: 0, fail: false, parts: [], ahead: 30,
   opt(k, v) { const d = { who: 'ar.husary', part: 'on', each: '1', loop: '1', speed: '1', gap: '' }; if (v === undefined) return localStorage[`qr_${k}`] || d[k]; localStorage[`qr_${k}`] = v; },
   // What is recited: on and on, or one verse, page, surah, juz or a passage the person chose.
   async bounds(n) {
@@ -315,18 +315,23 @@ const Play = {
   then(fn) { const turn = Play.turn; return (Play.work = Play.work.then(() => (turn === Play.turn ? fn(() => turn === Play.turn) : null)).catch(() => turn === Play.turn && Play.broke())); },
   settled: (b) => new Promise((r) => (b.updating ? b.addEventListener('updateend', r, { once: true }) : r())),
   dry: () => Play.sound.currentTime > Play.end - 0.4 && Play.sound.readyState < 3, // the stream has nothing more to play
+  // Adds a piece of sound. A phone with little memory takes less than half a minute: then what was heard goes, and less is kept ready from now on.
+  async add(b, piece, now) {
+    try { b.appendBuffer(piece); } catch (e) { const left = Play.end - now(); if (e.name !== 'QuotaExceededError' || left < 1) throw e; Play.ahead = Math.max(3, Math.min(Play.ahead, left) - 1); if (now() > 1.5) b.remove(0, now() - 1); await Play.settled(b); return false; }
+    await Play.settled(b); return true;
+  },
   // Keeps half a minute ready ahead of the voice, two seconds at a time. With a pause to repeat after the reciter, one verse at a time.
   feed: () => { Play.busy++; const turn = Play.turn; return Play.then(async (live) => {
     const b = Play.buf, now = () => Play.sound.currentTime;
-    while (Play.end - now() < 30) {
+    while (Play.end - now() < Play.ahead) {
       if (!Play.src) {
         if (!Play.plan || (Play.opt('gap') && Play.parts.length && !Play.dry())) break;
         const p = Play.plan, x = await voice(p, Play.opt('who')); if (!live()) return; if (!x) { if (Play.parts.length && !Play.dry()) { Play.lost = true; return; } return Play.broke(); }
         Play.src = { ...p, x, done: 0, from: Play.end, to: (Play.at + x.size - Pcm.OVER) / Pcm.RATE, last: Play.at + x.size - Pcm.OVER, tail: Pcm.tail(x) }; Play.parts.push(Play.src); Play.plan = Play.after(p); Play.lost = false; if (Play.plan) voice(Play.plan, Play.opt('who'));
       }
-      if (now() > 15) { b.remove(0, now() - 5); await Play.settled(b); if (!live()) return; Play.parts = Play.parts.filter((q) => q.to > now() - 5); }
+      if (now() > Play.ahead / 2) { b.remove(0, now() - Play.ahead / 6); await Play.settled(b); if (!live()) return; Play.parts = Play.parts.filter((q) => q.to > now() - Play.ahead / 6); }
       const s = Play.src, alone = !Play.plan || Play.opt('gap'), stop = alone ? s.x.size : s.x.size - Pcm.OVER, to = Math.min(stop, s.done + 2 * Pcm.RATE), [l, r] = Pcm.part(s.x, s.done, to, Play.tail);
-      b.appendBuffer(Pcm.piece(l, r, Play.at)); await Play.settled(b); if (!live()) return; Play.at += to - s.done; s.done = to; if (to >= Pcm.OVER) Play.tail = null; if (to >= stop) { Play.tail = alone ? null : s.tail; s.x = null; Play.src = null; }
+      const fits = await Play.add(b, Pcm.piece(l, r, Play.at), now); if (!live()) return; if (!fits) break; Play.at += to - s.done; s.done = to; if (to >= Pcm.OVER) Play.tail = null; if (to >= stop) { Play.tail = alone ? null : s.tail; s.x = null; Play.src = null; }
     }
     if (!Play.plan && !Play.src && Play.box.readyState === 'open') Play.box.endOfStream();
   }).finally(() => { if (turn === Play.turn) Play.busy--; }); },
@@ -338,7 +343,7 @@ const Play = {
   tick() {
     if (Play.held || !Play.parts.length) return; const t = Play.sound.currentTime, x = Play.parts.findLast((p) => t >= p.from - 0.02);
     if (x && x !== Play.now) { Play.now = x; if (x.n !== Play.n) { Play.n = x.n; Play.show(true); } }
-    if (!Play.plan && !Play.src) return; if (Play.src || !Play.opt('gap')) { if (!Play.busy && (!Play.lost || Play.dry()) && Play.end - t < 28) Play.feed(); return; }
+    if (!Play.plan && !Play.src) return; if (Play.src || !Play.opt('gap')) { if (!Play.busy && (!Play.lost || Play.dry()) && Play.end - t < Play.ahead - 2) Play.feed(); return; }
     if (!Play.dry()) return; if (!Play.rest) Play.rest = performance.now() + ((Play.end - x.from) / Play.sound.playbackRate) * 1000; else if (performance.now() >= Play.rest) { Play.rest = 0; Play.feed().then(() => { Play.sound?.play().catch(() => {}); }); }
   },
   skip(by) { const n = Play.n + by; if (n >= 0 && n < 6236) { if (n < Play.from || n > Play.to) { Play.from = Math.min(Play.from, n); Play.to = Math.max(Play.to, n); } if (Play.held) waqfa.home('reciting', true); Play.say(n); } },
