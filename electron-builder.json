@@ -5,7 +5,11 @@
   "src/**/*",
   "!node_modules/koffi/{src,vendor,doc,lib}/**",
   "!node_modules/koffi/build/koffi/!(win32_x64)/**",
-  "!node_modules/koffi/**/*.{lib,exp}"
+  "!node_modules/koffi/**/*.{lib,exp}",
+  "!node_modules/onnxruntime-web/{lib,docs}/**",
+  "!node_modules/onnxruntime-web/dist/!(ort.wasm.bundle.min.mjs|ort-wasm-simd-threaded.wasm|ort-wasm-simd-threaded.mjs)",
+  "!node_modules/@tilawa/core/dist/{embedded,report}/**",
+  "!node_modules/@tilawa/core/dist/{embedded,telemetry,tilawa,web,node,react-native}.js"
  ],
  "directories": {
   "output": "dist"

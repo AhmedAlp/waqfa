@@ -296,7 +296,7 @@ function openHome(ask) {
     const area = screen.getPrimaryDisplay().workArea, kept = data.settings.homeSize, w = Math.round(Math.min(area.width - 24, kept?.w || Math.min(1760, Math.max(1200, area.width * 0.88)))), h = Math.round(Math.min(area.height - 1, kept?.h || Math.min(1100, Math.max(830, area.height * 0.92))));
     home = new BrowserWindow({ width: w, height: h, center: true, minWidth: 780, minHeight: 560, title: 'Waqfa', icon: icon(), autoHideMenuBar: true, backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1529' : '#ffffff', webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false } });
     if (kept?.max) home.maximize(); const sized = () => { if (home.isDestroyed() || home.isMinimized() || home.isFullScreen()) return; const b = home.getNormalBounds(); data.settings.homeSize = { w: b.width, h: b.height, max: home.isMaximized() }; save(); }; for (const e of ['resized', 'maximize', 'unmaximize']) home.on(e, sized);
-    home.on('closed', () => { quranOn = false; }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
+    home.on('closed', () => { quranOn = false; hear.stop(); }); for (const e of ['enter-full-screen', 'leave-full-screen']) home.on(e, () => home.webContents.send('changed', 'full'));
     home.loadFile(path.join(__dirname, 'ui/home.html'));
     if (ask) home.webContents.once('did-finish-load', () => home.webContents.send('ask', ask));
   } else { home.show(); home.focus(); if (ask) home.webContents.send('ask', ask); }
@@ -450,6 +450,14 @@ onHome('verseCopy', (n) => { if (!quranFinder().ok(n)) return false; const v = v
 onHome('tafsir', (n, id) => { if (!quranFinder().ok(n)) return null; const v = verseView(n); return mushaf.tafsir(v.s, v.a, v.count, id); });
 onHome('recite', (n, id) => (quranFinder().ok(n) ? mushaf.recite(n, id, quranFinder().keys[n], quranFinder().book.surahs[quranFinder().keys[n][0] - 1].count) : null));
 onHome('reciting', (on) => { if (quranOn === !!on) return; quranOn = !!on && !engine.state.session; hush(); return quranOn; });
+// ---- a recitation from memory, heard on this PC ----
+const hear = require('./hear')((type, v) => { if (home && !home.isDestroyed()) home.webContents.send('hear', { type, v }); });
+onHome('hearHave', () => hear.have());
+onHome('hearGet', () => hear.get());
+onHome('hearStart', (from, to) => { const ok = (n) => quranFinder().ok(n); return ok(from) && ok(to) && from <= to && !engine.state.session && !onCall && hear.start(from, to); });
+onHome('hearSound', (x) => { if (x instanceof Float32Array && x.length <= 16000) hear.sound(x); });
+onHome('hearEnd', () => hear.end());
+onHome('hearStop', () => hear.stop());
 onHome('quranFind', (q) => { if (typeof q !== 'string') return null; const m = quranFinder(), r = m.find(q, meaning()); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(h.n) })) }; });
 const kept = (field) => (data.quran[field] ??= {});
 onHome('quranMarks', () => { const m = quranFinder(), all = { ...data.quran.marks, ...data.quran.notes }; return Object.keys(all).map((k) => { const [s, a] = k.split(':').map(Number), n = m.at(s, a); return n < 0 ? null : { ...verseView(n), colour: data.quran.marks?.[k] || '', note: data.quran.notes?.[k] || '' }; }).filter(Boolean).sort((a, b) => a.n - b.n); });
