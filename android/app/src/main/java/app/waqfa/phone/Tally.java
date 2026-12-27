@@ -1,19 +1,23 @@
 package app.waqfa.phone;
 
 import android.app.usage.UsageEvents;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /** Counts one day from what Android noted: which app was in front, from when to when. */
 final class Tally {
   static final class App { long ms; int opens; }
+  static final class Span { final String app; final long from; long to; Span(String app, long from) { this.app = app; this.from = from; } }
 
   private static final long BLINK = 1500, REST = 60000; // a step between two pages of an app, and a pause that begins a new sitting
   final Map<String, App> apps = new HashMap<>();
   final long[] hours = new long[24];
-  private final Set<String> hidden = new HashSet<>();
+  final List<Span> spans = new ArrayList<>(); // only for the apps in 'follow'
+  private final Set<String> hidden = new HashSet<>(), follow = new HashSet<>();
   private final long day;
   String now = ""; // the app in front, or nothing while the screen is off
   long last, sitting; // the time of the last event, and since when the person has been in this app
@@ -21,7 +25,7 @@ final class Tally {
   private long since, left;
 
   /** hidden: the home screen and the like, which are not counted. */
-  Tally(long day, Set<String> hidden) { this.day = day; this.hidden.addAll(hidden); }
+  Tally(long day, Set<String> hidden, Set<String> follow) { this.day = day; this.hidden.addAll(hidden); this.follow.addAll(follow); }
 
   void feed(UsageEvents events) {
     UsageEvents.Event e = new UsageEvents.Event();
@@ -38,6 +42,7 @@ final class Tally {
         if (!app.equals(before)) of(app).opens++;
         if (!app.equals(seat) || t - left > REST) sitting = t;
         seat = app; before = app;
+        if (follow.contains(app)) spans.add(new Span(app, t));
         break;
       case UsageEvents.Event.ACTIVITY_PAUSED: case UsageEvents.Event.ACTIVITY_STOPPED:
         if (app.equals(now) && page.equals(String.valueOf(cls))) close(t);
@@ -54,6 +59,7 @@ final class Tally {
   private void close(long t) {
     if (now.isEmpty()) return;
     add(now, since, t);
+    if (follow.contains(now) && !spans.isEmpty()) spans.get(spans.size() - 1).to = t;
     left = t; now = ""; page = "";
   }
 
@@ -68,6 +74,7 @@ final class Tally {
   void until(long t) {
     if (now.isEmpty() || t <= since) return;
     add(now, since, t); since = t;
+    if (follow.contains(now) && !spans.isEmpty()) spans.get(spans.size() - 1).to = t;
   }
 
   boolean counts(String app) { return !app.isEmpty() && !hidden.contains(app); }

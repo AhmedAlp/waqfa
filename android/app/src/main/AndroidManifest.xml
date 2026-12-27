@@ -17,7 +17,11 @@
   <queries>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
     <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+    <provider android:authorities="app.waqfa.sites"/>
   </queries>
+  <!-- The notes of the small app beside this one (android/sites) are for this app alone. -->
+  <permission android:name="app.waqfa.phone.SITES" android:protectionLevel="signature"/>
+  <uses-permission android:name="app.waqfa.phone.SITES"/>
   <!-- Only for new versions of this app itself. -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
