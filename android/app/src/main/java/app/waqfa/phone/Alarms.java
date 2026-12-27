@@ -13,6 +13,8 @@ import org.json.JSONObject;
 /** Asks Android to wake the app at the next few moments of the plan. Each time one of them comes, the following ones are asked for. */
 final class Alarms {
   static final int AHEAD = 12;
+  // A moment that has just passed and was not called yet stays on the list. Without this, setting the alarms in the second between a moment and its call would lose the prayer.
+  private static final long GRACE = 3 * 60000;
   private static final class At { final long at; final String what, id; At(long at, String what, String id) { this.at = at; this.what = what; this.id = id; } }
 
   static void set(Context c) {
@@ -32,16 +34,20 @@ final class Alarms {
     return i;
   }
 
+  private static boolean due(Context c, String what, String key, long at, long t, boolean done) { return at > t || (!done && t - at < GRACE && Plan.rang(c, what, key) < at); }
+
   static List<At> coming(Context c, long t) {
     List<At> out = new ArrayList<>();
     JSONArray p = Plan.list(c, "prayers"), e = Plan.list(c, "events");
     for (int i = 0; i < p.length(); i++) {
       JSONObject x = p.optJSONObject(i);
       String key = x.optString("key");
-      if (x.optLong("start") > t) out.add(new At(x.optLong("start"), "prayer", key));
-      if (x.optLong("lockAt") > t && x.optLong("lockAt") < x.optLong("start")) out.add(new At(x.optLong("lockAt"), "lock", key));
+      if (x.optLong("end") <= t) continue;
+      boolean done = Plan.done(c, x);
+      if (due(c, "prayer", key, x.optLong("start"), t, done)) out.add(new At(x.optLong("start"), "prayer", key));
+      if (x.optLong("lockAt") < x.optLong("start") && due(c, "lock", key, x.optLong("lockAt"), t, done)) out.add(new At(x.optLong("lockAt"), "lock", key));
       long u = Plan.until(c, key);
-      if (u > t && u < x.optLong("end") && !Plan.done(c, x)) out.add(new At(u, "again", key));
+      if (u > 0 && u < x.optLong("end") && !done && due(c, "again", key, u, t, false)) out.add(new At(u, "again", key));
     }
     for (int i = 0; i < e.length(); i++) { JSONObject x = e.optJSONObject(i); if (x.optLong("at") > t) out.add(new At(x.optLong("at"), "event", x.optString("id"))); }
     out.sort((a, b) -> Long.compare(a.at, b.at));

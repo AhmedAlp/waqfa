@@ -17,6 +17,9 @@ public class AlarmReceiver extends BroadcastReceiver {
     switch (what) {
       case "prayer": case "again": case "lock": {
         JSONObject p = Plan.prayer(c, id);
+        long at = i.getLongExtra("at", t);
+        if (Plan.rang(c, what, id) >= at) break; // asked for twice, called once
+        Plan.ring(c, what, id, at);
         if (p != null && !Plan.done(c, p) && t < p.optLong("end")) PrayerService.begin(c, what.equals("prayer") && t - p.optLong("start") > LATE ? "again" : what, id);
         break;
       }

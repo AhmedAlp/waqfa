@@ -50,6 +50,9 @@ final class Plan {
   static void later(Context c, String key, long until) { state(c).edit().putLong("until " + key, until).commit(); }
   static void answered(Context c, String key) { state(c).edit().putBoolean("done " + key, true).commit(); }
 
+  static long rang(Context c, String what, String key) { return state(c).getLong("rang-" + what + " " + key, 0); }
+  static void ring(Context c, String what, String key, long at) { state(c).edit().putLong("rang-" + what + " " + key, at).commit(); }
+
   /** The answer was taken back in the app, or the day is long over. */
   static void tidy(Context c, long t) {
     SharedPreferences.Editor e = state(c).edit();
