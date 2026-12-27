@@ -58,7 +58,7 @@ const steps = {
   async lock(b) {
     const d = full(); d.settings = { ...d.settings, phoneLock: true }; d.auth = { password: 'h:secret', recovery: 'h:CODE' }; d.state = { activeFrom: Date.parse('2026-12-27T12:00:00+03:00') };
     const p = await phone(b, { data: d, at: '2026-12-27T13:14:30+03:00' }); await p.goto(HOME + 'home.html'); await p.waitForSelector('.arcade'); await p.evaluate(() => localStorage['phone.sounding'] = '1'); await p.goto(HOME + 'lock.html?main=1'); await p.waitForSelector('#actions button'); await p.shot('16-lock'); assert.equal(await p.isVisible('#hushAdhan'), true); await p.click('#hushAdhan'); await p.waitForFunction(() => document.getElementById('hushAdhan').hidden);
-    await p.click('#actions .quiet'); await p.waitForTimeout(300); await p.shot('17-lock-password'); const go = await p.$$('#actions button.main'); await go[0].click(); await p.clock.runFor(2000); await p.shot('18-lock-next'); await p.ctx.close();
+    await p.click('#actions .quiet'); await p.waitForTimeout(300); await p.shot('17-lock-password'); const go = await p.$$('#actions button.main'); await go[0].click(); await p.clock.runFor(2000); await p.shot('18-lock-next'); await p.evaluate(() => waqfa.lock('prayed', 'home')); await p.clock.runFor(1000); if (await p.isVisible('#adhkar')) await p.shot('18-lock-adhkar'); await p.ctx.close();
     const q = await phone(b, { data: d }); await q.goto(HOME + 'lock.html?main=1&preview=1'); await q.waitForSelector('#actions button'); await q.shot('19-preview'); await q.click('#actions .main'); await q.waitForSelector('.arcade'); await q.goto(HOME + 'show.html?n=kaaba'); await q.waitForTimeout(900); await q.shot('20-show'); await q.ctx.close();
   },
   async quran(b) {

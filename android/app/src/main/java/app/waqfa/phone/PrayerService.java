@@ -195,6 +195,7 @@ public class PrayerService extends Service {
   private void lock() {
     lock = new FrameLayout(this) { @Override public boolean dispatchKeyEvent(KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e); } };
     page = Web.make(this, new Bridge(this), () -> hand.post(() -> { failures++; unlock(); })); // a page that cannot draw its buttons must never hold the phone
+    lock.setBackgroundColor(0xFF0B1430); // covers at once, before the page is drawn
     lock.addView(page, new FrameLayout.LayoutParams(-1, -1));
     Button call = new Button(this);
     call.setText(Plan.words(this).optString("call", "Phone"));

@@ -5,7 +5,7 @@
 main{padding:calc(var(--st) + 18px) 22px calc(var(--sb) + 84px);display:flex;flex-direction:column;gap:18px;overflow-y:auto}header{flex-wrap:wrap;gap:4px 14px;align-items:center}#clock{font-size:32px}#until{font-size:15px}header .quiet{margin:0;font-size:15px}
 #body{flex:none;margin-top:auto;align-self:stretch;flex-direction:column;align-items:flex-start;gap:20px}#body>div:last-child{width:100%}#count{width:150px;align-self:center}#count b{font-size:38px}h1{font-size:38px}#line{font-size:17px;margin-top:.4em}
 #actions{margin-top:20px;gap:9px}#actions>div{gap:9px}#actions>div:has(.main){display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}button{font-size:16.5px;padding:15px 18px;justify-content:center;min-height:48px}#panel{display:none}
-#noteBox input,form input{width:100%}form div{width:100%}form div input{flex:1;min-width:0}#ar{font-size:21px;line-height:1.85}blockquote{font-size:14.5px}#adhkar{align-self:stretch;margin:auto 0;padding:22px 16px;border-radius:24px}#adhkar h1{font-size:25px}
+#noteBox input,form input{width:100%}form div{width:100%}form div input{flex:1;min-width:0}#ar{font-size:21px;line-height:1.85}blockquote{font-size:14.5px}#adhkar{align-self:stretch;margin:auto 0;padding:22px 16px;border-radius:24px}#adhkar h1{font-size:25px}#adhkar .dhikr{flex-direction:column;align-items:center;gap:18px;text-align:center}#adhkar .d-ar{text-align:center}#adhkar .d-ref{text-align:center}#adhkar .leave{width:100%}
 main:has(#pass:not([hidden])) figure,main:has(#adhkar:not([hidden])) figure{display:none}#preview{top:calc(var(--st) + 8px);font-size:13px;padding:6px 16px;white-space:nowrap}body:has(#preview:not([hidden])) main{padding-top:calc(var(--st) + 56px)}
 }
 @media(max-width:759px){
