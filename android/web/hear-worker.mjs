@@ -18,6 +18,6 @@ onmessage = ({ data: m }) => {
   // The words of a recording. It is done in pieces between the sounds of the microphone.
   else if (m.type === 'places') later(() => { engine.places(m.v, m.n, m.basmala, (fn) => new Promise((yes, no) => later(() => fn().then(yes, no)))).catch(() => null).then((at) => say('places', { id: m.id, at })); });
   // On a phone that cannot keep up, sound older than half a minute would only make the marks later and later.
-  else if (m.type === 'sound') { if (late > 150) return; late++; next(async () => { late--; heard += m.v.length / 16; await timed(async () => session?.push(m.v)); lags.push(Date.now() - m.t); }); }
+  else if (m.type === 'sound') { if (late > 750) return; late++; next(async () => { late--; heard += m.v.length / 16; await timed(async () => session?.push(m.v)); lags.push(Date.now() - m.t); }); }
   else if (m.type === 'end') next(async () => { const s = session; session = null; say('end', s ? { marks: await s.end(), pace: heard ? worked / heard : 0, lag: lag() } : null); });
 };
