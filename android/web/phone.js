@@ -144,7 +144,7 @@ function voices1(then = (p) => put(p)) {
 { const was = pick; pick = (n, open = true) => was(n, open && !Test.can); }
 // The recitation test ends when the app is left. Where Android keeps the microphone shut, there is a way to its switch.
 waqfa.on('pause', () => { if (['hear', 'fix'].includes(Test.state)) Test.end(); });
-{ const was = Test.show; Test.show = () => { was(); const b = $('qTest'); if (b && !Test.state && Test.note === L.t('tMicOff')) b.querySelector('.says').after(act(L.t('usAbout'), () => waqfa.home('allow', 'about'))); }; }
+{ const was = Test.show; Test.show = () => { was(); const b = $('qTest'); if (b && !Test.state && Test.note === L.t('tMicOff')) b.classList.add('shut'), b.querySelector('.says').after(act(L.t('usAbout'), () => waqfa.home('allow', 'about'))); }; }
 waqfa.on('adhan', () => { if (info?.setup) { if (stepN === 2) setup(); } else if (tab === 'settings' && part === 'adhan' && !trial) again(); });
 function placeBox() {
   const s = info.settings, m = el('p', { className: 'soft', role: 'status' }, s.city === 'Custom' ? `${L.t('placeIs')}: ${s.lat}, ${s.lon}` : '');

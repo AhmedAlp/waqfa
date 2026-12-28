@@ -2,6 +2,9 @@
 // The phone's version of src/hear.js: gets the model once, and runs the worker that listens while the microphone is on.
 const { names, read, keep, sum, get } = require('./store'), models = require('../../src/content/hear.json'), size = models.files.reduce((a, f) => a + f.size, 0), PIECE = 1 << 20;
 const place = (f) => `hear/${f.name}`, own = async (p, how) => { const r = await fetch(`hear/${p}`); if (!r.ok) throw Error(p); return r[how](); };
+// A part that runs beside the page is handed over as text: Android's web view does not promise to ask the app for such files.
+const script = async (p) => { const r = await fetch(p); if (!r.ok) throw Error(p); return URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); };
+if (globalThis.AudioWorklet) { const was = AudioWorklet.prototype.addModule; AudioWorklet.prototype.addModule = async function (p) { const u = await script(p); try { return await was.call(this, u); } finally { URL.revokeObjectURL(u); } }; }
 module.exports = (say) => {
   let worker = null, getting = null, ending = null, asked = 0, turn = 0; const asks = new Map();
   const whole = async () => { const k = await names(); return models.files.every((f) => k.has(place(f))); };
@@ -14,8 +17,8 @@ module.exports = (say) => {
   function stop() { turn++; drop(); const w = worker; worker = null; clearTimeout(ending); w?.terminate(); }
   async function start(from, to, hint) {
     if (!(await whole())) return false; stop(); const me = turn;
-    const [model, wasm, reference, phrases] = await Promise.all([read(place(models.files[0])), own('ort.wasm', 'arrayBuffer'), own('ref.json', 'json'), own('phrases.json', 'json')]); if (me !== turn || !model) return false;
-    const w = (worker = new Worker('hear/worker.js', { type: 'module' }));
+    const [code, model, wasm, reference, phrases] = await Promise.all([script('hear/worker.js'), read(place(models.files[0])), own('ort.wasm', 'arrayBuffer'), own('ref.json', 'json'), own('phrases.json', 'json')]); if (me !== turn || !model) return false;
+    const w = (worker = new Worker(code, { type: 'module' }));
     w.onmessage = ({ data: m }) => { if (w !== worker) return; if (m.type === 'places') { asks.get(m.v.id)?.(m.v.at); asks.delete(m.v.id); return; } if (m.type === 'failed') console.warn(`hear: ${m.v}`); if (m.type === 'end' || m.type === 'failed') stop(); say(m.type, m.v); };
     w.onerror = (e) => { if (w !== worker) return; console.warn(`hear: ${e.message}`); stop(); say('failed', 'worker'); };
     const bytes = new Uint8Array(model); w.postMessage({ type: 'load', files: { model: bytes, wasm: new Uint8Array(wasm), reference, phrases } }, [bytes.buffer, wasm]); w.postMessage({ type: 'start', from, to, hint }); return true;

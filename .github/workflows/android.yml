@@ -20,6 +20,8 @@ jobs:
       - run: node scripts/make-android.js
       - name: Walk through the pages in a window of a phone's size
         run: CHROME=$(which google-chrome) node scripts/e2e-phone.js shots
+      - name: Recite from memory, with the real model and a reciter's recordings
+        run: NET=1 ONLY=recite CHROME=$(which google-chrome) node scripts/e2e-phone.js shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: phone-pages, path: shots }

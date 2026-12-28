@@ -4,7 +4,7 @@ def key = System.getenv('WAQFA_KEYSTORE')
 android {
   namespace 'app.waqfa.phone'
   compileSdk 36
-  defaultConfig { applicationId 'app.waqfa.phone'; minSdk 29; targetSdk 36; versionCode((System.getenv('WAQFA_CODE') ?: '6') as int); versionName(System.getenv('WAQFA_NAME') ?: '0.4.0') }
+  defaultConfig { applicationId 'app.waqfa.phone'; minSdk 29; targetSdk 36; versionCode((System.getenv('WAQFA_CODE') ?: '7') as int); versionName(System.getenv('WAQFA_NAME') ?: '0.5.0') }
   signingConfigs { if (key) own { storeFile file(key); storePassword System.getenv('WAQFA_KEYPASS'); keyAlias 'waqfa'; keyPassword System.getenv('WAQFA_KEYPASS') } }
   buildTypes { release { minifyEnabled false; signingConfig key ? signingConfigs.own : signingConfigs.debug } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

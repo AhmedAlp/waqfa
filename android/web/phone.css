@@ -99,3 +99,4 @@ main>section>h2{margin:24px 0 8px}main>section.card>h2{margin:0 0 8px}main>secti
 .slim #qTest{width:calc(100% - 16px);margin:0 8px 6px;border-radius:22px;padding:7px 10px;gap:8px 10px;color:var(--ink);flex:none;font-size:14.5px}.slim #qTest .says{flex:1 1 120px}.slim #qTest.off .opt{flex:1 1 100%;justify-content:space-between;margin:0}.slim #qTest progress{flex:1}
 .lf-view{display:flex}.lf-view button{flex:1}.sheet .papers{display:flex;gap:10px}.sheet .paper{width:34px;height:34px;min-height:0}.lf-size{display:flex;gap:8px}.lf-go{margin-top:12px}
 .lf-top{display:flex;gap:8px;align-items:center}.lf-top .q-tabs{flex:1;display:flex}.lf-top .ib{flex:none}
+.slim #qTest.shut .says{flex-basis:100%;order:-1}

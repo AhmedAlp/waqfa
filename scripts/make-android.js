@@ -1,7 +1,7 @@
 'use strict';
 // Makes the pages of the Android app from those of the PC: node scripts/make-android.js. The result goes to android/build-web, which Gradle packs into the app.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), at = (...p) => path.join(root, ...p), out = at('android/build-web/web');
-const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:";
+const CSP = "default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:";
 const VIEW = '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">';
 
 // The same soft bell as Sounds.play('lock') in src/ui/sound.js, for when the page is not open.
