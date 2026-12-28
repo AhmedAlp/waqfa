@@ -61,7 +61,7 @@ final class Web {
     String p = u.getPath() == null ? "" : u.getPath().substring(1);
     if (p.contains("..")) return none(403);
     try {
-      if (p.equals("net")) return fetch(u.getQueryParameter("u"), r.getRequestHeaders().get("Range"));
+      if (p.equals("net")) return fetch(u.getQueryParameter("u"), u.getQueryParameter("r"));
       if (p.startsWith("icon/")) return new WebResourceResponse("image/png", null, Usage.icon(c, p.substring(5)));
       InputStream in = p.startsWith("own/") ? new FileInputStream(new File(c.getFilesDir(), p)) : c.getAssets().open("web/" + p);
       String t = TYPES.getOrDefault(p.substring(p.lastIndexOf('.') + 1), "application/octet-stream");
@@ -78,12 +78,13 @@ final class Web {
     h.setReadTimeout(30000);
     h.setInstanceFollowRedirects(false);
     h.setRequestProperty("User-Agent", "Mozilla/5.0");
+    if (range != null && !range.matches("bytes=\\d+-\\d+")) return none(400);
     if (range != null) h.setRequestProperty("Range", range);
     int code = h.getResponseCode();
     if (code != 200 && code != 206) { h.disconnect(); return none(code >= 400 ? code : 502); }
     Map<String, String> head = new HashMap<>();
     head.put("Cache-Control", "no-store");
-    return new WebResourceResponse("application/octet-stream", null, code, "ok", head, h.getInputStream());
+    return new WebResourceResponse("application/octet-stream", null, 200, "ok", head, h.getInputStream());
   }
 
   /** What both pages may ask of the phone. */
