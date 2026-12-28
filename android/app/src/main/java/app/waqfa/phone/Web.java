@@ -26,7 +26,7 @@ import java.util.Set;
 final class Web {
   static final String HOME = "https://waqfa.invalid/";
   // The only places the pages may read from: fonts of the mushaf, recitations, tafsir. Nothing is ever sent there but the address of the file.
-  private static final Set<String> SOURCES = Set.of("cdn.jsdelivr.net", "cdn.islamic.network", "everyayah.com", "www.mp3quran.net", "cdn.mp3quran.net", "api.alquran.cloud", "quran-tafsir.net", "raw.githubusercontent.com");
+  private static final Set<String> SOURCES = Set.of("cdn.jsdelivr.net", "cdn.islamic.network", "everyayah.com", "www.mp3quran.net", "cdn.mp3quran.net", "api.alquran.cloud", "quran-tafsir.net", "raw.githubusercontent.com", "tilawa.dev");
   private static final Map<String, String> TYPES = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json", "svg", "image/svg+xml", "jpg", "image/jpeg", "png", "image/png", "woff2", "font/woff2", "mp3", "audio/mpeg");
 
   @SuppressLint("SetJavaScriptEnabled")

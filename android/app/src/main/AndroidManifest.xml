@@ -11,6 +11,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <!-- The recitation test listens on the phone itself. Nothing is recorded or sent. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
   <!-- The time spent in each app, for the person who has it. It stays on the phone. -->
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
@@ -23,6 +26,7 @@
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-feature android:name="android.hardware.location" android:required="false"/>
+  <uses-feature android:name="android.hardware.microphone" android:required="false"/>
   <!-- Nothing leaves the phone: no cloud backup of the records either. -->
   <application android:name=".App" android:label="Waqfa" android:icon="@mipmap/icon" android:theme="@style/Waqfa" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup" android:usesCleartextTraffic="false">
     <!-- Android's web view sends no notes about its use to Google from this app. -->

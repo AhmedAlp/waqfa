@@ -33,7 +33,7 @@ void drawn;
 // The pages of the PC get a way back above them.
 function frame() { if (SUB.includes(tab) && tab !== 'settings' && !$('view').querySelector(':scope > .sub')) { const o = $('view').querySelector(':scope > .head h1'); $('view').prepend(backHead(title(tab))); o?.closest('.head').classList.add('gone'); } }
 for (const name of ['stats', 'week', 'calendar', 'owed', 'focus', 'scenes']) { const fn = globalThis[name]; globalThis[name] = async (...a) => { await fn(...a); if (tab === name || (name === 'week' && tab === 'stats')) { frame(); if (name === 'scenes') ownPhoto(); } }; }
-const isDark = () => document.body.classList.contains('setup') || tab === 'today' || info?.settings.theme === 'dark' || (info?.settings.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+const isDark = () => document.body.classList.contains('setup') || tab === 'today' || (tab === 'quran' && document.querySelector('.book.night')) || (!(tab === 'quran' && document.querySelector('.book')) && (info?.settings.theme === 'dark' || (info?.settings.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 const bars = () => Phone.bars(!isDark(), fullOn);
 { const was = setLang; setLang = (c) => { L = I18N.lang(c); NAME = L.p; MARK = L.mark; document.documentElement.lang = c; document.documentElement.dir = L.dir; $('askNo').textContent = L.t('cancel'); $('askL').textContent = L.t('password'); }; void was; }
 const scheme = () => { document.documentElement.style.colorScheme = { light: 'light', dark: 'dark' }[info?.settings.theme] || 'light dark'; };
@@ -140,7 +140,11 @@ function voices1(then = (p) => put(p)) {
   return el('div', { className: 'vas' }, ...p.adhans.map((a) => row1(a.name, a.file, s.adhanFile === a.file && !a.here ? L.t(p.adhan.failed === a.id ? 'adhanFail' : 'adhanLoad') : '', () => waqfa.home('adhanGet', a.id), () => { waqfa.home('adhanGet', a.id); then({ adhanFile: a.file, adhanName: '' }); }, s.adhanFile === a.file)), own ? row1(s.adhanName || L.t('adhanOwn'), s.adhanFile, L.t('adhanOwn'), async () => true, () => {}, true) : null,
     act(L.t('adhanAdd'), async () => { const r = await waqfa.home('adhanPick', 'all'); if (r) then({ adhanFile: r.file, adhanName: r.name }); }, 'link'));
 }
-Object.defineProperty(Test, 'can', { value: false }); // the recitation test listens with a part that only the PC has so far
+// While the verses are hidden a tap only chooses the verse to recite from: the panel would lie over the page and the microphone.
+{ const was = pick; pick = (n, open = true) => was(n, open && !Test.can); }
+// The recitation test ends when the app is left. Where Android keeps the microphone shut, there is a way to its switch.
+waqfa.on('pause', () => { if (['hear', 'fix'].includes(Test.state)) Test.end(); });
+{ const was = Test.show; Test.show = () => { was(); const b = $('qTest'); if (b && !Test.state && Test.note === L.t('tMicOff')) b.querySelector('.says').after(act(L.t('usAbout'), () => waqfa.home('allow', 'about'))); }; }
 waqfa.on('adhan', () => { if (info?.setup) { if (stepN === 2) setup(); } else if (tab === 'settings' && part === 'adhan' && !trial) again(); });
 function placeBox() {
   const s = info.settings, m = el('p', { className: 'soft', role: 'status' }, s.city === 'Custom' ? `${L.t('placeIs')}: ${s.lat}, ${s.lon}` : '');

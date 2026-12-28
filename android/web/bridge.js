@@ -115,6 +115,7 @@ globalThis.phoneEvent = (what, value) => {
   if (what === 'update') return tell('changed', 'update'); if (what === 'tab') return tell('ask', `tab:${value}`); if (what === 'recite') return tell('hush', { stop: true }); tell(what, value);
 };
 
+const hear = require('./hear')((type, v) => { if (type === 'end' || type === 'failed') Phone.awake(false); tell('hear', { type, v }); });
 const home = {
   info() {
     const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
@@ -168,6 +169,15 @@ const home = {
   async verseCopy(n) { const m = await quranFinder(); if (!m.ok(n)) return false; const v = verseView(m, n, await meaning()), s = m.book.surahs[v.s - 1]; Phone.copy([v.ar, v.tr, `${L().code === 'ar' ? s.ar : s[L().code]} ${v.s}:${v.a}`].filter(Boolean).join('\n')); return true; },
   async tafsir(n, id) { const m = await quranFinder(); if (!m.ok(n)) return null; const v = verseView(m, n); return books.tafsir(v.s, v.a, v.count, id); },
   async recite(n, id) { const m = await quranFinder(); return m.ok(n) ? books.recite(n, id, m.keys[n], m.book.surahs[m.keys[n][0] - 1].count) : null; },
+  // The recitation from memory. The screen stays on while the microphone is open, and nothing that is heard is kept or sent.
+  hearHave: () => hear.have(),
+  hearGet: () => hear.get(),
+  async hearStart(from, to, hint) { const m = await quranFinder(); if (!m.ok(from) || !m.ok(to) || from > to || to - from > 400 || (hint != null && !m.ok(hint)) || Phone.quiet()) return false; const on = await hear.start(from, to, hint); if (on) Phone.awake(true); return on; },
+  hearSound: (x) => { hear.sound(x); },
+  async hearWords(n, x, basmala) { return (await quranFinder()).ok(n) && x.length <= 16000 * 600 ? hear.words(n, x, !!basmala) : null; },
+  hearGap: () => { hear.go(); },
+  hearEnd: () => { hear.end(); },
+  hearStop: () => { hear.stop(); Phone.awake(false); },
   reciting(on) { reciting = !!on; Phone.reciting(reciting, L().t('reciteN'), L().t('stopNow')); return reciting; },
   async quranFind(q) { if (typeof q !== 'string') return null; const m = await quranFinder(), tr = await meaning(), r = m.find(q, tr); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(m, h.n, tr) })) }; },
   async quranMarks() { const m = await quranFinder(), tr = await meaning(), all = { ...data.quran.marks, ...data.quran.notes }; return Object.keys(all).map((k) => { const n = m.at(...k.split(':').map(Number)); return n < 0 ? null : { ...verseView(m, n, tr), colour: data.quran.marks?.[k] || '', note: data.quran.notes?.[k] || '' }; }).filter(Boolean).sort((a, b) => a.n - b.n); },

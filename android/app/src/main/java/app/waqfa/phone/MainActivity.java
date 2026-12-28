@@ -31,7 +31,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  private static final int NOTIFY = 1, PLACE = 2, PICK = 3, SAVE = 4, MOST = 30 * 1024 * 1024;
+  private static final int NOTIFY = 1, PLACE = 2, PICK = 3, SAVE = 4, MIC = 5, MOST = 30 * 1024 * 1024;
   private static MainActivity me;
   private WebView page;
   private String tab = "", picking = "", writing = "";
@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
   private void open() {
     ready = false;
     page = Web.make(this, new Bridge(this), () -> runOnUiThread(this::recreate));
+    page.setWebChromeClient(new android.webkit.WebChromeClient() { @Override public void onPermissionRequest(android.webkit.PermissionRequest r) { runOnUiThread(() -> listen(r)); } });
     setContentView(page);
     page.setOnApplyWindowInsetsListener((v, in) -> { bars(in); return in; });
     page.loadUrl(Web.HOME + "home.html");
@@ -97,12 +98,24 @@ public class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     super.onRequestPermissionsResult(code, p, r);
     boolean yes = r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED;
+    if (code == MIC) { android.webkit.PermissionRequest m = mic; mic = null; if (m != null) { if (yes) m.grant(new String[] {android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else m.deny(); } return; }
     if (code == PLACE) { if (yes) place(); else tell("place", ""); return; }
     if (code == NOTIFY && !yes && !shouldShowRequestPermissionRationale(p.length > 0 ? p[0] : "")) go(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     tell("resume", "");
   }
 
   private void go(Intent i) { try { startActivity(i); } catch (android.content.ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }
+
+  // The microphone, for the recitation test only and only while the person has it on. Android asks once.
+  private android.webkit.PermissionRequest mic;
+  private void listen(android.webkit.PermissionRequest r) {
+    String sound = android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE;
+    if (!Web.HOME.startsWith(r.getOrigin().toString()) || r.getResources().length != 1 || !sound.equals(r.getResources()[0])) { r.deny(); return; }
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[] {sound}); return; }
+    if (mic != null) mic.deny();
+    mic = r;
+    requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MIC);
+  }
 
   // The place is asked once, rounded to about a kilometre, and stays on the phone.
   @SuppressWarnings({"deprecation", "MissingPermission"})
