@@ -3,10 +3,10 @@ import fs from 'node:fs'; import os from 'node:os'; import { fileURLToPath } fro
 const port = process.parentPort, inside = (p) => fileURLToPath(new URL(`../../node_modules/${p}`, import.meta.url)), json = (f) => JSON.parse(fs.readFileSync(f, 'utf8')), say = (type, v) => port.postMessage({ type, v });
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
 let session = null, queue = Promise.resolve(), waiting = 0; const next = (fn) => (queue = queue.then(fn).catch((e) => say('failed', String(e?.message || e))));
-let engine; next(async () => { const { load } = await import('./engine.mjs'), [model, verifier] = process.argv.slice(2); engine = await load({ model: new Uint8Array(fs.readFileSync(model)), verifier: new Uint8Array(fs.readFileSync(verifier)), wasm: fs.readFileSync(inside('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm')), reference: json(inside('@tilawa/core/assets/ref-v6-45.json')), phrases: json(inside('@tilawa/core/assets/phrases-v1.json')) }); say('ready', process.memoryUsage().rss); });
+let engine; next(async () => { const { load } = await import('./engine.mjs'), [model] = process.argv.slice(2); engine = await load({ model: new Uint8Array(fs.readFileSync(model)), wasm: fs.readFileSync(inside('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm')), reference: json(inside('@tilawa/core/assets/ref-v6-45.json')), phrases: json(inside('@tilawa/core/assets/phrases-v1.json')) }); say('ready', process.memoryUsage().rss); });
 port.on('message', ({ data: m }) => {
-  if (m.type === 'start') next(async () => { await session?.end(); session = engine.start(m.from, m.to, (v) => say('marks', v)); say('started'); });
-  else if (m.type === 'gap') next(() => session?.gap());
+  if (m.type === 'start') next(async () => { await session?.end(); session = engine.start(m.from, m.to, m.hint, (v) => say('marks', v)); say('started'); });
+  else if (m.type === 'go') next(() => session?.go());
   // The words of a recording. It is done in pieces between the sounds of the microphone.
   else if (m.type === 'places') next(() => { engine.places(m.v, m.n, m.basmala, (fn) => new Promise((yes, no) => next(() => fn().then(yes, no)))).catch(() => null).then((at) => say('places', { id: m.id, at })); });
   // On a PC that cannot keep up, sound older than half a minute would only make the marks later and later.
