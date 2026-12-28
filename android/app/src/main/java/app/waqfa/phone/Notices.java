@@ -35,7 +35,7 @@ final class Notices {
       v.setOnClickPendingIntent(R.id.stop, AlarmReceiver.press(c, "stop", key));
       b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(v).setCustomBigContentView(v).setCustomHeadsUpContentView(v);
     }
-    if (sounding) b.addAction(act(c, "stop", "stop", key)); else if (real) b.addAction(act(c, "mosque", "mosque", key)).addAction(act(c, "home", "home", key));
+    if (!sounding && real) b.addAction(act(c, "mosque", "mosque", key)).addAction(act(c, "home", "home", key));
     if (real && !(p.optBoolean("lock") && android.provider.Settings.canDrawOverlays(c))) b.addAction(act(c, "later", "later", key)); // the lock has its own button, which counts
     long left = p.optLong("end") - System.currentTimeMillis();
     if (left > 0) b.setTimeoutAfter(left);
