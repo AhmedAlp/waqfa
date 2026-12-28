@@ -12,7 +12,7 @@ const timed = async (fn) => { const t = performance.now(); try { return await fn
 const lag = () => { const x = lags.sort((a, b) => a - b); return x.length ? [0.5, 0.9, 1].map((p) => x[Math.min(x.length - 1, Math.floor(p * x.length))] - x[0]) : null; };
 onmessage = ({ data: m }) => {
   if (m.type === 'load') next(async () => { engine = await load(m.files); say('ready'); });
-  else if (m.type === 'start') next(() => { session = engine.start(m.from, m.to, m.hint, (v) => say('marks', v)); say('started'); });
+  else if (m.type === 'start') next(() => { lags.length = 0; worked = heard = 0; session = engine.start(m.from, m.to, m.hint, (v) => say('marks', v)); say('started'); });
   else if (m.type === 'go') next(() => session?.go());
   else if (m.type === 'jump') next(() => session?.jump(m.n));
   // The words of a recording. It is done in pieces between the sounds of the microphone.

@@ -108,7 +108,7 @@ const waiting = {}; const answer = (what, fn) => new Promise((yes) => { waiting[
 const settle = (what, v) => { const f = waiting[what]; delete waiting[what]; f?.(v); };
 let full = false, reciting = false;
 globalThis.phoneEvent = (what, value) => {
-  if (what === 'pause') opened = false;
+  if (what === 'pause') { opened = false; hear.cold(); }
   if (what === 'place') return settle('place', value ? value.split(',').map(Number) : null);
   if (what === 'picked') { const i = value.indexOf('\n'); return settle(value.slice(0, i), value.slice(i + 1)); }
   if (what === 'changed' || what === 'resume') { if (data.settings.started) { change(() => {}); publish(); if (what === 'resume') { needVoices(); if (chosenAdhan()) getAdhan(chosenAdhan().id); } } return tell('changed', what); }
@@ -180,6 +180,7 @@ const home = {
   hearGap: () => { hear.go(); },
   hearJump: (n) => { hear.jump(n); },
   hearEnd: () => { hear.end(); },
+  hearWarm: () => { hear.warm(); },
   hearStop: () => { hear.stop(); Phone.awake(false); },
   reciting(on) { reciting = !!on; Phone.reciting(reciting, L().t('reciteN'), L().t('stopNow')); return reciting; },
   async quranFind(q) { if (typeof q !== 'string') return null; const m = await quranFinder(), tr = await meaning(), r = m.find(q, tr); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(m, h.n, tr) })) }; },

@@ -26,7 +26,7 @@ export function text(reference, phrases) {
 // For the second listening: how many seconds before the doubt it begins, how much sound before that it needs, and how strong a doubt starts it.
 const BEFORE = 0.8, LEAD = 0.4, DOUBT = 1, LONG = 4, QUICK = 80; // ms for a third of a second of sound
 
-// files: { model, wasm } as bytes, { reference, phrases } as objects.
+// files: { model, wasm } as bytes, { reference, phrases } as objects. quick: another measure than QUICK, for a phone, which has the page to draw as well.
 export async function load(files) {
   Object.assign(ort.env.wasm, { numThreads: 1, wasmBinary: files.wasm }); ort.env.logLevel = 'error';
   const tier = MODEL_REGISTRY.tiers.find((t) => t.tier === 'lite'), backend = await ortBackend(ort, files.model, 'web', { executionProviders: ['wasm'], intraOpNumThreads: 1 }), reference = loadReferenceIndex(files.reference), quran = text(reference, files.phrases); let known = null; const find = (s, part) => (known ??= new place.Places(quran.words.map((w) => w.forms[0] || ''))).find(s, part);
@@ -81,7 +81,7 @@ export async function load(files) {
         keep(samples); if (second) await more(samples); const t = performance.now(), got = await now.ear.pushAudio(samples, 16000); if (got.length) cost += ((performance.now() - t) / got.length - cost) / 8; deal(got);
         if (suspect) return again(); if (held || f.state !== 'on') return void (second = null); const old = second && (begin(f.trace()).at - second.from) / 16000 > LONG;
         // A quick computer lets a second ear run along all the time, and begins it anew every few seconds. A slow one waits for a doubt.
-        if (f.unsure ? !second && f.unsure >= DOUBT : cost < QUICK ? !second || old : (second = null)) await recheck(f.trace());
+        if (f.unsure ? !second && f.unsure >= DOUBT : cost < (files.quick ?? QUICK) ? !second || old : (second = null)) await recheck(f.trace());
       };
       fresh(follower()); if (hint == null) f.begin(starts); else { f.jump(first[hint]); m.from(hint); }
       return {
