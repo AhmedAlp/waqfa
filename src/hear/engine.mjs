@@ -68,6 +68,8 @@ export async function load(files) {
         async push(samples) { if (held || over) return; keep(samples); deal(await ear.pushAudio(samples, 16000)); if (suspect) await again(); },
         // Listens again after a mistake. What was said in between does not count.
         go() { if (!held) return; held = false; tape = []; doubts = []; fresh(); f.resume(); },
+        // Goes on at verse n, counted from 0, whatever was heard before.
+        jump(n) { held = false; suspect = null; tape = []; doubts = []; kept = []; fresh(); f = follower(); f.jump(first[n]); m.jump(n); show(m.view()); },
         async end() { if (!held) await this.push(new Float32Array(9600)); over = true; if (!held) { deal(await ear.end()); if (suspect) await again(); } const v = m.view(); show(v); return v; },
       };
     },

@@ -198,6 +198,11 @@ test('marks say what was right, wrong and left out in each verse', () => {
   v = run(0, 1, { kind: 'wrong', word: 2 }, 2, 3, 4); assert.equal(marks(v), 'bg---'); assert.deepEqual([v.verses[0].wrong, v.fix.a, v.fix.b, v.fix.kind], [[3], 3, 3, 'wrong']); v = run(0, 1, { kind: 'wrong', word: 2 }, 4); assert.equal(marks(v), 'bg---', 'what was said along with the reciter is no mistake'); assert.deepEqual(v.verses[1].free, [1]);
   assert.equal(run(0, { kind: 'wrong', word: 5 }).fix.b, 3); assert.deepEqual(run(0, 1, 2, { kind: 'wrong', word: 3, place: 10 }).fix, { id: 1, n: 1, a: 1, b: 2, kind: 'other', other: 4 });
 });
+test('a click on a verse moves the test there, forward or back', () => {
+  const { Marks } = require('../src/hear/marks'), m = new Marks([3, 2, 3, 2, 3]), say = (...l) => l.forEach((w) => m.event({ type: 'word', word: w })), marks = () => [0, 1, 2, 3, 4].map((n) => m.view().verses[n]?.mark?.[0] || '-').join('');
+  say(0, 1, 2); m.event({ type: 'mistake', kind: 'wrong', word: 3 }); m.jump(3); assert.deepEqual([m.view().here, m.view().fix, m.view().jumps], [[3, 1], null, 1]); say(8, 9); assert.equal(marks(), 'gb-g-', 'what was jumped over is not judged'); m.jump(1); assert.equal(marks(), 'g----', 'it starts over there');
+  const x = follow(); x.say(all.slice(0, 4).join('')); x.f.jump(10); assert.equal(told(x.say(all.slice(10).join(''), 30)), '10 11 12'); x.f.jump(3); assert.equal(told(x.say(all.slice(3, 8).join(''), 30)), '3 4 5 6 7');
+});
 test('sounds are found where they are in the text, and only if that is one place', () => {
   const { Places } = require('../src/hear/place'), p = new Places(all); assert.equal(p.find('hasatikalumi').word, 5); assert.equal(p.find('hasatukalumi').word, 5, 'one sound may differ'); assert.equal(p.find('gugugugugugu'), null); assert.equal(new Places([...all, ...all]).find('hasatikalumi'), null);
 });
@@ -405,7 +410,7 @@ test('messages ahead: nothing for what is done, suhoor and iftar on fasting days
 });
 
 test('phone: every question the pages ask has an answer in the bridge', () => {
-  const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, '..', ...p), /* the recitation test is not on the phone yet: phone.js hides it */ pc = new Set(['quit', 'breakNow', 'hearHave', 'hearGet', 'hearStart', 'hearSound', 'hearEnd', 'hearStop', 'hearWords', 'hearGap']), bridge = fs.readFileSync(at('android/web/bridge.js'), 'utf8'), asked = new Set();
+  const fs = require('fs'), path = require('path'), at = (...p) => path.join(__dirname, '..', ...p), /* the recitation test is not on the phone yet: phone.js hides it */ pc = new Set(['quit', 'breakNow', 'hearHave', 'hearGet', 'hearStart', 'hearSound', 'hearEnd', 'hearStop', 'hearWords', 'hearGap', 'hearJump']), bridge = fs.readFileSync(at('android/web/bridge.js'), 'utf8'), asked = new Set();
   for (const f of ['home', 'quran', 'test', 'pick', 'focus', 'owed', 'week']) for (const m of fs.readFileSync(at('src/ui', `${f}.js`), 'utf8').matchAll(/waqfa\.home\('(\w+)'/g)) asked.add(m[1]); for (const m of fs.readFileSync(at('android/web/phone.js'), 'utf8').matchAll(/waqfa\.home\('(\w+)'/g)) asked.add(m[1]);
   const lacks = [...asked].filter((n) => !new RegExp(`(^|[ ,{])(async )?${n}(:| ?\\()`, 'm').test(bridge)); assert.deepEqual(lacks.filter((n) => !pc.has(n)), []);
 });

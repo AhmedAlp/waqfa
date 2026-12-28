@@ -206,7 +206,7 @@ function paint() {
 // ---- one verse ----
 async function pick(n, open = true) {
   if (n == null) { Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; paint(); return panel(); }
-  if (!shows(n)) return goVerse(n, open);
+  if (!shows(n)) return goVerse(n, open); if (Test.hearing) return Test.jump(n);
   Q.sel = n; Q.open.add(n); paint(); document.querySelector('.book .sel')?.scrollIntoView({ block: 'nearest' }); if (!Play.on) player();
   if (open) { if (Q.panel !== 'verse') Q.back = Q.panel; Q.panel = 'verse'; panel(); }
 }

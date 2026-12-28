@@ -120,6 +120,8 @@ class Follow {
   pre0(x) { let h = x.h; while (h?.p) h = h.p; return h ? h.c : 0; }
   // Listens again after a mistake, when what was heard in between does not count.
   resume() { this.last = this.quiet = 0; this.at = this.due[0]; this.again(...this.due); }
+  // The person said where to go on: at word w.
+  jump(w) { this.said = ''; this.total = this.time = 0; this.due = [w, w + 1]; this.resume(); }
   again(w, to = w + 1) {
     this.sure = this.total;
     const s = [[w, 0]], n = this.words.length; for (let v = w + 1; v <= Math.min(w + 4, n - 1); v++) s.push([v, v === w + 1 ? 0.5 : 2]); for (let v = w - 1; v >= Math.max(0, w - BACK); v--) s.push([v, this.words[v].first ? 1 : 2.5]); for (let v = Math.max(to, w + 5); v <= Math.min(to + 12, n - 1); v++) s.push([v, 2.5]);
