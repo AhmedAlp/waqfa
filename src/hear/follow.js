@@ -12,7 +12,7 @@ const LIST = 60, BACK = 30;
 class Follow {
   // tokens: the sounds of the model from 1 on, 0 is none. words[i] = { forms: ways to say it, first: whether a verse begins with it }. phrases: what may be said before the beginning.
   constructor(tokens, words, phrases = []) {
-    this.ids = new Map([...tokens].map((t, i) => [t, i + 1])); this.size = this.ids.size + 1; this.none = this.ids.get('§') ?? -1; this.soft = new Set([...VOWEL].map((v) => this.ids.get(v))); const id = (t) => this.ids.get(t); this.weak = id('ظ');
+    this.ids = new Map([...tokens].map((t, i) => [t, i + 1])); this.size = this.ids.size + 1; this.none = this.ids.get('§') ?? -1; this.soft = new Set([...VOWEL].map((v) => this.ids.get(v))); const id = (t) => this.ids.get(t); this.weak = [id('ظ'), id('ء')];
     // What the model may hear for a sound of the text, and what that costs.
     this.like = Array.from({ length: this.size }, (_, i) => [[i, 0]]); const pair = (list, c) => { for (const [a, b] of list) if (id(a) && id(b)) { this.like[id(a)].push([id(b), c]); this.like[id(b)].push([id(a), c]); } }; pair(SAME, 0); pair(LENGTH, P.length); pair(NEAR, P.near);
     this.tokens = tokens; this.words = words; let first = 0; this.verse = words.map((w, i) => (w.first ? (first = i) : first)); this.phrases = phrases.map((p) => this.code(p)); this.coded = new Map(); this.price = new Float64Array(this.size); this.when = []; this.state = 'off';
@@ -38,7 +38,7 @@ class Follow {
   }
   // Where a reading begins, and what the beginning cost.
   root(c) { return { kind: 'root', c, n: this.total, p: null }; }
-  loss(k) { return this.soft.has(k) ? P.lostVowel : k === this.weak ? 2 : P.lost; } // the model often misses a ظ
+  loss(k) { return this.soft.has(k) ? P.lostVowel : this.weak.includes(k) ? 2 : P.lost; } // the model often misses a ظ, and a breath or a click hides a hamza
   // Sounds of the text that were not heard.
   drop(r) { const { f, Bc, Bh, Be, Lc, Lh, Le } = r; for (let j = 1; j <= f.length; j++) { const l = Lc[j - 1] < Bc[j - 1], c = (l ? Lc[j - 1] : Bc[j - 1]) + this.loss(f[j - 1]); if (c < Bc[j]) { Bc[j] = c; Bh[j] = l ? Lh[j - 1] : Bh[j - 1]; Be[j] = l ? Le[j - 1] : Be[j - 1]; } } }
   enter(w, c, h, e) {
@@ -119,8 +119,8 @@ class Follow {
   }
   // Says what was wrong, and waits: at the word that was due, at an earlier one, or where the person has got to.
   // Whoever went on while the reciter spoke is heard from the middle of a word further on. That first word is let pass.
-  // A word that was right stays right: something wrong after it belongs to the next one.
-  wrong(e) { if (e.w < this.at) e = { kind: 'odd', w: this.at }; if (this.over && e.w > this.due[0]) { this.over = false; if (e.w <= this.due[0] + 4 || this.verse[e.w] === this.verse[this.due[0]]) { this.again(e.w); return []; } e = { kind: 'odd', w: this.due[0] }; } const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.was = this.trace(); this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
+  // A word that was right stays right: something wrong after it belongs to the next one. Only where two verses begin alike, the first words may have been those of the later verse.
+  wrong(e) { if (e.w < this.at && !(e.kind === 'skip' && e.w === this.verse[this.at] && this.words[e.to].first)) e = { kind: 'odd', w: this.at }; if (this.over && e.w > this.due[0]) { this.over = false; if (e.w <= this.due[0] + 4 || this.verse[e.w] === this.verse[this.due[0]]) { this.again(e.w); return []; } e = { kind: 'odd', w: this.due[0] }; } const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.was = this.trace(); this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
   // What a second listening needs: the last right words with the time of their end, and where the listening began.
   trace() { return { ends: this.ends, open: [this.starts, this.opening, this.due0], over: this.over, due: this.due }; }
   // A second opinion on what comes after word v: goes over the last sounds without deciding anything.
