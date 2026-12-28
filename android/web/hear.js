@@ -25,6 +25,8 @@ module.exports = (say) => {
   }
   // The last words are still being judged when the microphone closes. If that takes too long, what is known by then stays.
   function end() { if (!worker) return; worker.postMessage({ type: 'end' }); const w = worker; ending = setTimeout(() => { if (w === worker) { stop(); say('end', null); } }, 20000); }
-  const words = (n, v, basmala) => new Promise((done) => { if (!worker) return done(null); asks.set(++asked, done); worker.postMessage({ type: 'places', id: asked, n, v, basmala }); });
-  return { have: async () => ({ have: await whole(), mb: Math.round(size / 1e6) }), get: fetchAll, start, sound: (x) => worker?.postMessage({ type: 'sound', v: x }), go: () => worker?.postMessage({ type: 'go' }), jump: (n) => worker?.postMessage({ type: 'jump', n }), end, stop, words };
+  // Where the words of a recording are is worked out once and kept, so that the next time costs nothing.
+  const words = async (n, v, basmala) => { const f = `hear/cuts/${n}-${v.length}`, had = await read(f).catch(() => null); if (had) try { return JSON.parse(new TextDecoder().decode(had)); } catch { /* worked out again */ } const at = await measure(n, v, basmala); if (at) keep(f, new TextEncoder().encode(JSON.stringify(at))).catch(() => {}); return at; };
+  const measure = (n, v, basmala) => new Promise((done) => { if (!worker) return done(null); asks.set(++asked, done); worker.postMessage({ type: 'places', id: asked, n, v, basmala }); });
+  return { have: async () => ({ have: await whole(), mb: Math.round(size / 1e6) }), get: fetchAll, start, sound: (x) => worker?.postMessage({ type: 'sound', v: x, t: Date.now() }), go: () => worker?.postMessage({ type: 'go' }), jump: (n) => worker?.postMessage({ type: 'jump', n }), end, stop, words };
 };
