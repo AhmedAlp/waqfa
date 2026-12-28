@@ -99,7 +99,7 @@ class Follow {
     for (let back; (back = sure.findLastIndex((x) => x.kind === 'back')) >= 0 && sure.length - back < 3; ) sure.length = back; return this.take(sure);
   }
   take(list) {
-    const out = []; for (const x of list) { if (x.done) continue; x.done = true; this.base = x; if (x.kind === 'back') { this.at = x.w; out.push({ type: 'back', word: x.w }); continue; } if (x.kind || x.w < this.at) continue; if (x.cost >= P.wrong) return [...out, ...this.wrong({ w: x.w, cost: x.cost })]; this.at = x.w + 1; this.sure = x.n; out.push({ type: 'word', word: x.w, t: this.time, cost: x.cost }); }
+    const out = []; for (const x of list) { if (x.done) continue; x.done = true; this.base = x; if (x.kind === 'back') { this.at = x.w; out.push({ type: 'back', word: x.w }); continue; } if (x.kind || x.w < this.at) continue; if (x.cost >= P.wrong) return [...out, ...this.wrong({ w: x.w, cost: x.cost })]; this.at = x.w + 1; this.over = false; this.sure = x.n; out.push({ type: 'word', word: x.w, t: this.time, cost: x.cost }); }
     return out;
   }
   mistake(e) {
@@ -109,7 +109,8 @@ class Follow {
     return [...out, ...this.wrong(due)];
   }
   // Says what was wrong, and waits: at the word that was due, at an earlier one, or where the person has got to.
-  wrong(e) { const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
+  // Whoever went on while the reciter spoke is heard from the middle of a word further on. That first word is let pass.
+  wrong(e) { if (this.over && e.w > this.due[0]) { this.over = false; this.again(e.w); return []; } const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
   // A second opinion on a mistake at word w: goes over the last sounds without deciding anything, begun at one of the words before it.
   look(w) { const s = [[w, 3]]; for (let v = w - 1; v >= Math.max(0, w - 14); v--) s.push([v, 0]); this.said = ''; this.total = this.sure = this.last = this.quiet = this.time = 0; this.at = w; this.state = 'look'; this.open(s); }
   // Then: can it be that all was right after all? If so, it goes on from here.
@@ -119,9 +120,9 @@ class Follow {
   }
   pre0(x) { let h = x.h; while (h?.p) h = h.p; return h ? h.c : 0; }
   // Listens again after a mistake, when what was heard in between does not count.
-  resume() { this.last = this.quiet = 0; this.at = this.due[0]; this.again(...this.due); }
+  resume() { this.last = this.quiet = 0; this.at = this.due[0]; this.over = true; this.again(...this.due); }
   // The person said where to go on: at word w.
-  jump(w) { this.said = ''; this.total = this.time = 0; this.due = [w, w + 1]; this.resume(); }
+  jump(w) { this.said = ''; this.total = this.time = 0; this.due = [w, w + 1]; this.resume(); this.over = false; }
   again(w, to = w + 1) {
     this.sure = this.total;
     const s = [[w, 0]], n = this.words.length; for (let v = w + 1; v <= Math.min(w + 4, n - 1); v++) s.push([v, v === w + 1 ? 0.5 : 2]); for (let v = w - 1; v >= Math.max(0, w - BACK); v--) s.push([v, this.words[v].first ? 1 : 2.5]); for (let v = Math.max(to, w + 5); v <= Math.min(to + 12, n - 1); v++) s.push([v, 2.5]);

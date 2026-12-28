@@ -117,6 +117,8 @@ globalThis.phoneEvent = (what, value) => {
 
 const hear = require('./hear')((type, v) => { if (type === 'end' || type === 'failed') Phone.awake(false); tell('hear', { type, v }); });
 const home = {
+  calling: () => !!Phone.calling?.(),
+  hushAdhan: () => Phone.hushAdhan?.(),
   info() {
     const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
     if (!s.started) return { setup: true, now: t, today: today(), times: at, lang: L().code, cities: Object.keys(CITIES), methods: METHODS, settings: s, phone, lockScene: lockScene() };

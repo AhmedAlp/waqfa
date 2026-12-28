@@ -100,6 +100,8 @@ final class Web {
     @JavascriptInterface public boolean has(String file) { return ok(file) && new File(c.getFilesDir(), "own/" + file).exists(); }
     @JavascriptInterface public boolean keep(String file, String base64) { return ok(file) && Store.write(c, "own/" + file, android.util.Base64.decode(base64, android.util.Base64.DEFAULT)); }
     @JavascriptInterface public String system() { return java.util.Locale.getDefault().getLanguage(); }
+    @JavascriptInterface public boolean calling() { return PrayerService.calling(); }
+    @JavascriptInterface public void hushAdhan() { PrayerService.hush(); }
     @JavascriptInterface public boolean quiet() { return Quiet.inCall(c) || Quiet.silenced(c); }
 
     /** A new plan: the alarms, the widget and the notifications follow it. */

@@ -185,6 +185,7 @@ test('a recitation is followed word by word, and no word counts before it was sa
 test('a wrong word, words left out and a verse left out are told apart, and it waits at the right place', () => {
   const upto = (n) => all.slice(0, n).join(''); let x = follow(); assert.match(told(x.say(`${upto(6)}dulufa${all[7]}${all[8]}`, 12)), / 5 wrong 6/); x.f.resume(); assert.equal(told(x.say(all.slice(6).join(''), 30)), '6 7 8 9 10 11 12');
   x = follow(); assert.match(told(x.say(upto(5) + all.slice(8, 11).join(''), 12)), / 4 skip 5>8$/); x.f.resume(); assert.equal(told(x.say(all.slice(5).join(''), 30)), '5 6 7 8 9 10 11 12');
+  x = follow(); x.say(upto(3) + all.slice(5, 8).join(''), 12); x.f.resume(); assert.equal(told(x.say(`dulufa${all.slice(6).join('')}`, 30)).replace(/^\d+ (?=6)/, ''), '6 7 8 9 10 11 12', 'the middle of a word further on, after the reciter spoke, is no mistake');
   x = follow(); assert.match(told(x.say(upto(3) + all.slice(4, 8).join(''), 12)), /^found 0 0 1 2 skip 3>4$/);
   x = follow(); assert.ok(!/wrong|skip/.test(told(x.say(`${upto(7)}`, 30)) + told(x.say(all.slice(5).join(''), 30))), 'to take a verse up again is no mistake');
 });

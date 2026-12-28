@@ -19,8 +19,9 @@ const goBack = (to) => (to === 'settings' ? ((part = ''), settings(), scrollTo(0
 // The back button of Android. True when there was something to go back from.
 globalThis.phoneBack = () => {
   const d = [...document.querySelectorAll('dialog[open]')].at(-1); if (d) { d.close(); return true; } if (!info || info.setup) return false;
-  if (document.body.classList.contains('full')) { waqfa.home('fullScreen', false); return true; }
+  if (tab === 'quran' && Leaf.open && Q.panel === 'verse') { small(); return true; }
   if (tab === 'quran' && (Q.sel != null || Q.side || Q.panel === 'find')) { Q.side = false; if (Q.panel === 'find') closeFind(); pick(null); bar(); return true; }
+  if (document.body.classList.contains('full')) { waqfa.home('fullScreen', false); return true; }
   if (tab === 'settings' && part) { goBack('settings'); return true; } if (SUB.includes(tab)) { open1('more'); return true; } if (tab !== 'today') { open1('today'); return true; } return false;
 };
 const drawn = render; let hour = '';
@@ -50,7 +51,7 @@ today = function () {
   const card = ask1 ? askCard(ask1, five.find((x) => x.name === ask1)) : null;
   $('view').replaceChildren(el('div', { className: 'hero' }, el('header', {}, el('p', {}, el('b', {}, L.date(d, { weekday: 'long', day: 'numeric', month: 'long' })), hijri(d, { day: 'numeric', month: 'long', year: 'numeric' })), el('button', { className: 'where', onclick: () => { tab = 'settings'; part = 'times'; refresh(); } }, ico('place'), where)),
     el('div', { className: 'count' }, el('h1', {}, late && info.next.name === 'fajr' ? L.t('tomorrowP') : info.next.title, el('time', {}, info.next.at)), left, info.fast.line ? el('p', { className: 'f-line1' }, info.fast.line) : null), el('div', { className: 'arcade' }, ...five.map(arc))),
-  el('div', { className: 'desk' }, trouble(), card, newer(), nextCard(), el('p', { className: 'sun soft' }, el('span', {}, `${NAME.sunrise} ${info.times.sunrise.at}`), now ? el('span', {}, L.t('endsAt', { p: info.current.title, at: clock(info.current.end) })) : ''), fastCard(), daysLine()));
+  el('div', { className: 'desk' }, trouble(), lockCard(), card, newer(), nextCard(), el('p', { className: 'sun soft' }, el('span', {}, `${NAME.sunrise} ${info.times.sunrise.at}`), now ? el('span', {}, L.t('endsAt', { p: info.current.title, at: clock(info.current.end) })) : ''), fastCard(), daysLine()));
 };
 function askCard(name, x) {
   const cur = kind(log[info.today]?.prayers[name]), set = async (v) => { await waqfa.home('mark', info.today, name, cur === v ? null : v); asking = null; refresh(); }, label = L.prayer(name, x.friday && info.settings.fridayPrayer), b = (k, cls) => { const n = el('button', { className: cls, onclick: () => set(k) }, k === 'mosque' || k === 'home' ? Widgets.icon(k) : null, MARK[k]); n.dataset.s = k; n.setAttribute('aria-pressed', cur === k); return n; };
@@ -59,6 +60,11 @@ function askCard(name, x) {
 // A new version is on the phone already. It goes in by itself when the app is left, or now.
 const newer = () => (info.update.status === 'ready' ? el('button', { className: 'card warn', id: 'newer', onclick: () => waqfa.home('update') }, el('span', {}, el('b', {}, L.t('updN', { v: info.update.version })), el('small', {}, L.t('updBar'))), el('span', { className: 'pill' }, L.t('updGo'))) : null);
 const trouble = () => { const p = info.phone, bad = p.notify === false ? 'notify' : p.exact === false ? 'exact' : info.settings.phoneLock && !p.overlay ? 'overlay' : ''; return bad ? el('button', { className: 'card warn', onclick: () => waqfa.home('allow', bad) }, el('span', {}, el('b', {}, L.t(bad === 'overlay' ? 'plock' : `p_${bad}`)), el('small', {}, L.t(bad === 'overlay' ? 'plockNo' : `p_${bad}L`))), el('span', { className: 'pill' }, L.t('allow'))) : null; };
+// The lock is off until the person turns it on. Said once on the first page, where it can be turned on or left so.
+const lockCard = () => (info.phone.locked || localStorage.lockNo || !Object.values(info.settings.adhanOn).some(Boolean) ? null : el('section', { className: 'card', id: 'lockCard' }, el('b', {}, L.t('plock')), el('p', { className: 'soft' }, L.t('lockAsk')), el('div', { className: 'btns' }, act(L.t('plockOn'), lockOn, 'main', 'lock'), act(L.t('lockNo'), () => { localStorage.lockNo = '1'; $('lockCard').remove(); }))));
+// While the adhan is heard, every page has a button that stops it.
+async function callBar() { const on = await waqfa.home('calling'), b = $('hush'); if (!on) return void b?.remove(); if (!b) document.body.append(el('button', { id: 'hush', className: 'main', onclick: () => { waqfa.home('hushAdhan'); $('hush').remove(); } }, L.t('hushA'))); }
+waqfa.on('call', callBar); waqfa.on('changed', callBar); callBar();
 const NAMEOF = (x) => (x.kind === 'prayer' ? L.prayer(x.name, x.friday && info.settings.fridayPrayer) : x.kind === 'adhkar' ? L.t(x.id === 'morning' ? 'dMorning' : 'dEvening') : x.kind === 'quran' ? L.t('t_quran', { a: x.have, b: x.goal }) : x.kind === 'kahf' ? L.t('t_kahf') : x.text);
 const openItem = (x) => { if (x.kind === 'adhkar') { dset = x.id; open1('adhkar'); } else if (x.kind === 'quran') open1('quran'); else if (x.kind === 'kahf') { tab = 'quran'; readKahf(); } else if (x.kind === 'prayer') { asking = x.name; tab = 'today'; refresh(); } else editTask(x); };
 // The one thing to do now, or the next one.

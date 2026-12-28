@@ -21,11 +21,20 @@ final class Notices {
 
   private static Notification.Action act(Context c, String word, String what, String id) { return new Notification.Action.Builder(null, Plan.words(c).optString(word), AlarmReceiver.press(c, what, id)).build(); }
 
-  /** The prayer: with a Stop button while the adhan is heard, then with the answers. */
+  /** The prayer: with a Stop button while the adhan is heard, in the small form too, then with the answers. Who takes it away silences the adhan. */
   static Notification prayer(Context c, JSONObject p, boolean sounding) {
     String key = p.optString("key");
     Notification.Builder b = base(c, App.PRAYER, p.optString("call"), p.optString("callText")).setCategory(Notification.CATEGORY_ALARM).setWhen(p.optLong("start")).setShowWhen(true).setOnlyAlertOnce(true).setContentIntent(open(c, "today"));
     boolean real = !key.equals("try");
+    b.setDeleteIntent(AlarmReceiver.press(c, "swept", key));
+    if (sounding) {
+      android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.call);
+      v.setTextViewText(R.id.title, p.optString("call"));
+      v.setTextViewText(R.id.text, p.optString("callText"));
+      v.setTextViewText(R.id.stop, Plan.words(c).optString("stop"));
+      v.setOnClickPendingIntent(R.id.stop, AlarmReceiver.press(c, "stop", key));
+      b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(v).setCustomBigContentView(v).setCustomHeadsUpContentView(v);
+    }
     if (sounding) b.addAction(act(c, "stop", "stop", key)); else if (real) b.addAction(act(c, "mosque", "mosque", key)).addAction(act(c, "home", "home", key));
     if (real && !(p.optBoolean("lock") && android.provider.Settings.canDrawOverlays(c))) b.addAction(act(c, "later", "later", key)); // the lock has its own button, which counts
     long left = p.optLong("end") - System.currentTimeMillis();

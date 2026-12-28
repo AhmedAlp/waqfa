@@ -31,7 +31,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         break;
       }
       case "quietapp": Watch.quiet(c, id); return;
-      case "stop": PrayerService.begin(c, "stop", id); break;
+      case "stop": case "swept": PrayerService.begin(c, what, id); break;
       case "mosque": case "home": {
         Store.answer(c, what, id);
         Plan.answered(c, id);

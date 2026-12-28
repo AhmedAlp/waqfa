@@ -18,7 +18,7 @@ let last;
   const dark = () => app.evaluate(({ nativeTheme }) => nativeTheme.shouldUseDarkColors); await home.click('[data-tab=settings]'); await home.click('#th_dark'); await home.waitForSelector('#th_dark[aria-pressed=true]'); assert.equal(await dark(), true); await shot('dark'); await home.click('#th_light'); await home.waitForSelector('#th_light[aria-pressed=true]'); assert.equal(await dark(), false);
 
   // Without the internet the text stands in, and the pages come as soon as they can be downloaded.
-  await offline(true); await home.click('[data-tab=quran]'); await home.waitForSelector('#qRetry'); assert.match(await home.textContent('.q-sheet'), /ٱلْعَـٰلَمِينَ|ٱلْعَٰلَمِينَ/); await shot('offline'); await offline(false);
+  await home.evaluate(() => { localStorage.qFrame = '1'; }); await offline(true); await home.click('[data-tab=quran]'); await home.waitForSelector('#qRetry'); assert.match(await home.textContent('.q-sheet'), /ٱلْعَـٰلَمِينَ|ٱلْعَٰلَمِينَ/); await shot('offline'); await offline(false);
   if (process.env.WAQFA_FONTS) fs.cpSync(process.env.WAQFA_FONTS, path.join(dir, 'mushaf'), { recursive: true }); if (process.env.WAQFA_TAJWEED) fs.cpSync(process.env.WAQFA_TAJWEED, path.join(dir, 'mushaf', 'tajweed'), { recursive: true });
   await home.click('#qRetry'); await home.waitForSelector('.pg'); await until(() => !document.querySelector('.book.wait') && document.fonts.check('20px QM1'), 'the first page was not drawn'); await shot('first');
 
@@ -86,6 +86,11 @@ let last;
   await home.evaluate(() => goPage(300)); await until(() => Q.pages.some((p) => p.page === 300), 'back');
   // Two pages, and the whole screen.
   await home.click('#qTwo'); await until(() => document.querySelectorAll('.pg').length === 2, 'two pages'); assert.deepEqual(await home.evaluate(() => Q.pages.map((p) => p.page)), [299, 300]); assert.ok(await home.evaluate(() => { const [a, b] = [...document.querySelectorAll('.pg')].map((x) => x.getBoundingClientRect().left); return a > b; }), 'the first page is on the right'); await shot('two'); await home.keyboard.press('Escape'); await home.keyboard.press('ArrowLeft'); await until(() => Q.pages[0].page === 301, 'the left arrow goes on');
+  // The plain page is what a new user sees: no cover, no border, larger letters. The frame is one switch away.
+  const letters = () => home.evaluate(() => { const b = document.querySelector('.book-in'); return { f: parseFloat(getComputedStyle(document.querySelector('.spread')).fontSize), over: b.scrollHeight - b.clientHeight }; });
+  const framed = await letters(); await home.click('#qFrame'); await home.waitForSelector('.book.bare'); const bare = await letters(); console.log('letters: framed', framed, 'plain', bare); assert.ok(bare.f > framed.f * 1.08 && bare.over <= 0); await shot('plain');
+  await home.click('#qFull'); await until(() => document.body.classList.contains('full'), 'full screen'); await home.mouse.move(600, 400); await until(() => !document.body.classList.contains('awake'), 'the tools leave'); for (const x of ['.mu-bar', '#player']) await home.waitForSelector(x, { state: 'hidden' }); await shot('full-plain'); const whole = await letters(); assert.ok(whole.f > bare.f && whole.over <= 0);
+  await home.mouse.move(600, 10); await home.waitForSelector('.mu-bar', { state: 'visible' }); await shot('full-tools'); await home.click('#qFull'); await until(() => !document.body.classList.contains('full'), 'back'); await home.click('#qFrame'); await until(() => !document.querySelector('.bare'), 'the frame is back');
   await home.click('#qFull'); await until(() => document.body.classList.contains('full'), 'full screen'); await shot('full'); await home.keyboard.press('Escape'); await home.keyboard.press('Escape'); await until(() => !document.body.classList.contains('full'), 'Esc leaves the full screen'); await size(1200, 810); await home.click('#qTwo'); await until(() => document.querySelectorAll('.pg').length === 1, 'one page');
 
   // A page turns like a page: a copy of it bends over the new one and is gone at the end. The new page is there from the start.
