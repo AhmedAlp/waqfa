@@ -6,7 +6,8 @@ class Marks {
   at(w) { let a = 0, b = this.first.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (this.first[m] <= w) a = m; else b = m - 1; } return [a, w - this.first[a] + 1]; }
   verse(n) { let v = this.verses.get(n); if (!v) this.verses.set(n, (v = { said: new Set(), wrong: new Set(), free: new Set(), skipped: false, mark: '' })); return v; }
   // The person goes to another verse, forward or back, and starts over there. What was left out on the way is no mistake.
-  jump(n) { for (const k of [...this.verses.keys()]) if (k >= n) this.verses.delete(k); this.due = this.first[n]; this.last = this.due - 1; this.fix = null; this.jumps++; }
+  from(n) { this.due = this.first[n]; this.last = this.due - 1; }
+  jump(n) { for (const k of [...this.verses.keys()]) if (k >= n) this.verses.delete(k); this.from(n); this.fix = null; this.jumps++; }
   event(e) {
     if (e.type === 'found') { this.due = e.word; return; }
     if (e.type === 'back') { this.due = e.word; this.last = e.word - 1; return; }

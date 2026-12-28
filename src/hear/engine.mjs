@@ -23,6 +23,9 @@ export function text(reference, phrases) {
   return { words: all, before: [...said('istiadha'), ...said('amin'), ...said('takbir'), basmala] };
 }
 
+// For the second listening: how many seconds before the doubt it begins, how much sound before that it needs, and how strong a doubt starts it.
+const BEFORE = 0.8, LEAD = 0.4, DOUBT = 1, LONG = 4, QUICK = 80; // ms for a third of a second of sound
+
 // files: { model, wasm } as bytes, { reference, phrases } as objects.
 export async function load(files) {
   Object.assign(ort.env.wasm, { numThreads: 1, wasmBinary: files.wasm }); ort.env.logLevel = 'error';
@@ -35,17 +38,21 @@ export async function load(files) {
     // The model says which sound is heard when, and the words are laid over that in their order. 'turn' runs one piece of the work, so that a long verse does not hold up the listening.
     async places(samples, n, basmala = false, turn = (fn) => fn()) {
       const list = (n) => Array.from({ length: words[n] }, (_, i) => first[n] + i), all = [...(basmala ? list(0) : []), ...list(n)], ear = createV6StreamListener(tier.manifest, backend), rows = new PosteriorFrames(tier.manifest.vocabSize);
-      const add = (got) => { for (const c of got) if (c.evidence.posteriors) rows.append(c.evidence.posteriors); }; for (let i = 0; i < samples.length; i += 16000) await turn(async () => add(await ear.pushAudio(samples.subarray(i, i + 16000), 16000))); await turn(async () => add(await ear.end()));
+      const add = (got) => { for (const c of got) if (c.evidence.posteriors) rows.append(c.evidence.posteriors); }; const piece = tier.manifest.stride10ms * 160; for (let i = 0; i < samples.length; i += piece) await turn(async () => add(await ear.pushAudio(samples.subarray(i, i + piece), 16000))); await turn(async () => add(await ear.end()));
       const at = alignWordsCtc40ms(rows, reference, all, rows.startFrame, rows.endFrame, { shift10ms: tier.manifest.shift10ms, tokenToId: ids }); if (at?.length !== all.length) return null;
       const cuts = [quietest(samples, at[0].start10 / 100 - 0.15, at[0].start10 / 100 + 0.02)]; at.forEach((x, i) => { const to = at[i + 1]; cuts.push(to ? quietest(samples, Math.min(x.end10, to.start10) / 100 - 0.04, Math.max(x.end10, to.start10) / 100 + 0.04) : samples.length / 16000); });
       return at.map((x, i) => [cuts[i], cuts[i + 1], x.meanLogProb]).slice(-words[n]);
     },
-    // Hears a recitation that begins somewhere from verse 'from' to 'to', counted from 0, or at 'hint', or anywhere else in the Quran.
+    // Hears a recitation that begins somewhere from verse 'from' to 'to', counted from 0, or anywhere else in the Quran. With 'hint' it begins at that verse and nowhere else.
     // 'show' is called with the marks each time they change. After a mistake (marks.fix) nothing is heard until go().
     start(from, to, hint, show) {
-      const follower = () => new follow.Follow(tier.manifest.tokens, quran.words, quran.before), m = new marks.Marks(words), starts = []; for (let v = from; v <= to; v++) for (let i = 0; i < words[v]; i++) starts.push([first[v] + i, v === hint && !i ? 0 : i ? 4 : 1]); if (hint != null && (hint < from || hint > to)) starts.push([first[hint], 0]);
-      let ear, rows, f = follower(), held = false, over = false, time = 0, tape = [], doubts = [], suspect = null, kept = [], tried = 0; const fresh = () => { ear = createV6StreamListener(tier.manifest, backend); rows = new PosteriorFrames(tier.manifest.vocabSize); };
-      const join = (list) => { const x = new Float32Array(list.reduce((n, y) => n + y.length, 0)); let i = 0; for (const y of list) { x.set(y, i); i += y.length; } return x; }, keep = (x) => { tape.push(x); while (tape.length > 1 && tape.reduce((n, y) => n + y.length, 0) - tape[0].length > 160000) tape.shift(); };
+      const follower = () => new follow.Follow(tier.manifest.tokens, quran.words, quran.before), m = new marks.Marks(words), starts = []; for (let v = from; v <= to; v++) for (let i = 0; i < words[v]; i++) starts.push([first[v] + i, i ? 4 : 1]);
+      // An ear hears the sound and lays it over the text. 'from' is where in the sound it began, in samples.
+      const listen = (f, from) => ({ ear: createV6StreamListener(tier.manifest, backend), rows: new PosteriorFrames(tier.manifest.vocabSize), f, from }), PIECE = tier.manifest.stride10ms * 160;
+      let now, f, held = false, over = false, time = 0, pushed = 0, tape = [], doubts = [], suspect = null, kept = [], tried = 0, second = null, cost = 0;
+      const fresh = (g = f) => { f = g; now = listen(f, pushed); time = pushed / 16000; second = null; tape = []; }, keep = (x) => { tape.push(x); pushed += x.length; while (tape.length > 1 && tape.reduce((n, y) => n + y.length, 0) - tape[0].length > 160000) tape.shift(); };
+      // The sound from sample 'from' on, as far as it is kept.
+      const since = (from) => { const n = tape.reduce((n, y) => n + y.length, 0), x = new Float32Array(n); let i = 0; for (const y of tape) { x.set(y, i); i += y.length; } return x.subarray(Math.max(0, from - (pushed - n))); };
       // What was said when the person was not where they should be: the last sounds, or null.
       const elsewhere = (sounds, part) => { const p = find(sounds, part); return p && !(p.word < 4) ? p : null; };
       const hear = (row) => {
@@ -57,20 +64,34 @@ export async function load(files) {
       };
       const tell = (got) => { for (const e of got) { if (e.type === 'mistake') { held = true; if (e.sure !== true && doubts.filter((w) => w === e.word).length < 2) { suspect = e; break; } if (e.kind === 'wrong') { const p = elsewhere(e.sounds.slice(-e.heard), 0.15); if (p && (p.end < e.word - 3 || p.word > e.word + 3)) e.place = p.word; } } m.event(e); } if (got.length && !suspect) show(m.view()); };
       // The model hears best when it begins anew. So before a word is called wrong, the last sounds are heard a second time.
-      const again = async () => {
-        const e = suspect; suspect = null; doubts.push(e.word); const all = join(tape), x = all.subarray(Math.max(0, all.length - Math.round((f.since(26) + 0.6) * 16000))), was = { ear, rows, f }; fresh(); f = follower(); f.look(e.word); held = false; deal(await ear.pushAudio(x, 16000));
-        if (f.fine()) return show(m.view()); ({ ear, rows, f } = was); e.sure = true; tell([e]);
+      // That begins as soon as there is a doubt, so that the answer is there when it is needed.
+      const begin = ({ ends }) => {
+        const b = ends.findLast(([, t]) => time - t >= BEFORE), kept = pushed - tape.reduce((n, y) => n + y.length, 0), piece = (at) => (at - now.from) / PIECE;
+        return { b, at: now.from + PIECE * Math.max(0, b ? Math.floor(piece((b[1] - LEAD) * 16000)) : 0, Math.ceil(piece(kept))) };
       };
-      const deal = (got) => { for (const c of got) { const p = c.evidence.posteriors; if (!p) continue; rows.append(p); for (let k = 0; k < p.nFrames && !held; k++) hear(rows.row(p.startFrame + k)); rows.dropBefore(p.startFrame + p.nFrames - 2); } };
-      fresh(); f.begin(starts);
+      const recheck = async (was) => {
+        const { b, at } = begin(was), g = follower(); if (b) g.look(b[0]); else { Object.assign(g, { over: was.over, due: was.due }); g.quietly(...was.open); } g.time = at / 16000; second = listen(g, at); await more(since(at));
+      };
+      const more = async (x) => { const s = second; for (const c of await s.ear.pushAudio(x, 16000)) { const p = c.evidence.posteriors; if (!p) continue; s.rows.append(p); for (let k = 0; k < p.nFrames; k++) s.f.hear(s.rows.row(p.startFrame + k), s.f.time + 0.04); s.rows.dropBefore(p.startFrame + p.nFrames - 2); } };
+      const again = async () => {
+        const e = suspect; suspect = null; doubts.push(e.word); if (!second) await recheck(f.was); const s = second; second = null; held = false; if (s.f.fine(e.word)) { now = s; f = s.f; time = f.time; return show(m.view()); } e.sure = true; tell([e]);
+      };
+      const deal = (got) => { const { rows } = now; for (const c of got) { const p = c.evidence.posteriors; if (!p) continue; rows.append(p); for (let k = 0; k < p.nFrames && !held; k++) hear(rows.row(p.startFrame + k)); rows.dropBefore(p.startFrame + p.nFrames - 2); } };
+      const take = async (samples) => {
+        keep(samples); if (second) await more(samples); const t = performance.now(), got = await now.ear.pushAudio(samples, 16000); if (got.length) cost += ((performance.now() - t) / got.length - cost) / 8; deal(got);
+        if (suspect) return again(); if (held || f.state !== 'on') return void (second = null); const old = second && (begin(f.trace()).at - second.from) / 16000 > LONG;
+        // A quick computer lets a second ear run along all the time, and begins it anew every few seconds. A slow one waits for a doubt.
+        if (f.unsure ? !second && f.unsure >= DOUBT : cost < QUICK ? !second || old : (second = null)) await recheck(f.trace());
+      };
+      fresh(follower()); if (hint == null) f.begin(starts); else { f.jump(first[hint]); m.from(hint); }
       return {
         // One channel of sound, 16000 samples a second.
-        async push(samples) { if (held || over) return; keep(samples); deal(await ear.pushAudio(samples, 16000)); if (suspect) await again(); },
+        async push(samples) { if (!held && !over) await take(samples); },
         // Listens again after a mistake. What was said in between does not count.
-        go() { if (!held) return; held = false; tape = []; doubts = []; fresh(); f.resume(); },
+        go() { if (!held) return; held = false; doubts = []; fresh(); f.resume(); },
         // Goes on at verse n, counted from 0, whatever was heard before.
-        jump(n) { held = false; suspect = null; tape = []; doubts = []; kept = []; fresh(); f = follower(); f.jump(first[n]); m.jump(n); show(m.view()); },
-        async end() { if (!held) await this.push(new Float32Array(9600)); over = true; if (!held) { deal(await ear.end()); if (suspect) await again(); } const v = m.view(); show(v); return v; },
+        jump(n) { held = false; suspect = null; doubts = []; kept = []; fresh(follower()); f.jump(first[n]); m.jump(n); show(m.view()); },
+        async end() { if (!held) await this.push(new Float32Array(9600)); over = true; if (!held) { deal(await now.ear.end()); if (suspect) await again(); } const v = m.view(); show(v); return v; },
       };
     },
   };
