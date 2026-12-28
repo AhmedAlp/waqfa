@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), assert = require('node:assert/strict'), { _android } = require('playwright-core');
 const PKG = 'app.waqfa.phone', out = process.argv[2] || 'shots', apk = path.join(__dirname, '../android/app/build/outputs/apk/debug/app-debug.apk'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1e8 }), sh = (c) => String(adb('shell', c)), shot = (n) => fs.writeFileSync(path.join(out, `${n}.png`), adb('exec-out', 'screencap', '-p'));
-const until = async (what, fn, ms = 30000) => { const end = Date.now() + ms; let e; for (;;) { try { const v = await fn(); if (v) return v; } catch (x) { e = x; } if (Date.now() > end) throw Error(`${what} did not come${e ? `: ${e.message}` : ''}`); await wait(500); } };
+const until = async (what, fn, ms = 30000) => { const end = Date.now() + ms; let e; for (;;) { try { const v = await Promise.race([fn(), wait(30000).then(() => { throw Error('no answer for 30 s'); })]); if (v) return v; } catch (x) { e = x; } if (Date.now() > end) throw Error(`${what} did not come${e ? `: ${e.message}` : ''}`); await wait(500); } };
 // A real day, or the certificates of the servers would not be valid; never a Friday, whose prayer has its own times.
 const DAY = new Date(Date.now() + 3 * 3600000 + (new Date(Date.now() + 3 * 3600000).getUTCDay() === 5 ? 86400000 : 0)).toISOString().slice(0, 10); let device; const pages = async (name) => { const v = await device.webView({ pkg: PKG }), p = await v.page(); return (name ? p.context().pages().find((x) => x.url().includes(name)) : p) || null; };
 const clock = (ms) => sh(`cmd alarm set-time ${ms}`), notices = () => sh('dumpsys notification --noredact').split('NotificationRecord(').filter((x) => x.includes(`pkg=${PKG}`)).join('\n'), windows = () => sh('dumpsys window windows'), locked = () => /Waqfa lock/.test(windows());
@@ -48,7 +48,7 @@ const press = (p, what) => p.evaluate((w) => { setTimeout(() => document.querySe
 
   // ---- the lock comes back after the app was killed, and after a restart ----
   const mag = await p.evaluate(() => waqfa.home('info').then((i) => i.next)); sh('input keyevent HOME'); clock(mag.start - 4000); await until('the lock', locked, 40000); sh(`kill -9 $(pidof ${PKG})`); await until('the lock after the app was killed', locked, 60000); console.log('ok: lock comes back');
-  l = await until('the lock page', () => pages('lock.html')); await l.waitForSelector('#actions .quiet'); await l.evaluate(() => { waqfa.lock('password', 'secret'); }).catch(() => {}); await until('the password to open it', () => !locked());
+  l = await until('the lock page', () => pages('lock.html')); await l.waitForSelector('#actions .quiet'); await Promise.race([wait(5000), l.evaluate(() => { setTimeout(() => waqfa.lock('password', 'secret')); }).catch(() => {})]); /* the page goes away with the lock */ await until('the password to open it', () => !locked());
   sh(`am start -W -n ${PKG}/.MainActivity`); for (let i = 0; i < 8; i++) { await wait(1000); assert(!locked(), 'the lock stays open after the password, also when the app is opened'); } console.log('ok: opened with the password');
 
   // ---- the mushaf, with the real downloads ----
