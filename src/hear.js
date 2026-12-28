@@ -23,5 +23,5 @@ module.exports = (say) => {
   }
   // The last words are still being judged when the microphone closes. If that takes too long, what is known by then stays.
   function end() { if (!child) return; child.postMessage({ type: 'end' }); const c = child; ending = setTimeout(() => { if (c === child) { stop(); say('end', null); } }, 20000); }
-  return { have, get, start, sound: (x) => child?.postMessage({ type: 'sound', v: x }), go: () => child?.postMessage({ type: 'go' }), end, stop, words, pid: () => child?.pid };
+  return { have, get, start, sound: (x) => child?.postMessage({ type: 'sound', v: x }), go: () => child?.postMessage({ type: 'go' }), jump: (n) => child?.postMessage({ type: 'jump', n }), end, stop, words, pid: () => child?.pid };
 };

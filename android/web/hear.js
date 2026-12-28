@@ -23,5 +23,5 @@ module.exports = (say) => {
   // The last words are still being judged when the microphone closes. If that takes too long, what is known by then stays.
   function end() { if (!worker) return; worker.postMessage({ type: 'end' }); const w = worker; ending = setTimeout(() => { if (w === worker) { stop(); say('end', null); } }, 20000); }
   const words = (n, v, basmala) => new Promise((done) => { if (!worker) return done(null); asks.set(++asked, done); worker.postMessage({ type: 'places', id: asked, n, v, basmala }); });
-  return { have: async () => ({ have: await whole(), mb: Math.round(size / 1e6) }), get: fetchAll, start, sound: (x) => worker?.postMessage({ type: 'sound', v: x }), go: () => worker?.postMessage({ type: 'go' }), end, stop, words };
+  return { have: async () => ({ have: await whole(), mb: Math.round(size / 1e6) }), get: fetchAll, start, sound: (x) => worker?.postMessage({ type: 'sound', v: x }), go: () => worker?.postMessage({ type: 'go' }), jump: (n) => worker?.postMessage({ type: 'jump', n }), end, stop, words };
 };

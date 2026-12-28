@@ -7,6 +7,7 @@ let engine; next(async () => { const { load } = await import('./engine.mjs'), [m
 port.on('message', ({ data: m }) => {
   if (m.type === 'start') next(async () => { await session?.end(); session = engine.start(m.from, m.to, m.hint, (v) => say('marks', v)); say('started'); });
   else if (m.type === 'go') next(() => session?.go());
+  else if (m.type === 'jump') next(() => session?.jump(m.n));
   // The words of a recording. It is done in pieces between the sounds of the microphone.
   else if (m.type === 'places') next(() => { engine.places(m.v, m.n, m.basmala, (fn) => new Promise((yes, no) => next(() => fn().then(yes, no)))).catch(() => null).then((at) => say('places', { id: m.id, at })); });
   // On a PC that cannot keep up, sound older than half a minute would only make the marks later and later.

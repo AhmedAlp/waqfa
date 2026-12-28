@@ -2,9 +2,11 @@
 // Keeps what was right and what was wrong, verse by verse. Words come in counted over the whole Quran, verses go out counted from 0.
 class Marks {
   // counts: how many words each verse has.
-  constructor(counts) { this.counts = counts; this.first = []; let n = 0; for (const c of counts) { this.first.push(n); n += c; } this.all = n; this.verses = new Map(); this.due = null; this.last = -1; this.count = 0; this.fix = null; }
+  constructor(counts) { this.counts = counts; this.first = []; let n = 0; for (const c of counts) { this.first.push(n); n += c; } this.all = n; this.verses = new Map(); this.due = null; this.last = -1; this.count = 0; this.fix = null; this.jumps = 0; }
   at(w) { let a = 0, b = this.first.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (this.first[m] <= w) a = m; else b = m - 1; } return [a, w - this.first[a] + 1]; }
   verse(n) { let v = this.verses.get(n); if (!v) this.verses.set(n, (v = { said: new Set(), wrong: new Set(), free: new Set(), skipped: false, mark: '' })); return v; }
+  // The person goes to another verse, forward or back, and starts over there. What was left out on the way is no mistake.
+  jump(n) { for (const k of [...this.verses.keys()]) if (k >= n) this.verses.delete(k); this.due = this.first[n]; this.last = this.due - 1; this.fix = null; this.jumps++; }
   event(e) {
     if (e.type === 'found') { this.due = e.word; return; }
     if (e.type === 'back') { this.due = e.word; this.last = e.word - 1; return; }
@@ -23,7 +25,7 @@ class Marks {
   judge(n) { const v = this.verse(n), end = this.counts[n]; v.mark = v.wrong.size ? 'bad' : v.said.has(end) || v.free.has(end) ? 'good' : ''; }
   view() {
     const verses = {}; let good = 0, bad = 0; for (const [n, v] of [...this.verses].sort((a, b) => a[0] - b[0])) { const list = (s) => [...s].sort((a, b) => a - b); verses[n] = { said: list(v.said), wrong: list(v.wrong), free: list(v.free), skipped: v.skipped, mark: v.mark }; if (v.mark === 'good') good++; if (v.mark === 'bad') bad++; }
-    return { verses, good, bad, here: this.due != null && this.due < this.all ? this.at(this.due) : null, done: this.due === this.all, fix: this.fix };
+    return { verses, good, bad, here: this.due != null && this.due < this.all ? this.at(this.due) : null, done: this.due === this.all, fix: this.fix, jumps: this.jumps };
   }
 }
 module.exports = { Marks };

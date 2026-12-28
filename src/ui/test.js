@@ -2,8 +2,9 @@
 // The hidden verses as a test: the person recites, the words appear as they are said, right ones in green and wrong ones in red.
 // The listening itself is in src/hear. Nothing that the microphone hears is kept or leaves this PC.
 const Test = {
-  state: '', view: null, note: '', from: null, last: 0, spoken: 0,
+  state: '', view: null, note: '', from: null, last: 0, spoken: 0, jumps: 0, fixes: 0,
   get on() { return ['get', 'load', 'hear', 'fix'].includes(Test.state); },
+  get hearing() { return Test.state === 'hear' || Test.state === 'fix'; },
   get can() { return tab === 'quran' && !textView() && pref('qHide') === '1' && !!Q.pages.length; },
   get start() { return Q.sel != null && shows(Q.sel) ? Q.sel : null; }, // a verse that was clicked; without one the person begins where they like
   name(n) { const s = Q.index.surahs.findLastIndex((x) => x.first <= n); return `${Q.index.surahs[s].name} ${s + 1}:${n - Q.index.surahs[s].first + 1}`; },
@@ -16,7 +17,7 @@ const Test = {
     await waqfa.home('reciting', true); if (!live() || !(await waqfa.home('hearStart', Q.pages[0].from, Q.pages.at(-1).to, from))) { drop(); waqfa.home('reciting', false); return Test.state === 'load' && Test.set('', L.t('tNoStart')); }
     const ctx = new AudioContext({ sampleRate: 16000 }); await ctx.audioWorklet.addModule('mic.js'); const node = new AudioWorkletNode(ctx, 'mic', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' }); ctx.createMediaStreamSource(sound).connect(node); Test.close = () => { drop(); ctx.close().catch(() => {}); };
     if (!live()) return Test.close(); node.port.onmessage = (e) => Test.sound(e.data); sound.getTracks()[0].onended = () => Test.end();
-    Test.view = null; Test.spoken = 0; Test.cuts.clear(); Test.heard = Date.now(); Test.moved = Date.now(); Test.last = null; if (from != null) Test.ready(from); Q.open.clear(); Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; Test.set('hear'); paint(); panel();
+    const late = Q.sel; Test.view = null; Test.jumps = 0; Test.spoken = 0; Test.cuts.clear(); Test.heard = Date.now(); Test.moved = Date.now(); Test.last = null; if (from != null) Test.ready(from); Q.open.clear(); Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; Test.set('hear'); paint(); panel(); if (late != null && late !== from) Test.jump(late);
     Test.watch = setInterval(() => { if (!Test.can || document.hidden || Play.on) return Test.end(); const now = Date.now(), note = now - Test.heard > 7000 ? 'tQuiet' : !Test.view?.here && now - Test.moved > 9000 ? 'tSeek' : ''; if (Test.state === 'hear' && note !== Test.hint) { Test.hint = note; Test.note = note && L.t(note); Test.show(); } }, 500);
   },
   sound(x) {
@@ -34,9 +35,12 @@ const Test = {
     if (type === 'end') { if (v?.marks) Test.marks(v.marks); Test.set(Test.view && Object.keys(Test.view.verses).length ? 'done' : '', Test.view ? '' : L.t('tNothing')); if (Test.state === 'done') { Q.panel = 'test'; panel(); } }
   },
   marks(v) {
-    const n = v.here?.[0]; if (String(v.here) !== String(Test.view?.here)) { Test.moved = Date.now(); if (Test.state === 'hear' && !Test.hint) Test.note = ''; } Test.view = v; paint(); Test.show(); if (!Test.on) return;
+    if (v.jumps !== Test.jumps) return; // from before the click
+    const n = v.here?.[0]; if (String(v.here) !== String(Test.view?.here)) { Test.moved = Date.now(); if (Test.state === 'hear' && !Test.hint && Test.view?.jumps === v.jumps) Test.note = ''; } Test.view = v; paint(); Test.show(); if (!Test.on) return;
     if (n != null) { Test.ready(n); if (!shows(n)) Test.turnTo(n); } if (v.fix && v.fix.id > Test.spoken) { Test.spoken = v.fix.id; Test.fix(v.fix); } if (v.done) Test.end();
   },
+  // A click on a verse while the person recites: it goes on from there, forward or back, and the reciter stops speaking.
+  jump(n) { Test.jumps++; Test.fixes++; Test.hush(); Test.say = null; Test.hint = ''; Test.last = null; Test.heard = Test.moved = Date.now(); waqfa.home('hearJump', n); Test.set('hear', L.t('tGo', { v: Test.name(n) })); Test.ready(n); paint(); },
   // The page with verse n, where the person is now.
   async turnTo(n) { if (Test.last === n) return; Test.last = n; const v = await waqfa.home('verse', n), turn = Test.turn; if (v && Test.on && turn === Test.turn && Test.last === n && !shows(n)) await goPage(v.page, v.page > Q.pages[0].page ? 1 : -1); Test.last = null; },
   // What follows a mistake: the right word, the whole verse, or only a soft sound.
@@ -67,7 +71,7 @@ const Test = {
   },
   // Says at once what was wrong. Meanwhile the microphone is not listened to; then it goes on from that word.
   async fix(d) {
-    const turn = Test.turn, live = () => Test.state === 'fix' && turn === Test.turn, at = Test.name(d.n), how = Test.how, muted = info?.settings?.muted; Test.say = d; Test.hint = '';
+    const turn = Test.turn, no = ++Test.fixes, live = () => Test.state === 'fix' && turn === Test.turn && no === Test.fixes, at = Test.name(d.n), how = Test.how, muted = info?.settings?.muted; Test.say = d; Test.hint = '';
     Test.set('fix', L.t({ verse: 'tOut', other: 'tOther' }[d.kind] || (muted || how === 'sound' ? 'tOn' : 'tFix'), { v: at, o: d.other != null ? Test.name(d.other) : '' })); paint();
     const v = muted || how === 'sound' ? null : how === 'word' ? await Test.words(d) : await verseSound(d.n, Play.opt('who')); if (!live()) return; if (v) await Test.speak(v); else { Test.tone(); await new Promise((r) => setTimeout(r, muted ? 1200 : 450)); } if (!live()) return;
     Test.hush(); Test.say = null; Test.heard = Test.moved = Date.now(); waqfa.home('hearGap'); Test.set('hear', L.t('tOn', { v: at })); paint();

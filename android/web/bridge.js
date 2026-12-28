@@ -176,6 +176,7 @@ const home = {
   hearSound: (x) => { hear.sound(x); },
   async hearWords(n, x, basmala) { return (await quranFinder()).ok(n) && x.length <= 16000 * 600 ? hear.words(n, x, !!basmala) : null; },
   hearGap: () => { hear.go(); },
+  hearJump: (n) => { hear.jump(n); },
   hearEnd: () => { hear.end(); },
   hearStop: () => { hear.stop(); Phone.awake(false); },
   reciting(on) { reciting = !!on; Phone.reciting(reciting, L().t('reciteN'), L().t('stopNow')); return reciting; },
