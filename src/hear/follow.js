@@ -119,7 +119,8 @@ class Follow {
   }
   // Says what was wrong, and waits: at the word that was due, at an earlier one, or where the person has got to.
   // Whoever went on while the reciter spoke is heard from the middle of a word further on. That first word is let pass.
-  wrong(e) { if (this.over && e.w > this.due[0]) { this.over = false; this.again(e.w); return []; } const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.was = this.trace(); this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
+  // A word that was right stays right: something wrong after it belongs to the next one.
+  wrong(e) { if (e.w < this.at) e = { kind: 'odd', w: this.at }; if (this.over && e.w > this.due[0]) { this.over = false; if (e.w <= this.due[0] + 4 || this.verse[e.w] === this.verse[this.due[0]]) { this.again(e.w); return []; } e = { kind: 'odd', w: this.due[0] }; } const w = e.w, skip = e.kind === 'skip', m = { type: 'mistake', kind: skip ? 'skip' : 'wrong', word: w, to: skip ? e.to : w + 1, sounds: this.said.slice(-24), heard: Math.min(24, this.total - this.sure), t: this.time, cost: e.cost }; this.was = this.trace(); this.at = w; this.due = [w, m.to]; this.again(w, m.to); return [m]; }
   // What a second listening needs: the last right words with the time of their end, and where the listening began.
   trace() { return { ends: this.ends, open: [this.starts, this.opening, this.due0], over: this.over, due: this.due }; }
   // A second opinion on what comes after word v: goes over the last sounds without deciding anything.
@@ -137,7 +138,7 @@ class Follow {
   jump(w) { this.stray = 10; this.said = ''; this.total = this.time = 0; this.due = [w, w + 1]; this.resume(); this.over = false; this.open(this.starts, this.phrases, w); }
   // Where it may go on after word w was called wrong: there, a little further on where the reciter has got to, or earlier in the same verse.
   around(w, to = w + 1) {
-    const s = [[w, 0]], n = this.words.length; for (let v = w + 1; v <= Math.min(w + 4, n - 1); v++) s.push([v, v === w + 1 ? 0.5 : 2]); for (let v = w - 1; v >= Math.max(0, w - BACK) && this.back(v, w); v--) s.push([v, this.words[v].first ? 1 : 2.5]); if (this.verse[to] === this.verse[w]) for (let v = Math.max(to, w + 5); v <= Math.min(to + 12, n - 1); v++) s.push([v, 2.5]); return s;
+    const s = [[w, 0]], n = this.words.length; for (let v = w + 1; v <= Math.min(w + 4, n - 1); v++) s.push([v, v === w + 1 ? 0.5 : 2]); for (let v = w - 1; v >= Math.max(0, w - BACK) && this.back(v, w); v--) s.push([v, this.words[v].first ? 1 : 2.5]); for (let v = Math.max(to, w + 5); v <= Math.min(to + 12, n - 1) && this.verse[v] === this.verse[w]; v++) s.push([v, 2.5]); return s;
   }
   again(w, to) { this.ends = []; this.sure = this.total; this.state = 'on'; this.open(this.around(w, to), [], w); }
   // Where did the person begin?

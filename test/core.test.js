@@ -190,6 +190,7 @@ test('a wrong word, words left out and a verse left out are told apart, and it w
   x = follow(); assert.ok(!/wrong|skip/.test(told(x.say(`${upto(7)}`, 30)) + told(x.say(all.slice(5).join(''), 30))), 'to take a verse up again is no mistake');
   for (const [n, from] of [[8, 5], [8, 3], [7, 3], [10, 8]]) { x = follow(); assert.match(told(x.say(upto(n) + all.slice(from).join(''), 12)), new RegExp(` ${n - 1} wrong ${n}$`), `a verse before, said again at word ${n}`); x.f.resume(); assert.equal(told(x.say(all.slice(n).join(''), 30)), all.map((_, i) => i).slice(n).join(' ')); }
   x = follow(); assert.equal(told(x.say(upto(8) + all.slice(7).join(''), 30)).replace('back 7 7 ', ''), 'found 0 0 1 2 3 4 5 6 7 8 9 10 11 12', 'the last word once more, to join the verses');
+  x = follow(); x.say(upto(5), 30); assert.equal(x.f.wrong({ kind: 'odd', w: 4 })[0].word, 5, 'a word that was right stays right, and the next one is wrong'); x.f.resume(); assert.equal(x.f.wrong({ kind: 'odd', w: 12 })[0].word, 5, 'nor does the place slip far ahead after a correction');
   x = follow(); x.f.jump(5); assert.match(told(x.say(all.slice(3).join(''), 12)), /^wrong 5$/, 'after a click only that verse is right');
 });
 test('a recitation may begin at any word', () => {
