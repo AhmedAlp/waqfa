@@ -7,7 +7,7 @@ const pref = (k, v) => (v === undefined ? localStorage[k] || '' : (localStorage[
 const qSize = () => Math.min(4, Math.max(0, +(localStorage.qSize ?? 0))), textView = () => pref('qView') === 'text' || !!Q.noFont;
 const surahName = (s) => L.t('surah', { s: s.name }), comma = () => (L.code === 'ar' ? '، ' : ', '), verseName = (v) => `${Q.index.surahs[v.s - 1].name} ${v.s}:${v.a}`;
 const svg = (d) => { const n = el('span', { className: 'gi', 'aria-hidden': 'true' }); n.innerHTML = `<svg viewBox="0 0 20 20"><path d="${d}"/></svg>`; return n; };
-const GI = { mic: 'M10 2.500a2.500 2.500 0 00-2.500 2.500v5a2.500 2.500 0 005 0V5A2.500 2.500 0 0010 2.500zM4.500 9.500a5.500 5.500 0 0011 0M10 15v2.500', tick: 'M4.500 10.500l3.800 3.800 7.200-8', taj: 'M10 3.2c2.6 3 4.4 5.2 4.4 7.6a4.4 4.4 0 01-8.8 0C5.600 8.400 7.400 6.200 10 3.200zM10 12.900a2.100 2.100 0 002.100-2.100', ribbon: 'M6 3h8v14l-4-3.200L6 17z', play: 'M6.5 4v12l9-6z', pause: 'M6.5 4.5v11M13.5 4.5v11', next: 'M5 4.5v11l7.5-5.5zM15 4.5v11', prev: 'M15 4.5v11L7.5 10zM5 4.5v11', stop: 'M5 5l10 10M15 5L5 15', two: 'M10 4.5v11M2.5 4.5h15v11h-15z', hide: 'M3 10s2.6-4.6 7-4.6S17 10 17 10s-2.6 4.6-7 4.6S3 10 3 10zM4 16L16 4', side: 'M2.5 4h15v12h-15zM12.5 4v12', full: 'M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5', more: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4', copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7', find: 'M8.5 3.5a5 5 0 100 10 5 5 0 000-10zM12.2 12.2L16.5 16.5', left: 'M12.5 4L6.5 10l6 6', right: 'M7.5 4l6 6-6 6', up: 'M4 12.5l6-6 6 6', down: 'M4 7.5l6 6 6-6' };
+const GI = { frame: 'M3.500 3.500h13v13h-13zM6.500 6.500h7v7h-7z', mic: 'M10 2.500a2.500 2.500 0 00-2.500 2.500v5a2.500 2.500 0 005 0V5A2.500 2.500 0 0010 2.500zM4.500 9.500a5.500 5.500 0 0011 0M10 15v2.500', tick: 'M4.500 10.500l3.800 3.800 7.200-8', taj: 'M10 3.2c2.6 3 4.4 5.2 4.4 7.6a4.4 4.4 0 01-8.8 0C5.600 8.400 7.400 6.200 10 3.200zM10 12.900a2.100 2.100 0 002.100-2.100', ribbon: 'M6 3h8v14l-4-3.200L6 17z', play: 'M6.5 4v12l9-6z', pause: 'M6.5 4.5v11M13.5 4.5v11', next: 'M5 4.5v11l7.5-5.5zM15 4.5v11', prev: 'M15 4.5v11L7.5 10zM5 4.5v11', stop: 'M5 5l10 10M15 5L5 15', two: 'M10 4.5v11M2.5 4.5h15v11h-15z', hide: 'M3 10s2.6-4.6 7-4.6S17 10 17 10s-2.6 4.6-7 4.6S3 10 3 10zM4 16L16 4', side: 'M2.5 4h15v12h-15zM12.5 4v12', full: 'M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5', more: 'M3 6h7M14.5 6H17M3 14h2.5M10 14h7M12.2 3.8v4.4M7.8 11.8v4.4', copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7', find: 'M8.5 3.5a5 5 0 100 10 5 5 0 000-10zM12.2 12.2L16.5 16.5', left: 'M12.5 4L6.5 10l6 6', right: 'M7.5 4l6 6-6 6', up: 'M4 12.5l6-6 6 6', down: 'M4 7.5l6 6 6-6' };
 const tool = (icon, name, props = {}) => el('button', { className: 'ib', title: L.t(name), 'aria-label': L.t(name), ...props }, svg(GI[icon]));
 
 // ---- the page fonts ----
@@ -41,7 +41,9 @@ const recolour = () => { for (const p of Q.pages) if (p.taj) face1(`t${p.page}`)
 const WIDE = 960; // the narrowest window that has room for two pages
 const roomy = () => innerWidth - (document.body.classList.contains('full') ? 150 : 640) >= (innerHeight - 150) * 1.25, twoOn = () => (pref('qTwo') ? pref('qTwo') === '1' : roomy()); // an open book where it fits beside the side panel, until the person chooses
 const LINE = 16300; // how wide a full line of the print is, in thousandths of the font size
-const PAGE = Art.PAGE;
+const PAGE = Art.PAGE, BARE = { w: 18.7, h: 29.3 };
+// The plain page has only the text, larger. The painted frame and the book around it are a choice.
+const bare = () => pref('qFrame') !== '1', size = () => (bare() ? BARE : PAGE);
 // The signs in the edge: every quarter of a hizb, the start of a juz, and the verses of sajda.
 function signs(p) {
   const row = (n, last) => { const has = (l) => l.some((x) => x[0] === n); return last ? p.lines.findLastIndex(has) : p.lines.findIndex(has); }, out = [];
@@ -115,7 +117,7 @@ async function quran(turned = 0) {
   Q.two = twoOn() && !textView() && innerWidth >= WIDE; Q.solo = document.body.classList.contains('full') || innerWidth < 760 || (Q.two && !roomy()); const first = Q.two && q.shown % 2 === 0 ? q.shown - 1 : q.shown;
   const pages = await waqfa.home('mushaf', Q.two ? [first, first + 1] : [q.shown]); if (tab !== 'quran' || turn !== Q.busy) return;
   Q.q = q; Q.pages = pages; for (const p of pages) p.taj = tajOn() && !Q.noTaj; if (!Q.list) await loadMarks(); await document.fonts.load('20px "Amiri Quran"'); if (tab !== 'quran' || turn !== Q.busy) return; if (Q.sel != null && !shows(Q.sel)) { Q.sel = null; if (Q.panel === 'verse') Q.panel = Q.back || 'mine'; } q.surahsOn = Object.fromEntries(pages.map((p) => [p.page, Q.index.surahs.findLastIndex((s) => s.first <= p.from) + 1])); q.ayahs.forEach((a, i) => { const p = pages.find((x) => x.page === q.shown); a.n = p.from + i; });
-  const wasText = textView(); shell(); drawBook(turned, turn); if (wasText !== textView()) bar(); panel(); player();
+  const wasText = textView(); shell(); drawBook(turned, turn); if (document.body.classList.contains('full') !== !!Q.wasFull) { Q.wasFull = !Q.wasFull; if (Q.wasFull) wake(2500); } if (wasText !== textView()) bar(); panel(); player();
   if (!wasText) {
     const need = [...new Set([0, 1, ...pages.map(fontOf)])], ok = await Promise.all(need.map(face1)); if (tab !== 'quran' || turn !== Q.busy) return;
     if (ok.some((x, i) => !x && String(need[i])[0] === 't') && !Q.noTaj) { Q.noTaj = true; return quran(turned); } // without the internet the page may be there in one colour
@@ -144,11 +146,11 @@ function bar() {
   document.querySelector('.mu-at').replaceChildren(el('h1', {}, surahName(own)), el('p', { className: 'soft' }, `${L.t('qJuz', { n: Q.pages[0].juz })}${comma()}${Q.two ? L.t('qPages2', { a: Q.pages[0].page, b: Q.pages.at(-1).page }) : L.t('qPage', { n: Q.q.shown })}`));
   const seg = (k, v) => { const b = el('button', { id: k, onclick: () => { pref('qView', v); if (!v) Q.noFont = false; quran(); } }, L.t(k)); b.setAttribute('aria-pressed', text === !!v); return b; };
   const flip = (k, icon, name, then = () => quran()) => { const b = tool(icon, name, { id: k, onclick: () => { pref(k, on(k) ? (k === 'qTwo' ? '0' : '') : '1'); then(); } }); b.setAttribute('aria-pressed', on(k)); return b; };
-  const size = (d) => el('button', { className: 'ib', title: L.t(d < 0 ? 'qSmall' : 'qBig'), 'aria-label': L.t(d < 0 ? 'qSmall' : 'qBig'), disabled: qSize() + d < 0 || qSize() + d > 4, onclick: () => { localStorage.qSize = qSize() + d; quran(); } }, d < 0 ? 'A−' : 'A+');
+  const larger = (d) => el('button', { className: 'ib', title: L.t(d < 0 ? 'qSmall' : 'qBig'), 'aria-label': L.t(d < 0 ? 'qSmall' : 'qBig'), disabled: qSize() + d < 0 || qSize() + d > 4, onclick: () => { localStorage.qSize = qSize() + d; quran(); } }, d < 0 ? 'A−' : 'A+');
   const taj = tool('taj', 'qTajL', { id: 'qTaj', onclick: () => { pref('qTaj', tajOn() ? '0' : '1'); Q.noTaj = false; Q.index = null; quran(); } }); taj.setAttribute('aria-pressed', tajOn());
   const side = tool('side', 'qSide', { id: 'qSide', onclick: () => { Q.side = !sideOn(); if (!Q.side) { Q.panel = 'mine'; Q.sel = null; paint(); } panel(); bar(); } }); side.setAttribute('aria-pressed', sideOn());
   const full = tool('full', 'qFull', { id: 'qFull', onclick: () => waqfa.home('fullScreen', !document.body.classList.contains('full')) }); full.setAttribute('aria-pressed', document.body.classList.contains('full'));
-  document.querySelector('.mu-tools').replaceChildren(el('span', { className: 'seg' }, seg('qMus', ''), seg('qTxt', 'text')), size(-1), size(1), text || innerWidth < WIDE ? '' : flip('qTwo', 'two', 'qTwoL'), text ? '' : taj, text ? '' : flip('qHide', 'hide', 'qHideL', () => { Q.open.clear(); Test.end(); Test.view = null; Test.state = Test.state === 'done' ? '' : Test.state; if (Q.panel === 'test') Q.panel = 'mine'; drawBook(); bar(); panel(); Test.show(); }),
+  document.querySelector('.mu-tools').replaceChildren(el('span', { className: 'seg' }, seg('qMus', ''), seg('qTxt', 'text')), larger(-1), larger(1), text || innerWidth < WIDE ? '' : flip('qTwo', 'two', 'qTwoL'), text ? '' : taj, text ? '' : flip('qFrame', 'frame', 'qFrameL', () => { drawBook(); bar(); }), text ? '' : flip('qHide', 'hide', 'qHideL', () => { Q.open.clear(); Test.end(); Test.view = null; Test.state = Test.state === 'done' ? '' : Test.state; if (Q.panel === 'test') Q.panel = 'mine'; drawBook(); bar(); panel(); Test.show(); }),
     ...(text ? [L.code === 'ar' ? '' : el('label', { className: 'opt' }, el('input', { type: 'checkbox', role: 'switch', className: 'switch', id: 'qTr', checked: localStorage.qTr === '1', onchange: (e) => { localStorage.qTr = e.target.checked ? '1' : ''; quran(); } }), el('span', {}, L.t('qTr')))] : [el('span', { className: 'papers', role: 'group', 'aria-label': L.t('qPaper') }, ...['cream', 'white', 'mint', 'night'].map((c) => { const b = el('button', { className: `paper ${c}`, title: L.t(`qp_${c}`), 'aria-label': L.t(`qp_${c}`), onclick: () => { pref('qPaper', paper() === c ? '' : c); drawBook(); bar(); } }); b.setAttribute('aria-pressed', paper() === c); return b; }))]), Q.solo ? side : '', full);
 }
 const paper = () => pref('qPaper') || (({ light: false, dark: true }[document.documentElement.style.colorScheme] ?? matchMedia('(prefers-color-scheme: dark)').matches) ? 'night' : 'cream');
@@ -156,7 +158,7 @@ const paper = () => pref('qPaper') || (({ light: false, dark: true }[document.do
 let flying = null;
 const land = () => { cancelAnimationFrame(flying?.frame); flying?.box.remove(); flying = null; };
 function flip(old, by) {
-  land(); const now = document.querySelector('.spread'), box = document.querySelector('.book-in'); if (!old || !now || qSize() || matchMedia('(prefers-reduced-motion: reduce)').matches || box.scrollHeight > box.clientHeight + 4) return;
+  land(); const now = document.querySelector('.spread'), box = document.querySelector('.book-in'); if (old && now && bare()) { now.classList.add(by > 0 ? 'came' : 'goes'); return; } if (!old || !now || qSize() || matchMedia('(prefers-reduced-motion: reduce)').matches || box.scrollHeight > box.clientHeight + 4) return;
   const pages = (x) => [...x.querySelectorAll(':scope > .pg')], a = pages(by > 0 ? old : now), b = pages(by > 0 ? now : old), two = Q.two && a.length === 2 && b.length === 2; if (a.length !== b.length || (a.length === 2 && !two)) return;
   const copy = (x) => { const c = x.cloneNode(true); for (const e of c.querySelectorAll('[data-n]')) delete e.dataset.n; return c; }; // only the real pages can be clicked
   // In a book read from right to left the left page turns to the right. One page alone turns around its right edge, and its back is empty paper.
@@ -177,7 +179,7 @@ function flip(old, by) {
 }
 function drawBook(turned = 0, turn) {
   const bk = document.querySelector('.book'), text = textView(), side = (by, icon, name) => tool(icon, name, { className: `ib turn ${by > 0 ? 'fore' : 'back'}`, disabled: by > 0 ? Q.pages.at(-1).page >= 604 : Q.pages[0].page <= 1, onclick: () => turnPage(by) });
-  bk.className = `book ${paper()}${text ? ' text' : ''}${Q.two ? ' two' : ''}${pref('qHide') === '1' && !text ? ' hide' : ''}${!text && turn && !Q.pages.every((p) => document.fonts.check(`20px ${family(fontOf(p))}`) && faces.has(fontOf(p))) ? ' wait' : ''}`;
+  bk.className = `book ${paper()}${text ? ' text' : bare() ? ' bare' : ''}${Q.two ? ' two' : ''}${pref('qHide') === '1' && !text ? ' hide' : ''}${!text && turn && !Q.pages.every((p) => document.fonts.check(`20px ${family(fontOf(p))}`) && faces.has(fontOf(p))) ? ' wait' : ''}`;
   // Like the book itself, it is read from right to left: the next page is on the left.
   const inner = text ? plain(Q.q) : el('div', { className: 'spread' }, el('i', { className: 'edge l' }), el('i', { className: 'edge r' }), ...Q.pages.map(sheet)); Q.old = turned && !text ? document.querySelector('.spread') : null; land();
   if (!text) { recolour(); const c = paper(), done = Q.pages[0].page / 604; for (const k of ['left', 'right', 'panel', 'sign', 'juz', 'arch', 'number']) bk.style.setProperty(`--${k}`, Art.picture(k, c)); bk.style.setProperty('--grain', Art.paper()); inner.style.setProperty('--le', `${(0.2 + 0.65 * (1 - done)).toFixed(2)}em`); inner.style.setProperty('--re', `${(0.2 + 0.65 * done).toFixed(2)}em`); }
@@ -186,8 +188,8 @@ function drawBook(turned = 0, turn) {
 }
 // The largest page that fits, or larger with a scroll bar when the person asks for it.
 function fit() {
-  const x = document.querySelector('.book-in'); if (!x || !document.querySelector('.spread')) return; const w = x.clientWidth - 8, h = x.clientHeight - 8, n = Q.two ? 2 : 1, wide = n * PAGE.w + 3, tall = PAGE.h + 1.3; // with the cover
-  const size = Math.max(11, Math.min(w / wide, h / tall)); x.style.setProperty('--f', `${Math.min(w / wide, size * [1, 1.2, 1.45, 1.75, 2.1][qSize()]).toFixed(2)}px`);
+  const x = document.querySelector('.book-in'); if (!x || !document.querySelector('.spread')) return; const w = x.clientWidth - 8, h = x.clientHeight - 8, n = Q.two ? 2 : 1, wide = n * size().w + (bare() ? 0 : 3), tall = size().h + (bare() ? 0 : 1.3); // with the cover
+  const f = Math.max(11, Math.min(w / wide, h / tall)); x.style.setProperty('--f', `${Math.min(w / wide, f * [1, 1.2, 1.45, 1.75, 2.1][qSize()]).toFixed(2)}px`);
 }
 function paint() {
   const bk = document.querySelector('.book'); if (!bk) return; const seen = {};
@@ -210,6 +212,10 @@ async function pick(n, open = true) {
   Q.sel = n; Q.open.add(n); paint(); document.querySelector('.book .sel')?.scrollIntoView({ block: 'nearest' }); if (!Play.on) player();
   if (open) { if (Q.panel !== 'verse') Q.back = Q.panel; Q.panel = 'verse'; panel(); }
 }
+// In full screen there is only the page. The tools and the player come when the mouse goes to an edge, and leave again.
+const wake = (ms = 700) => { document.body.classList.add('awake'); clearTimeout(Q.sleep); const rest = () => { if (document.querySelector(':is(.mu-bar,#player):hover,.mu-bar input:focus,#player :focus-visible,dialog[open]')) { Q.sleep = setTimeout(rest, 700); return; } document.body.classList.remove('awake'); }; Q.sleep = setTimeout(rest, ms); };
+addEventListener('mousemove', (e) => { if (document.body.classList.contains('full') && tab === 'quran' && (e.clientY < 70 || e.clientY > innerHeight - 70)) wake(); });
+addEventListener('focusin', (e) => { if (e.target.closest?.('.mu-bar,#player')) wake(); });
 const step1 = (by) => { const n = Q.sel == null ? (by > 0 ? Q.pages[0].from : Q.pages.at(-1).to) : Q.sel + by; if (n >= 0 && n < 6236) return goVerse(n); };
 async function loadMarks() { const [list, pages] = await Promise.all([waqfa.home('quranMarks'), waqfa.home('pageMarks')]); Q.list = list; Q.ribbons = pages; Q.marks = Object.fromEntries(list.filter((x) => x.colour).map((x) => [x.n, x.colour])); }
 async function verse(box) {
