@@ -180,14 +180,17 @@ const told = (l) => l.map((e) => (e.type === 'mistake' ? `${e.kind} ${e.word}${e
 test('a recitation is followed word by word, and no word counts before it was said', () => {
   let x = follow(); assert.equal(told(x.say(all.join(''), 30)), 'found 0 0 1 2 3 4 5 6 7 8 9 10 11 12');
   x = follow(); const seen = []; all.forEach((w, i) => { for (const c of w) for (const e of x.say(c)) if (e.type === 'word') { assert.ok(e.word < i || (e.word === i && c === w.at(-1)), `${e.word} while ${i} is said`); seen.push(e.word); } }); assert.ok(seen.length >= 11);
-  x = follow(); assert.match(told(x.say(all.slice(0, 12).join('') + 'muhu', 30)), / 11 wrong 12$/, 'the last word, said wrong, is never taken for right'); assert.match(told(follow().say(all.slice(0, 12).join('') + 'dulu', 30)), / 11$/, 'nor for a step back');
+  x = follow(); assert.match(told(x.say(all.slice(0, 12).join('') + 'muhu', 30)), / 11 wrong 12$/, 'the last word, said wrong, is never taken for right'); assert.match(told(follow().say(all.slice(0, 12).join('') + 'dulu', 30)), / 11 wrong 12$/, 'nor for a step back');
 });
 test('a wrong word, words left out and a verse left out are told apart, and it waits at the right place', () => {
   const upto = (n) => all.slice(0, n).join(''); let x = follow(); assert.match(told(x.say(`${upto(6)}dulufa${all[7]}${all[8]}`, 12)), / 5 wrong 6/); x.f.resume(); assert.equal(told(x.say(all.slice(6).join(''), 30)), '6 7 8 9 10 11 12');
-  x = follow(); assert.match(told(x.say(upto(5) + all.slice(8, 11).join(''), 12)), / 4 skip 5>8$/); x.f.resume(); assert.equal(told(x.say(all.slice(5).join(''), 30)), '5 6 7 8 9 10 11 12');
+  x = follow(); assert.match(told(x.say(upto(5) + all.slice(10).join(''), 12)), / 4 skip 5>10$/); x.f.resume(); assert.equal(told(x.say(all.slice(5).join(''), 30)), '5 6 7 8 9 10 11 12');
   x = follow(); x.say(upto(3) + all.slice(5, 8).join(''), 12); x.f.resume(); assert.equal(told(x.say(`dulufa${all.slice(6).join('')}`, 30)).replace(/^\d+ (?=6)/, ''), '6 7 8 9 10 11 12', 'the middle of a word further on, after the reciter spoke, is no mistake');
   x = follow(); assert.match(told(x.say(upto(3) + all.slice(4, 8).join(''), 12)), /^found 0 0 1 2 skip 3>4$/);
   x = follow(); assert.ok(!/wrong|skip/.test(told(x.say(`${upto(7)}`, 30)) + told(x.say(all.slice(5).join(''), 30))), 'to take a verse up again is no mistake');
+  for (const [n, from] of [[8, 5], [8, 3], [7, 3], [10, 8]]) { x = follow(); assert.match(told(x.say(upto(n) + all.slice(from).join(''), 12)), new RegExp(` ${n - 1} wrong ${n}$`), `a verse before, said again at word ${n}`); x.f.resume(); assert.equal(told(x.say(all.slice(n).join(''), 30)), all.map((_, i) => i).slice(n).join(' ')); }
+  x = follow(); assert.equal(told(x.say(upto(8) + all.slice(7).join(''), 30)).replace('back 7 7 ', ''), 'found 0 0 1 2 3 4 5 6 7 8 9 10 11 12', 'the last word once more, to join the verses');
+  x = follow(); x.f.jump(5); assert.match(told(x.say(all.slice(3).join(''), 12)), /^wrong 5$/, 'after a click only that verse is right');
 });
 test('a recitation may begin at any word', () => {
   const starts = all.map((_, i) => [i, 1]); assert.match(told(follow(starts).say(all.slice(5).join(''), 30)), /^found 5 5 6 7 8/); assert.equal(told(follow([[0, 0], [1, 1]]).say(all.slice(8, 12).join(''), 30)), '', 'what is not there is not found');
