@@ -27,7 +27,7 @@ public class Watch extends Service {
   private Handler hand;
   private Tally tally;
   private LocalDate day;
-  private long read;
+  private long read, kept;
   private String line = "";
   private final Map<String, String> kinds = new HashMap<>();
   private final BroadcastReceiver screen = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { hand.removeCallbacks(look); hand.post(look); } };
@@ -74,7 +74,10 @@ public class Watch extends Service {
       JSONObject w = wish(Watch.this);
       if (!w.optBoolean("on") || !Usage.allowed(Watch.this)) { stopSelf(); return; }
       step(w);
-      if (getSystemService(PowerManager.class).isInteractive()) hand.postDelayed(this, STEP);
+      boolean on = getSystemService(PowerManager.class).isInteractive();
+      long t = System.currentTimeMillis();
+      if (Math.abs(t - kept) > (on ? 5 : 1) * MIN) { kept = t; Usage.keep(Watch.this); }
+      if (on) hand.postDelayed(this, STEP);
     }
   };
 

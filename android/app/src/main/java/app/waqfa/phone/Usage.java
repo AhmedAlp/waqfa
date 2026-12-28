@@ -64,6 +64,23 @@ final class Usage {
     return o;
   }
 
+  /** Writes down what this day came to so far, now and then: Android forgets the time of an app that is deleted, and every day after about a week. */
+  static void keep(Context c) { if (allowed(c)) report(c); }
+
+  // What was written down before stands where Android knows less by now.
+  static JSONObject merge(JSONObject now, JSONObject was) throws JSONException {
+    if (was == null) return now;
+    for (String part : new String[] {"a", "s"}) {
+      JSONObject old = was.optJSONObject(part), x = now.optJSONObject(part);
+      if (old == null) continue;
+      if (x == null) { now.put(part, old); continue; }
+      for (Iterator<String> i = old.keys(); i.hasNext(); ) { String k = i.next(); JSONArray a = old.getJSONArray(k), b = x.optJSONArray(k); if (b == null || b.optLong(0) < a.optLong(0)) x.put(k, a); }
+    }
+    JSONArray h = now.optJSONArray("h"), g = was.optJSONArray("h");
+    if (h != null && g != null) for (int i = 0; i < Math.min(h.length(), g.length()); i++) if (g.optLong(i) > h.optLong(i)) h.put(i, g.optLong(i));
+    return now;
+  }
+
   /** Everything the page shows: each day with its apps, hours and sites, and the names of the apps. Days that are over are kept. */
   static synchronized String report(Context c) {
     JSONObject o = read(c);
@@ -72,18 +89,27 @@ final class Usage {
       long now = System.currentTimeMillis();
       LocalDate today = LocalDate.now();
       JSONObject days = o.getJSONObject("days"), names = o.getJSONObject("names"), kinds = o.getJSONObject("kinds");
-      boolean more = false;
+      JSONObject live = o.optJSONObject("live"); // the day that is not over: {"day": …, "sum": …}
+      String begun = live == null ? "" : live.optString("day");
       for (int n = BACK; n >= 1; n--) {
         LocalDate d = today.minusDays(n);
         if (days.has(d.toString()) || d.toString().compareTo(o.optString("from")) < 0) continue;
         JSONObject x = day(c, d, now);
-        if (x.getJSONObject("a").length() > 0) { days.put(d.toString(), x); more = true; }
+        if (begun.equals(d.toString())) x = merge(x, live.optJSONObject("sum"));
+        if (x.getJSONObject("a").length() > 0) days.put(d.toString(), x);
         Sites.forget(c, d);
       }
-      for (Iterator<String> i = days.keys(); i.hasNext(); ) if (i.next().compareTo(today.minusDays(KEEP).toString()) < 0) { i.remove(); more = true; }
-      if (more) { names(c, days, names, kinds); Store.write(c, FILE, o.toString().getBytes(StandardCharsets.UTF_8)); }
-      days.put(today.toString(), day(c, today, now));
+      for (Iterator<String> i = days.keys(); i.hasNext(); ) if (i.next().compareTo(today.minusDays(KEEP).toString()) < 0) i.remove();
+      if (!begun.isEmpty() && begun.compareTo(today.toString()) < 0 && !days.has(begun)) days.put(begun, live.getJSONObject("sum")); // the phone was off for longer than Android remembers
+      JSONObject sum = day(c, today, now);
+      if (begun.equals(today.toString())) sum = merge(sum, live.optJSONObject("sum"));
+      days.remove(today.toString());
+      JSONObject one = new JSONObject().put("x", sum);
       names(c, days, names, kinds);
+      names(c, one, names, kinds);
+      Store.write(c, FILE, o.put("live", new JSONObject().put("day", today.toString()).put("sum", sum)).toString().getBytes(StandardCharsets.UTF_8));
+      o.remove("live");
+      days.put(today.toString(), sum);
       return o.put("allowed", true).put("sites", Sites.allowed(c)).toString();
     } catch (JSONException e) { return "{}"; }
   }

@@ -50,6 +50,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     Notices.countdown(c);
     TimesWidget.draw(c);
     Alarms.set(c);
+    PendingResult r = goAsync();
+    if (r != null) new Thread(() -> { try { Usage.keep(c); } finally { r.finish(); } }).start();
   }
 
   static android.app.PendingIntent press(Context c, String what, String id) {
