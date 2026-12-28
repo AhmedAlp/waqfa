@@ -24,7 +24,7 @@ module.exports = (say) => {
       const real = new Worker(code, { type: 'module' }); let done; const up = new Promise((r) => { done = r; }); w.terminate = () => { real.terminate(); done(false); }; w.postMessage = (...a) => real.postMessage(...a);
       real.onmessage = ({ data: m }) => { if (w !== worker) return; if (m.type === 'ready') return done(true); if (m.type === 'places') { asks.get(m.v.id)?.(m.v.at); asks.delete(m.v.id); return; } if (m.type === 'failed') { console.warn(`hear: ${m.v}`); stop(); } if (m.type === 'end') { clearTimeout(ending); live = false; rest(); } say(m.type, m.v); };
       real.onerror = (e) => { if (w !== worker) return; console.warn(`hear: ${e.message}`); stop(); say('failed', 'worker'); };
-      const bytes = new Uint8Array(model); real.postMessage({ type: 'load', files: { model: bytes, wasm: new Uint8Array(wasm), reference, phrases, quick: 20 } }, [bytes.buffer, wasm]); for (const a of w.post) real.postMessage(...a); return up;
+      const bytes = new Uint8Array(model); real.postMessage({ type: 'load', files: { model: bytes, wasm: new Uint8Array(wasm), reference, phrases, quick: 50 } }, [bytes.buffer, wasm]); for (const a of w.post) real.postMessage(...a); return up;
     })().catch((e) => { console.warn(`hear: ${e.message}`); if (worker === w) worker = null; return false; }); return w.ready;
   }
   const rest = () => { clearTimeout(resting); resting = setTimeout(cold, 90000); }, cold = () => { if (!live) stop(); };
