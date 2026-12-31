@@ -98,7 +98,7 @@ const data = (app) => app.evaluate(() => JSON.parse(JSON.stringify(global.waqfaT
   }
 
   if (desk) { // the full-screen player recites too
-    await home.evaluate(() => waqfa.home('wall', { wallPlay: 'voice' })); await home.evaluate(() => waqfa.home('play', 'kaaba')); const s = await page(app, 'show.html'); await s.waitForFunction(() => reader.on && reader.at > 0.3); assert.equal(await s.evaluate(() => amb.playing), ''); await s.click('#snd'); await s.waitForFunction(() => !reader.on); await s.keyboard.press('Escape').catch(() => {}); await gone(app, 'show.html');
+    await home.evaluate(() => waqfa.home('wall', { wallPlay: 'voice' })); await home.evaluate(() => waqfa.home('play', 'kaaba')); const s = await page(app, 'show.html'); await s.waitForLoadState(); await s.waitForFunction(() => reader.on && reader.at > 0.3); assert.equal(await s.evaluate(() => amb.playing), ''); await s.click('#snd'); await s.waitForFunction(() => !reader.on); await s.keyboard.press('Escape').catch(() => {}); await gone(app, 'show.html');
     assert.deepEqual(errs, []); await app.close(); return console.log('e2e passed: desk'); }
   // Al-Ma'thurat: every page fits, the place is kept, and the short version is shorter.
   await home.click('[data-tab=adhkar]'); await home.waitForSelector('text=1 of 39'); await home.click('.d-tap'); await home.waitForSelector('text=2 of 39'); const place = () => home.textContent('.d-place');
