@@ -5,7 +5,7 @@ const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, powerMo
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 const { Engine } = require('./core/engine');
 const { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('./core/times');
-const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
+const wallpaper = require('./wallpaper'), updater = require('./updater'), voices = require('./voices'), meeting = require('./meeting'), audio = require('./audio'), { Listen } = require('./core/listen'), screenState = require('./fullscreen'), adhkar = require('./content/adhkar.json');
 const stats = require('./core/stats'), days = require('./core/days'), quran = require('./core/quran'), focus = require('./core/focus'), owed = require('./core/owed'), moments = require('./core/moments'), backup = require('./core/backup'), { Mushaf, COLOURS } = require('./core/mushaf'), mushaf = require('./mushaf'), shield = require('./shield'), Shield = require('./core/shield'), blur = require('./blur'), defaults = require('./core/defaults'), pw = require('./core/password');
 const verses = require('./content/verses.json'), dhikr = require('./content/reminders.json'), { S, lang } = require('./ui/i18n'), Scenes = require('./ui/scenes');
 
@@ -120,13 +120,17 @@ const sized = (z) => Number.isFinite(z?.w) && Number.isFinite(z?.h);
 // In a call a card comes without sound. Over a full-screen app or game the sound comes without the card.
 let quranOn = false; // the Quran is being recited in the app: nothing speaks over it
 const quiet = () => data.settings.muted || onCall || meetingOpen || quranOn, loud = (v) => (quiet() ? 0 : v), full = () => testFull ?? screenState.fullscreen();
+// Another program is playing something: cards and the desktop stay silent. Only a prayer announced over a full-screen app keeps its sound, because its card cannot be seen.
+const ears = new Listen(); let playing = false, testSound = null;
+function listenAround(t) { const was = playing; playing = ears.hear(t, testSound ?? audio.others(() => app.getAppMetrics().map((m) => m.pid))); if (was !== playing) hush(); }
+const cardLoud = (v, must) => (playing && !must ? 0 : loud(v));
 // The monitor for a card, or null while the person watches something in full screen. Locks use full(), which is stricter.
 const cardSpot = () => { const list = screen.getAllDisplays().map((d) => { const r = process.platform === 'win32' ? screen.dipToScreenRect(null, d.bounds) : d.bounds; return { id: d.id, primary: d.id === screen.getPrimaryDisplay().id, x: r.x, y: r.y, w: r.width, h: r.height }; }); return testFull ? null : testFull === false ? list.find((m) => m.primary) : screenState.spot(list); };
 const MUTE_KEY = 'Ctrl+Alt+Shift+M'; let muteKey = false;
 function setMuted(on) {
   data.settings.muted = !!on; save(); hush(); updateTray(); if (home && !home.isDestroyed()) home.webContents.send('changed', 'mute');
 }
-function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [card, show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); if (onCall || meetingOpen) stopReciting(); }
+function hush() { const q = { quiet: !!quiet(), muted: data.settings.muted }; wallpaper.push(); for (const w of [show, preview, ...locks]) if (w && !w.isDestroyed()) w.webContents.send('hush', q); if (cardUp()) card.webContents.send('hush', { ...q, quiet: q.quiet || (playing && !cardView.must) }); if (onCall || meetingOpen) stopReciting(); }
 function stopReciting() { if (!quranOn) return; quranOn = false; if (home && !home.isDestroyed()) home.webContents.send('hush', { stop: true }); }
 function muteByKey() { setMuted(!data.settings.muted); if (!engine.state.session) openCard({ sound: 'remind', bell: true, title: L().t(data.settings.muted ? 'mutedT' : 'unmutedT'), text: L().t('muteHint', { k: MUTE_KEY }) }); }
 
@@ -139,14 +143,15 @@ const closeCard = () => { const was = reciting(); if (card && !card.isDestroyed(
 const SHORT = ['dhikr-91', 'dhikr-96', 'dhikr-97', 'dhikr-98']; let shortTurn = 0;
 const noticeVoice = (prayer) => voices.of('dhikr', voices.index(prayer ? 'dhikr-22' : SHORT[shortTurn++ % SHORT.length]));
 function openCard(v, until = 0) {
+  if (!v.small) engine.noticed();
   const item = { v, until }, same = (x) => (rank(x) === 1 ? x.v.title === v.title : rank(x) === rank(item));
   // A prayer warning is kept through a lock. Pressing 'Show one now' twice shows the next dhikr at once.
   if (engine.state.session ? until : cardUp() && !(rank(item) === 2 && cardView.ar)) { line = [...line.filter((x) => rank(x) !== rank(item) || !same(x)), item].sort((a, b) => rank(a) - rank(b)); return; }
   if (engine.state.session) return; closeCard();
   const at = cardSpot(), unseen = !at, s = data.settings, wall = s.wall ? Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()) : Scenes.pickWall('auto', engine.current(now())?.name, now());
-  if (unseen) { if (until || (rank(item) === 1 && !v.stay)) missed = [...missed.filter((x) => x.v.title !== v.title), { ...item, seenBy: now() + 30 * 60000 }].slice(-3); if (!loud(v.volume ?? s.volume)) return; }
-  const volume = loud(v.volume ?? s.volume), voice = !volume || !s.remindVoice || v.bell ? null : v.voice || (v.ar ? null : noticeVoice(until || v.prayer));
-  cardView = { ...v, voice, unseen, muted: s.muted, lang: L().code, volume, pic: wall === 'own' && ownUrl() ? ownUrl() : `photos/small/${wall === 'own' ? 'kaaba' : wall}.jpg` };
+  if (unseen) { if (until || (rank(item) === 1 && !v.stay)) missed = [...missed.filter((x) => x.v.title !== v.title), { ...item, seenBy: now() + 30 * 60000 }].slice(-3); if (!cardLoud(v.volume ?? s.volume, until || v.prayer)) return; }
+  const must = unseen && !!(until || v.prayer), volume = cardLoud(v.volume ?? s.volume, must), voice = !volume || !s.remindVoice || v.bell ? null : v.voice || (v.ar ? null : noticeVoice(until || v.prayer));
+  cardView = { ...v, must, voice, unseen, muted: s.muted, lang: L().code, volume, pic: wall === 'own' && ownUrl() ? ownUrl() : `photos/small/${wall === 'own' ? 'kaaba' : wall}.jpg` };
   cardId = at?.id; cardAt = Date.now(); card = new BrowserWindow({ ...BARE, width: 740, height: 260 }); card.webContents.on('render-process-gone', () => setImmediate(closeCard)); card.setAlwaysOnTop(true, 'screen-saver'); card.loadFile(path.join(__dirname, 'ui/card.html'));
   if (reciting()) wallpaper.push(); // never two readings at once
 }
@@ -160,12 +165,12 @@ function nextCard(t) {
 }
 // Eyes, water, stretching: a card that asks for a few seconds at the desk.
 let careTurn = 0;
-function showCare(k) { const s = data.settings, T = L().t, list = T(k + 'L').split('|'); openCard({ sound: 'remind', volume: s.remindSound ? s.volume * 0.5 : 0, title: T(k + 'T'), text: list[careTurn++ % list.length], stay: 20000 }); }
+function showCare(k) { const s = data.settings, T = L().t, list = T(k + 'L').split('|'); openCard({ small: true, sound: 'remind', volume: s.remindSound ? s.volume * 0.5 : 0, title: T(k + 'T'), text: list[careTurn++ % list.length], stay: 20000 }); }
 function showCard(kind) {
   if (engine.state.session) return; const s = data.settings, c = L().code, t = L().t;
   if (kind === 'break') return tell(t('breakDoneT'), t('breakDoneL')), openCard({ sound: 'done', title: t('breakDoneT'), text: t('breakDoneL'), volume: s.remindSound ? s.volume : 0 });
   const i = engine.state.reminded++ % dhikr.length, x = dhikr[i];
-  openCard({ sound: 'remind', voice: voices.of('dhikr', i), volume: s.remindSound ? s.volume : 0, ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] });
+  openCard({ small: true, sound: 'remind', voice: voices.of('dhikr', i), volume: s.remindSound ? s.volume : 0, ar: x.ar, text: c === 'ar' ? '' : x[c], ref: { ar: x.refAr, tr: x.refTr, en: x.ref }[c] });
 }
 // Once a prayer is recorded and the PC is open, the pages that go with it.
 function askQuran() {
@@ -209,7 +214,7 @@ function panelView(s = data.settings) {
     month: s.wallMonth ? { ...monthView(today.slice(0, 7)), streak: stats.streak(data.log, today) } : null, azkar: s.wallAzkar ? { morning: !!log.adhkar?.morning, evening: !!log.adhkar?.evening, after: log.adhkar?.after || 0 } : null,
     days: s.wallDays ? { ahead: days.ahead(t, off), fast: days.fast(t, off) } : null };
 }
-const wallView = () => { const s = data.settings, free = s.wallSound && !quiet() && !engine.state.session && !show && !reciting(), wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: panelView(), own: ownUrl() }; };
+const wallView = () => { const s = data.settings, free = s.wallSound && !quiet() && !playing && !engine.state.session && !show && !reciting(), wants = s.wallSound && s.wallPlay !== 'nature' && voices.state.ready; return { wants, hear: wants && free, gap: s.wallGap, voiceVolume: s.volume, name: Scenes.pickWall(s.wallScene, engine.current(now())?.name, now()), motion: s.wallMotion, sound: free && s.wallPlay !== 'voice', showWords: s.wallWords, words: words(), volume: s.volume * 0.7, lang: L().code, now: now(), times: skyTimes(), panel: panelView(), own: ownUrl() }; };
 const needVoices = () => { if (data.settings.wallPlay !== 'nature' && ((data.settings.wall && data.settings.wallSound) || show)) voices.get(); if (data.settings.calmMinutes) voices.get(); if (data.settings.remindSound && data.settings.remindVoice) voices.get(); };
 const WALL = ['wall', 'wallMotion', 'wallSound', 'wallWords', 'wallPanel', 'wallMonth', 'wallAzkar', 'wallDays', 'wallClock'];
 function setWall(p) {
@@ -251,7 +256,7 @@ async function watchCalls() {
 }
 function beat() {
   if (!data.auth) return;
-  const t = now(), gap = last ? t - last : 0; last = t;
+  const t = now(), gap = last ? t - last : 0; last = t; listenAround(Date.now());
   const idleMs = testIdle ?? powerMonitor.getSystemIdleTime() * 1000;
   const before = engine.state.session?.key + (engine.state.session?.stage || ''), wasBreak = engine.state.session?.kind === 'break';
   // A long gap means the PC slept, which counts as time away.
@@ -525,4 +530,4 @@ app.whenReady().then(() => {
   powerMonitor.on('lock-screen', () => { signedOut = true; }); powerMonitor.on('unlock-screen', () => { signedOut = false; raiseLocks(); });
   setTimeout(watchShield, 20000); setInterval(beat, 1000); setInterval(raiseLocks, 300);
 });
-if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sees: () => ({ full: full(), spot: cardSpot()?.id ?? null, by: screenState.hiddenBy(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; }, get raises() { return raises; }, flaws: () => locks.map((w) => screenState.flaw(w)), sizes: () => locks.map((w) => ({ win: w.getBounds(), screen: screen.getDisplayMatching(w.getBounds()).bounds, scale: screen.getPrimaryDisplay().scaleFactor })) };
+if (dev) global.waqfaTest = { jump: (ms) => { shift += ms; last = 0; beat(); sync(); }, to: (t) => { shift = t - Date.now(); last = 0; beat(); sync(); }, card: () => !!card && !card.isDestroyed(), idle: (ms) => { testIdle = ms; }, wall: () => wallpaper.info(), notice: tell, call: (on) => { testCall = on; onCall = meetingOpen = !!on; hush(); }, full: (on) => { testFull = on; }, sound: (on) => { testSound = on; }, sees: () => ({ full: full(), spot: cardSpot()?.id ?? null, by: screenState.hiddenBy(), win: screenState.info(), call: onCall, meeting: meetingOpen, quiet: !!quiet(), playing, muteKey }), muteKey: muteByKey, voices: () => voices.state, notes: () => !!noteWin && !noteWin.isDestroyed(), get data() { return data; }, get locks() { return locks.length; }, get raises() { return raises; }, flaws: () => locks.map((w) => screenState.flaw(w)), sizes: () => locks.map((w) => ({ win: w.getBounds(), screen: screen.getDisplayMatching(w.getBounds()).bounds, scale: screen.getPrimaryDisplay().scaleFactor })) };

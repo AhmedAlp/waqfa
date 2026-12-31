@@ -74,6 +74,9 @@ jobs:
       - name: Keep the wallpaper moving in the background
         if: always()
         run: node scripts/desktop-motion.js
+      - name: Ask Windows which programs make sound
+        if: always()
+        run: node scripts/sound-check.js 3
       - name: Show cards over programs, and stay quiet in calls
         if: always()
         run: node scripts/desktop-card.js

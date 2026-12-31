@@ -15,5 +15,9 @@ const photo = (n) => { const f = path.join(os.tmpdir(), n + '.jpg'); execFileSyn
   const game = form('Game', true); await until('full', true).then((s) => console.log('SEES a game', JSON.stringify(s)));  c = await card(); photo('game'); console.log('CARD over a full-screen program', JSON.stringify(c)); assert.ok(!c.shown && c.unseen && c.volume && c.playing); game.kill(); await until('full', false);
   execFileSync('reg', ['add', KEY, '/v', 'LastUsedTimeStop', '/t', 'REG_QWORD', '/d', '0', '/f']); await until('call', true); c = await card(); console.log('CARD in a call', JSON.stringify(c)); assert.ok(c.shown && !c.volume && !c.playing); execFileSync('reg', ['delete', KEY, '/f']); await until('quiet', false);
   const meet = form('Zoom Meeting', false); const s = await until('meeting', true); assert.ok(s.quiet && !s.call); meet.kill(); await until('quiet', false);
+  // Another program plays something: the card is shown, but silent. A reading that has begun stops too.
+  await app.evaluate(() => global.waqfaTest.sound(true)); await until('playing', true); c = await card(); console.log('CARD while something plays', JSON.stringify(c)); assert.ok(c.shown && !c.volume && !c.playing);
+  await app.evaluate(() => global.waqfaTest.sound(false)); await until('playing', false); c = await card(); assert.ok(c.playing); await app.evaluate(() => global.waqfaTest.sound(true)); await until('playing', true); await wait(1000);
+  assert.ok(!(await app.windows().find((x) => x.url().includes('card.html')).evaluate(() => reader.on)), 'the reading goes on over other sound'); await app.evaluate(() => global.waqfaTest.sound(null));
   await app.evaluate(({ app }) => app.exit(0)).catch(() => {}); console.log('desktop passed: cards'); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
