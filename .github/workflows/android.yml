@@ -45,6 +45,10 @@ jobs:
         run: |
           WAQFA_CODE=99 WAQFA_NAME=9.9.0 gradle -p android assembleDebug && cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/next.apk"
           gradle -p android assembleDebug lintDebug
+      - name: Make room for the emulator, which needs more than 7 GB free
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost
+          df -h /home
       - name: Let the emulator use the processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
