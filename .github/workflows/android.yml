@@ -22,7 +22,7 @@ jobs:
         run: CHROME=$(which google-chrome) node scripts/e2e-phone.js shots
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: phone-pages, path: shots }
+        with: { name: phone-pages, path: shots, retention-days: 3 }
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -72,6 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: waqfa-android-${{ matrix.api }}-${{ matrix.gpu }}
           path: |
             android/app/build/outputs/apk/debug/*.apk
