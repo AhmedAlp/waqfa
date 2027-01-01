@@ -9,13 +9,14 @@ const NOTICE_LASTS = 10 * MIN; // after this long back in full screen, the notic
 const AWAY = 5, WORTH = 15; // minutes away from the PC that count as a walk, after at least this many minutes of work
 const REPEAT = 15; // minutes between the announcements of a prayer that waits for a game
 const EASE = 2, IFTAR = 15; // while fasting: walks come half as often, and Maghrib has time for iftar
+const CALM = 10; // active minutes without a small card after any other notification
 const EARLIEST_PRAYED = 5; // minutes after the adhan before "I've prayed" is offered
 
 class Engine {
   constructor({ settings, state, log }) {
     this.settings = settings;
     this.log = log; this.fasting = () => false; // set by main.js
-    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, careMs: 0, cared: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
+    this.state = Object.assign({ session: null, prayers: {}, waitingBreak: null, workMs: 0, fixedDone: {}, warned: {}, held: {}, note: '', remindMs: 0, reminded: 0, careMs: 0, cared: 0, restMs: 0, activeFrom: 0, pausedUntil: 0, focus: null }, state);
   }
 
   day(key) { return (this.log[key] = this.log[key] || { prayers: {}, breaks: { taken: 0, skipped: 0 } }); }
@@ -109,12 +110,17 @@ class Engine {
     // Reminders come only while someone is at the PC, never in extra time or just before a lock. In a call they come without sound.
     if (idleMs < MIN) st.remindMs += activeMs;
     const extra = w && s.lockPrayers[w.name] && st.prayers[w.key]?.until > now && !st.prayers[w.key].released;
-    if (s.dhikr && st.remindMs >= s.remindEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done) { st.remindMs = 0; out.push({ remind: true }); }
-    // Eyes, water and stretching take turns. Not beside a dhikr, and not when the walk is near.
-    if (idleMs < MIN) st.careMs += activeMs; else if (idleMs >= AWAY * MIN) st.careMs = 0;
+    // Eyes, water and stretching take turns, but not when the walk is near.
+    if (idleMs < MIN) { st.careMs += activeMs; st.restMs = Math.max(0, st.restMs - activeMs); } else if (idleMs >= AWAY * MIN) st.careMs = 0;
     const care = ['eyes', 'water', 'stretch'].filter((k) => s[k] && !(k === 'water' && this.fasting(now)));
-    if (care.length && st.careMs >= s.careEvery * MIN && idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done && !onCall) {
-      if (out.some((x) => x.remind)) st.careMs -= 5 * MIN; else { st.careMs = 0; if (!s.breakEnabled || st.workMs < (this.every(now) - 5) * MIN) out.push({ care: care[st.cared++ % care.length] }); }
+    // Azkar and care cards share one rhythm: the shorter of the two times. When both are due, the one that has waited longer comes and the other takes the next turn.
+    if (idleMs < MIN && !prayerSoon && !b && !extra && !st.focus && !done && !st.restMs) {
+      const over = s.dhikr ? st.remindMs - s.remindEvery * MIN : -1; let late = care.length && !onCall ? st.careMs - s.careEvery * MIN : -1;
+      if (late >= 0 && s.breakEnabled && st.workMs >= (this.every(now) - 5) * MIN) { st.careMs = 0; late = -1; }
+      if (over >= 0 || late >= 0) {
+        st.restMs = Math.min(s.dhikr ? s.remindEvery : Infinity, care.length ? s.careEvery : Infinity) * MIN;
+        if (over >= late) { st.remindMs = 0; out.push({ remind: true }); } else { st.careMs = 0; out.push({ care: care[st.cared++ % care.length] }); }
+      }
     }
     if (b) { if (now >= b.at && !prayerSoon && !onCall && this.clear(now, b, held, out)) this.startBreak(now, b); }
     else {
@@ -148,6 +154,8 @@ class Engine {
     if (!st.breakAt || now - st.breakAt > NOTICE_LASTS) { st.breakAt = now + MIN; out.push({ soon: true, label: b.label, ...(b.focus ? { focus: b.focus } : {}) }); }
     return now >= st.breakAt && now - st.closedAt >= SETTLE;
   }
+  // Another notification was shown: the small cards leave some time after it.
+  noticed() { this.state.restMs = Math.max(this.state.restMs, CALM * MIN); }
   startFocus(now, minutes) {
     if (this.state.session || !(minutes > 0)) return false;
     this.state.focus = { from: now, until: now + minutes * MIN, minutes }; return true;
