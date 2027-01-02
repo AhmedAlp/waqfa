@@ -98,7 +98,7 @@ const passwordOk = (t) => !!data.auth && (Phone.check(String(t), data.auth.passw
 let opened = false;
 const shut = () => (fresh(), !!data.usageAuth && !opened), USE = ['usageWarn', 'usageNudge', 'usageTotal', 'usageLimits'], sealed = (s) => (shut() ? Object.fromEntries(Object.entries(s).filter(([k]) => !USE.includes(k))) : s);
 const newAuth = (password) => { if (typeof password !== 'string' || password.length < 4) return null; const code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'); return { code, auth: { password: Phone.hash(password), recovery: Phone.hash(code) } }; };
-const free = (p) => !data.auth || passwordOk(p); // without the lock there is nothing a password would protect
+const free = (p) => !data.auth || !data.settings.phoneLock || passwordOk(p); // without the lock there is nothing a password would protect
 
 // With the lock on, only what makes the lock weaker needs the password.
 const guarded = (s) => { const o = data.settings, n = clean(s); return ['snoozeMinutes', 'maxSnoozes', 'passwordDelaySeconds', 'prayMinutes', 'fridayMinutes', 'phoneLock', 'lockPrayers'].some((k) => JSON.stringify(o[k]) !== JSON.stringify(n[k])); };
@@ -120,7 +120,7 @@ const home = {
   calling: () => !!Phone.calling?.(),
   hushAdhan: () => Phone.hushAdhan?.(),
   info() {
-    const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
+    const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth && s.phoneLock, pw: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
     if (!s.started) return { setup: true, now: t, today: today(), times: at, lang: L().code, cities: Object.keys(CITIES), methods: METHODS, settings: s, phone, lockScene: lockScene() };
     return { muteKey: '', own: ownUrl(), voices, wall: { name: 'suleymaniye' }, scene: s.scene, lockScene: lockScene(), panel: panel(), update: JSON.parse(Phone.updates()), version: phone.version, lang: L().code, now: t, today: today(), settings: s, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil, phone,
       current: cur && { name: cur.name, date: cur.date, end: cur.end, title: label(cur) }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) }, times: Object.fromEntries(Object.entries(at).map(([k, v]) => [k, { at: hhmm(v), ms: v }])),
@@ -132,10 +132,9 @@ const home = {
   wake() { needVoices(); const a = chosenAdhan(); if (a) getAdhan(a.id); publish(); },
   place: () => answer('place', () => Phone.ask('place')),
   allow: (what) => Phone.ask(what),
-  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(sealed(s))); if (!data.auth) data.settings.phoneLock = false; if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
-  // The lock is switched on with a new password. The code that opens it without one is shown once.
-  lockOn: (password) => { const made = data.auth ? null : newAuth(password); if (!made) return null; const { code, auth } = made; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
-  lockOff: (password) => { fresh(); if (!passwordOk(password)) return false; change(() => { data.auth = null; data.settings.phoneLock = false; engine.state.session = null; engine.state.pausedUntil = 0; }); return true; },
+  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(sealed(s))); if (!data.auth) data.settings.phoneLock = false; if (was && !data.settings.phoneLock) { engine.state.session = null; engine.state.pausedUntil = 0; } if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
+  // The lock is switched on with a new password. The code that opens it without one is shown once. The password stays when only the notification is chosen, so going back takes one tap.
+  lockOn: (password) => { fresh(); const made = data.auth && data.settings.phoneLock ? null : newAuth(password); if (!made) return null; const { code, auth } = made; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
   password: (old, next) => { fresh(); if (!passwordOk(old) || typeof next !== 'string' || next.length < 4) return false; const h = Phone.hash(next); change(() => { data.auth.password = h; }); return true; },
   pause: (password, hours) => { fresh(); if (!free(password)) return false; const t = new Date(now()); change(() => { engine.state.pausedUntil = hours === 'today' ? +new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) : Math.max(0, +t + Math.min(24, +hours || 0) * 3600000); }); return true; },
   preview: () => { location.href = 'lock.html?main=1&preview=1'; }, play: (n) => { location.href = `show.html?n=${n}`; },
