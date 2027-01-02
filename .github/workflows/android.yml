@@ -63,6 +63,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           ram-size: ${{ matrix.ram }}
+          cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: WAQFA_NEXT="$RUNNER_TEMP/next.apk" node scripts/e2e-android.js shots
