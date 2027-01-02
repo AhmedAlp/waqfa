@@ -3,7 +3,7 @@
 // The app page and the lock page each have one. They share the file through the phone, which refuses a save that began from an older version.
 require('./words');
 const { Engine } = require('../../src/core/engine'), { PRAYERS, CITIES, METHODS, dateKey, dayTimes } = require('../../src/core/times');
-const stats = require('../../src/core/stats'), days = require('../../src/core/days'), quran = require('../../src/core/quran'), focus = require('../../src/core/focus'), owed = require('../../src/core/owed'), moments = require('../../src/core/moments'), backup = require('../../src/core/backup'), todo = require('../../src/core/todo'), { Mushaf, COLOURS } = require('../../src/core/mushaf');
+const stats = require('../../src/core/stats'), days = require('../../src/core/days'), quran = require('../../src/core/quran'), focus = require('../../src/core/focus'), owed = require('../../src/core/owed'), moments = require('../../src/core/moments'), backup = require('../../src/core/backup'), todo = require('../../src/core/todo'), use = require('../../src/core/usage'), { Mushaf, COLOURS } = require('../../src/core/mushaf');
 const base = require('../../src/core/defaults'), own = require('./defaults'), books = require('./books'), { read, sum, get, once } = require('./store'), { make, hhmm } = require('./plan'), ADHANS = require('./adhans.json');
 const adhkar = require('../../src/content/adhkar.json'), dhikr = require('../../src/content/reminders.json'), verses = require('../../src/content/verses.json'), IFTAR = require('../../src/content/iftar.json'), VOICES = require('../../src/content/voices.json').dhikr;
 const { S, lang } = globalThis.I18N, Scenes = globalThis.Scenes, Phone = globalThis.Phone, onLock = /lock\.html$/.test(location.pathname), preview = new URLSearchParams(location.search).get('preview') === '1';
@@ -19,7 +19,7 @@ let data, engine, rev = '', saved = '';
 function take() {
   const t = Phone.load(), i = t.indexOf('\n'); rev = t.slice(0, i); saved = t.slice(i + 1); let d = {}; try { d = JSON.parse(saved); } catch {}
   const fresh = { ...structuredClone(base), ...structuredClone(own) };
-  data = { settings: { ...fresh, ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, todo: todo.cleanAll(d.todo), auth: d.auth || null };
+  data = { settings: { ...fresh, ...d.settings }, state: d.state || {}, log: d.log || {}, quran: d.quran || {}, owed: d.owed || {}, todo: todo.cleanAll(d.todo), auth: d.auth || null, usageAuth: d.usageAuth || null };
   const s = data.settings; if (s.scene !== 'auto' && !Scenes.ALL.includes(s.scene)) s.scene = 'auto'; if (!METHODS.includes(s.method)) s.method = base.method; s.breakEnabled = false; s.fixedLocks = [];
   engine = new Engine(data); data.state = engine.state; engine.fasting = fastingAt;
 }
@@ -84,16 +84,21 @@ const focusFit = () => focus.fit(now(), engine.next(now()), data.settings.focusM
 const allowed = () => { try { return JSON.parse(Phone.allowed()); } catch { return {}; } };
 
 function clean(s) {
-  const o = structuredClone(data.settings), range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
+  const o = structuredClone(data.settings), range = { warnMinutes: [0, 60], prayMinutes: [1, 60], fridayMinutes: [5, 120], fridayTravel: [0, 60], quranEvery: [0, 10], snoozeMinutes: [1, 30], maxSnoozes: [0, 5], passwordDelaySeconds: [0, 60], remindEvery: [15, 240], volume: [0, 100], calmMinutes: [0, 5], usageNudge: [0, 240], usageTotal: [0, 1440], hijriOffset: [-2, 2], lat: [-65, 65], lon: [-180, 180] };
   for (const k in range) if (k in s) o[k] = num(s[k], ...range[k], o[k]);
-  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'weekly', 'adhkarAfter', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'phoneLock', 'countdown', 'adhanLoud', 'adhkarRemind', 'quranRemind']) if (k in s) o[k] = !!s[k];
+  for (const k of ['hanafiAsr', 'fridayPrayer', 'ramadanMode', 'fastRemind', 'kahf', 'weekly', 'adhkarAfter', 'dhikr', 'remindSound', 'remindVoice', 'sceneSound', 'sound', 'phoneLock', 'countdown', 'adhanLoud', 'adhkarRemind', 'quranRemind', 'usageWarn']) if (k in s) o[k] = !!s[k];
+  if (s.usageLimits) o.usageLimits = use.limits(s.usageLimits);
   if (s.scene === 'auto' || Scenes.ALL.includes(s.scene)) o.scene = s.scene; if (s.city === 'Custom' || CITIES[s.city]) o.city = s.city; if (S[s.language]) o.language = s.language; if (METHODS.includes(s.method)) o.method = s.method;
   for (const k of ['adhanFile', 'adhanFajr']) if (s[k] === '' || /^adhan(fajr)?-[a-z0-9]{1,30}\.(mp3|audio)$/.test(s[k])) o[k] = s[k]; for (const k of ['adhanName', 'adhanFajrName']) if (typeof s[k] === 'string') o[k] = s[k].slice(0, 120);
   for (const p of PRAYERS) { for (const k of ['lockPrayers', 'adhanOn']) if (s[k] && p in s[k]) o[k][p] = !!s[k][p]; if (s.offsets && p in s.offsets) o.offsets[p] = num(s.offsets[p], -30, 30, 0); }
   return o;
 }
 const passwordOk = (t) => !!data.auth && (Phone.check(String(t), data.auth.password) || Phone.check(String(t).trim().toUpperCase(), data.auth.recovery));
-const free = (p) => !data.auth || passwordOk(p); // without the lock there is nothing a password would protect
+// Phone time has a password of its own. Nothing is counted less while it is shut, only the pages get no answer.
+let opened = false;
+const shut = () => (fresh(), !!data.usageAuth && !opened), USE = ['usageWarn', 'usageNudge', 'usageTotal', 'usageLimits'], sealed = (s) => (shut() ? Object.fromEntries(Object.entries(s).filter(([k]) => !USE.includes(k))) : s);
+const newAuth = (password) => { if (typeof password !== 'string' || password.length < 4) return null; const code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'); return { code, auth: { password: Phone.hash(password), recovery: Phone.hash(code) } }; };
+const free = (p) => !data.auth || !data.settings.phoneLock || passwordOk(p); // without the lock there is nothing a password would protect
 
 // With the lock on, only what makes the lock weaker needs the password.
 const guarded = (s) => { const o = data.settings, n = clean(s); return ['snoozeMinutes', 'maxSnoozes', 'passwordDelaySeconds', 'prayMinutes', 'fridayMinutes', 'phoneLock', 'lockPrayers'].some((k) => JSON.stringify(o[k]) !== JSON.stringify(n[k])); };
@@ -103,15 +108,19 @@ const waiting = {}; const answer = (what, fn) => new Promise((yes) => { waiting[
 const settle = (what, v) => { const f = waiting[what]; delete waiting[what]; f?.(v); };
 let full = false, reciting = false;
 globalThis.phoneEvent = (what, value) => {
+  if (what === 'pause') { opened = false; hear.cold(); }
   if (what === 'place') return settle('place', value ? value.split(',').map(Number) : null);
   if (what === 'picked') { const i = value.indexOf('\n'); return settle(value.slice(0, i), value.slice(i + 1)); }
   if (what === 'changed' || what === 'resume') { if (data.settings.started) { change(() => {}); publish(); if (what === 'resume') { needVoices(); if (chosenAdhan()) getAdhan(chosenAdhan().id); } } return tell('changed', what); }
   if (what === 'update') return tell('changed', 'update'); if (what === 'tab') return tell('ask', `tab:${value}`); if (what === 'recite') return tell('hush', { stop: true }); tell(what, value);
 };
 
+const hear = require('./hear')((type, v) => { if (type === 'end' || type === 'failed') Phone.awake(false); tell('hear', { type, v }); });
 const home = {
+  calling: () => !!Phone.calling?.(),
+  hushAdhan: () => Phone.hushAdhan?.(),
   info() {
-    const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
+    const t = now(); if (engine.state.focus && t >= engine.state.focus.until) change(() => engine.endFocus(now())); const s = data.settings, at = skyTimes(), cur = engine.current(t), next = engine.next(t), phone = { ...allowed(), locked: !!data.auth && s.phoneLock, pw: !!data.auth, adhans: ADHANS.map((a) => ({ id: a.id, name: a[L().code], file: `adhan-${a.id}.mp3`, here: Phone.has(`adhan-${a.id}.mp3`) })), adhan: { ...adhanState }, place: s.city === 'Custom' };
     if (!s.started) return { setup: true, now: t, today: today(), times: at, lang: L().code, cities: Object.keys(CITIES), methods: METHODS, settings: s, phone, lockScene: lockScene() };
     return { muteKey: '', own: ownUrl(), voices, wall: { name: 'suleymaniye' }, scene: s.scene, lockScene: lockScene(), panel: panel(), update: JSON.parse(Phone.updates()), version: phone.version, lang: L().code, now: t, today: today(), settings: s, cities: Object.keys(CITIES), methods: METHODS, pausedUntil: engine.state.pausedUntil, phone,
       current: cur && { name: cur.name, date: cur.date, end: cur.end, title: label(cur) }, next: next && { name: next.name, title: label(next), start: next.start, at: hhmm(next.start) }, times: Object.fromEntries(Object.entries(at).map(([k, v]) => [k, { at: hhmm(v), ms: v }])),
@@ -123,10 +132,9 @@ const home = {
   wake() { needVoices(); const a = chosenAdhan(); if (a) getAdhan(a.id); publish(); },
   place: () => answer('place', () => Phone.ask('place')),
   allow: (what) => Phone.ask(what),
-  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(s)); if (!data.auth) data.settings.phoneLock = false; if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
-  // The lock is switched on with a new password. The code that opens it without one is shown once.
-  lockOn: (password) => { if (data.auth || typeof password !== 'string' || password.length < 4) return null; const code = [...crypto.getRandomValues(new Uint8Array(6))].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'), auth = { password: Phone.hash(password), recovery: Phone.hash(code) }; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
-  lockOff: (password) => { fresh(); if (!passwordOk(password)) return false; change(() => { data.auth = null; data.settings.phoneLock = false; engine.state.session = null; engine.state.pausedUntil = 0; }); return true; },
+  settings: (password, s) => { fresh(); if (guarded(s) && !free(password)) return 'password'; change(() => { const was = data.settings.phoneLock; Object.assign(data.settings, clean(sealed(s))); if (!data.auth) data.settings.phoneLock = false; if (was && !data.settings.phoneLock) { engine.state.session = null; engine.state.pausedUntil = 0; } if (data.settings.phoneLock && !was) engine.state.activeFrom = now(); engine.state.warned = {}; }); home.wake(); return true; },
+  // The lock is switched on with a new password. The code that opens it without one is shown once. The password stays when only the notification is chosen, so going back takes one tap.
+  lockOn: (password) => { fresh(); const made = data.auth && data.settings.phoneLock ? null : newAuth(password); if (!made) return null; const { code, auth } = made; change(() => { data.auth = auth; data.settings.phoneLock = true; engine.state.activeFrom = now(); }); home.wake(); return code; },
   password: (old, next) => { fresh(); if (!passwordOk(old) || typeof next !== 'string' || next.length < 4) return false; const h = Phone.hash(next); change(() => { data.auth.password = h; }); return true; },
   pause: (password, hours) => { fresh(); if (!free(password)) return false; const t = new Date(now()); change(() => { engine.state.pausedUntil = hours === 'today' ? +new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) : Math.max(0, +t + Math.min(24, +hours || 0) * 3600000); }); return true; },
   preview: () => { location.href = 'lock.html?main=1&preview=1'; }, play: (n) => { location.href = `show.html?n=${n}`; },
@@ -144,7 +152,7 @@ const home = {
   week(n) { if (!Number.isInteger(n) || n < 0 || n > 520) return null; const t = now(), times = skyTimes(), due = PRAYERS.filter((p) => times[p] <= t), from = stats.next(stats.monday(today()), -7 * n); return { now: stats.week(data.log, from, today(), due), before: stats.week(data.log, stats.next(from, -7), today(), due) }; },
   async backup() { const r = await answer('saved', () => Phone.saveAs(`waqfa-backup-${today()}.json`, backup.pack(data, Phone.version?.() || '', now()))); return r ? { ok: r === 'ok', file: `waqfa-backup-${today()}.json` } : null; },
   async backupPick() { const r = await answer('backup', () => Phone.pick('backup')); if (!r) return null; chosen = backup.read(r); return chosen ? { ok: true, days: chosen.days, saved: chosen.saved } : { ok: false }; },
-  backupUse(password) { if (!chosen || !free(password)) return false; const b = chosen; chosen = null; change(() => { const lock = data.settings.phoneLock; for (const k of ['adhanFile', 'adhanFajr', 'adhanName', 'adhanFajrName']) delete b.settings[k]; Object.assign(data.settings, clean(b.settings), { phoneLock: lock, muted: !!b.settings.muted }); data.log = engine.log = b.log; data.quran = b.quran; data.owed = b.owed; data.todo = todo.cleanAll(b.todo); }); home.wake(); return true; },
+  backupUse(password) { if (!chosen || !free(password)) return false; const b = chosen; chosen = null; change(() => { const lock = data.settings.phoneLock; for (const k of ['adhanFile', 'adhanFajr', 'adhanName', 'adhanFajrName']) delete b.settings[k]; Object.assign(data.settings, clean(sealed(b.settings)), { phoneLock: lock, muted: !!b.settings.muted }); data.log = engine.log = b.log; data.quran = b.quran; data.owed = b.owed; data.todo = todo.cleanAll(b.todo); }); home.wake(); return true; },
   adhkar: () => adhkar, adhkarDone: (set) => change(() => { if (['morning', 'evening'].includes(set)) engine.adhkarDone(today(), set); }),
   // ---- to do ----
   todoPut: (x) => change(() => todo.put(data, x, now())), todoDone: (id, on) => change(() => todo.done(data, id, !!on, now())), todoRemove: (id) => change(() => todo.remove(data, id)), todoAll: () => todo.list(data),
@@ -162,6 +170,17 @@ const home = {
   async verseCopy(n) { const m = await quranFinder(); if (!m.ok(n)) return false; const v = verseView(m, n, await meaning()), s = m.book.surahs[v.s - 1]; Phone.copy([v.ar, v.tr, `${L().code === 'ar' ? s.ar : s[L().code]} ${v.s}:${v.a}`].filter(Boolean).join('\n')); return true; },
   async tafsir(n, id) { const m = await quranFinder(); if (!m.ok(n)) return null; const v = verseView(m, n); return books.tafsir(v.s, v.a, v.count, id); },
   async recite(n, id) { const m = await quranFinder(); return m.ok(n) ? books.recite(n, id, m.keys[n], m.book.surahs[m.keys[n][0] - 1].count) : null; },
+  // The recitation from memory. The screen stays on while the microphone is open, and nothing that is heard is kept or sent.
+  hearHave: () => hear.have(),
+  hearGet: () => hear.get(),
+  async hearStart(from, to, hint) { const m = await quranFinder(); if (!m.ok(from) || !m.ok(to) || from > to || to - from > 400 || (hint != null && !m.ok(hint)) || Phone.quiet()) return false; const on = await hear.start(from, to, hint); if (on) Phone.awake(true); return on; },
+  hearSound: (x) => { hear.sound(x); },
+  async hearWords(n, x, basmala) { return (await quranFinder()).ok(n) && x.length <= 16000 * 600 ? hear.words(n, x, !!basmala) : null; },
+  hearGap: () => { hear.go(); },
+  hearJump: (n) => { hear.jump(n); },
+  hearEnd: () => { hear.end(); },
+  hearWarm: () => { hear.warm(); },
+  hearStop: () => { hear.stop(); Phone.awake(false); },
   reciting(on) { reciting = !!on; Phone.reciting(reciting, L().t('reciteN'), L().t('stopNow')); return reciting; },
   async quranFind(q) { if (typeof q !== 'string') return null; const m = await quranFinder(), tr = await meaning(), r = m.find(q, tr); return { go: m.go(q).map((x) => ({ ...x, key: m.keys[x.at] })), total: r.total, hits: r.hits.map((h) => ({ ...h, ...verseView(m, h.n, tr) })) }; },
   async quranMarks() { const m = await quranFinder(), tr = await meaning(), all = { ...data.quran.marks, ...data.quran.notes }; return Object.keys(all).map((k) => { const n = m.at(...k.split(':').map(Number)); return n < 0 ? null : { ...verseView(m, n, tr), colour: data.quran.marks?.[k] || '', note: data.quran.notes?.[k] || '' }; }).filter(Boolean).sort((a, b) => a.n - b.n); },
@@ -175,6 +194,17 @@ const home = {
   owed: () => owed.view(data, now(), data.settings.hijriOffset), owedSet: (k, n) => change(() => owed.set(data, k, n)), owedDone: (k, n) => change(() => owed.pray(data, engine, k, n, now())),
   fast: (d, kind) => change(() => typeof d === 'string' && owed.fast(data, engine, d, kind, now(), data.settings.hijriOffset)),
   focusLen: (n) => { if ([25, 50, 90].includes(n)) change(() => { data.settings.focusMinutes = n; }); }, focusStart: () => change(() => !engine.state.focus && engine.startFocus(now(), focusFit())), focusStop: () => change(() => { engine.endFocus(now()); }),
+  // The time on the phone. The numbers come from Android, the history is in a file of its own and never in a backup.
+  usage(kind, back) {
+    if (shut()) return { locked: true }; const lock = !!data.usageAuth, r = JSON.parse(Phone.usage()); if (!r.allowed) return { allowed: false, lock }; kind = use.SPAN[kind] ? kind : 'day'; back = Math.max(0, Math.min(400, Math.floor(+back) || 0)); const t = today(), dates = use.dates(kind, t, back), ago = Object.fromEntries(use.dates('month', t, 0).map((d, i, a) => [d, a.length - 1 - i]));
+    return { allowed: true, lock, sitesOn: r.sites, names: r.names, dates, ago: dates.map((d) => ago[d] ?? Math.round((Date.parse(t) - Date.parse(d)) / 864e5)), first: use.first(r.days), each: Object.fromEntries(dates.map((d) => [d, use.total(r.days[d])])), change: use.change(r.days, kind, t, back), ...use.sum(r.days, dates) };
+  },
+  usageApp: (id) => shut() ? [] : use.line(JSON.parse(Phone.usage()).days || {}, today(), String(id)),
+  usageForget: () => { if (shut()) return false; Phone.usageForget(); return true; },
+  usageOpen: (password) => { fresh(); const a = data.usageAuth, w = String(password); return (opened = !a || Phone.check(w, a.password) || Phone.check(w.trim().toUpperCase(), a.recovery)); },
+  usageShut: () => { opened = false; },
+  usageLock: (password) => { if (shut()) return null; const made = newAuth(password); if (!made) return null; change(() => { data.usageAuth = made.auth; }); opened = true; return made.code; },
+  usageUnlock: () => { if (shut()) return false; change(() => { data.usageAuth = null; }); return true; },
   update: () => Phone.update(), wall: () => data.settings,
 };
 let chosen = null, filling = null, looked = null; const kept = (field) => (data.quran[field] ??= {}), dark = () => matchMedia('(prefers-color-scheme: dark)').matches;

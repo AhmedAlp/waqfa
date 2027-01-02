@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 /** Every notification of the app. */
 final class Notices {
-  static final int PRAYER = 1, COUNT = 2, UPDATE = 4, EVENT = 10;
+  static final int PRAYER = 1, COUNT = 2, UPDATE = 4, WATCH = 5, USAGE = 6, EVENT = 10;
 
   static PendingIntent open(Context c, String tab) {
     return PendingIntent.getActivity(c, tab.hashCode(), new Intent(c, MainActivity.class).setAction("open " + tab).putExtra("tab", tab).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -21,12 +21,21 @@ final class Notices {
 
   private static Notification.Action act(Context c, String word, String what, String id) { return new Notification.Action.Builder(null, Plan.words(c).optString(word), AlarmReceiver.press(c, what, id)).build(); }
 
-  /** The prayer: with a Stop button while the adhan is heard, then with the answers. */
+  /** The prayer: with a Stop button while the adhan is heard, in the small form too, then with the answers. Who takes it away silences the adhan. */
   static Notification prayer(Context c, JSONObject p, boolean sounding) {
     String key = p.optString("key");
     Notification.Builder b = base(c, App.PRAYER, p.optString("call"), p.optString("callText")).setCategory(Notification.CATEGORY_ALARM).setWhen(p.optLong("start")).setShowWhen(true).setOnlyAlertOnce(true).setContentIntent(open(c, "today"));
     boolean real = !key.equals("try");
-    if (sounding) b.addAction(act(c, "stop", "stop", key)); else if (real) b.addAction(act(c, "mosque", "mosque", key)).addAction(act(c, "home", "home", key));
+    b.setDeleteIntent(AlarmReceiver.press(c, "swept", key));
+    if (sounding) {
+      android.widget.RemoteViews v = new android.widget.RemoteViews(c.getPackageName(), R.layout.call);
+      v.setTextViewText(R.id.title, p.optString("call"));
+      v.setTextViewText(R.id.text, p.optString("callText"));
+      v.setTextViewText(R.id.stop, Plan.words(c).optString("stop"));
+      v.setOnClickPendingIntent(R.id.stop, AlarmReceiver.press(c, "stop", key));
+      b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(v).setCustomBigContentView(v).setCustomHeadsUpContentView(v);
+    }
+    if (!sounding && real) b.addAction(act(c, "mosque", "mosque", key)).addAction(act(c, "home", "home", key));
     if (real && !(p.optBoolean("lock") && android.provider.Settings.canDrawOverlays(c))) b.addAction(act(c, "later", "later", key)); // the lock has its own button, which counts
     long left = p.optLong("end") - System.currentTimeMillis();
     if (left > 0) b.setTimeoutAfter(left);
@@ -37,6 +46,12 @@ final class Notices {
     Notification.Builder b = base(c, App.REMIND, e.optString("title"), e.optString("text")).setContentIntent(open(c, e.optString("tab", "today"))).setAutoCancel(true);
     if (e.has("until")) b.setTimeoutAfter(Math.max(1000, e.optLong("until") - System.currentTimeMillis()));
     c.getSystemService(NotificationManager.class).notify(e.optString("group", e.optString("id")), EVENT, b.build());
+  }
+
+  /** An app has taken long: something better is offered. */
+  static void usage(Context c, String app, String title, String text, String go, String quiet, String tab) {
+    show(c, USAGE, base(c, App.REMIND, title, text).setContentIntent(open(c, tab)).setAutoCancel(true).setTimeoutAfter(20 * 60000)
+        .addAction(new Notification.Action.Builder(null, go, open(c, tab)).build()).addAction(new Notification.Action.Builder(null, quiet, AlarmReceiver.press(c, "quietapp", app)).build()).build());
   }
 
   /** Android wants the person's yes for a new version. */

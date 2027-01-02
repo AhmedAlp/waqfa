@@ -3,8 +3,10 @@ package app.waqfa.phone;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
@@ -13,6 +15,9 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.VolumeProvider;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -42,6 +47,9 @@ public class PrayerService extends Service {
   private MediaPlayer player;
   private AudioFocusRequest focus;
   private volatile String key = "";
+  private boolean swept; // the person took the notification away: it does not come back by itself
+  private MediaSession keys;
+  private BroadcastReceiver louder;
   private String sounding = "";
   private FrameLayout lock;
   private WebView page;
@@ -51,9 +59,14 @@ public class PrayerService extends Service {
 
   static boolean busy() { return me != null; }
 
+  /** The adhan or the bell of a prayer can be heard now. */
+  static boolean calling() { PrayerService s = me; return s != null && s.player != null && !s.sounding.equals("event"); }
+  static void hush() { PrayerService s = me; if (s != null) s.hand.post(s::stopSound); }
+
   static void begin(Context c, String what, String id) {
     Intent i = new Intent(c, PrayerService.class).putExtra("what", what).putExtra("id", id);
     if (what.equals("stop")) { if (me != null) me.stopSound(); return; }
+    if (what.equals("swept")) { if (me != null && me.key.equals(id)) { me.swept = true; me.stopSound(); } return; }
     try { c.startForegroundService(i); } catch (IllegalStateException e) { // Android did not allow the sound now: the words still come
       JSONObject p = Plan.prayer(c, id), v = Plan.event(c, id);
       if (p != null) Notices.show(c, Notices.PRAYER, Notices.prayer(c, p, false)); else if (v != null) Notices.event(c, v);
@@ -95,6 +108,7 @@ public class PrayerService extends Service {
     boolean first = what.equals("prayer"), sound = first && p.optBoolean("adhan") && Quiet.mayPlay(this, true);
     if (!key.isEmpty() && !key.equals(which)) unlock();
     key = which;
+    swept = false;
     front(Notices.prayer(this, p, sound), sound);
     if (first && !sound && getSystemService(AudioManager.class).getRingerMode() != AudioManager.RINGER_MODE_SILENT) getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[] {0, 300, 200, 300}, -1));
     if (sound) adhan(p); else if (what.equals("again") && Quiet.mayPlay(this, true)) play("again", "", "bell.wav", 1, 0, 0);
@@ -148,12 +162,35 @@ public class PrayerService extends Service {
       player = m;
       sounding = name;
       m.start();
+      if (!name.equals("event")) { listen(); MainActivity.say("call"); }
       if (to > 0) hand.postDelayed(() -> { if (player == m) stopSound(); }, (long) ((to - from) * 1000));
     } catch (IOException | IllegalStateException e) { m.release(); player = null; quieted(); }
   }
 
+  // While the adhan is heard, a press on either volume key silences it, as for a ringing phone. The volume itself stays as it is.
+  // Android sends the keys to the app that is playing, also with the screen off. Where another app gets them, or the slider is moved, the change of the volume tells.
+  private void listen() {
+    deaf();
+    keys = new MediaSession(this, "Waqfa adhan");
+    keys.setPlaybackToRemote(new VolumeProvider(VolumeProvider.VOLUME_CONTROL_RELATIVE, 1, 1) { @Override public void onAdjustVolume(int by) { if (by != 0) hush(); } });
+    keys.setCallback(new MediaSession.Callback() { @Override public void onPause() { hush(); } @Override public void onStop() { hush(); } }, hand);
+    keys.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_PLAY_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1).build());
+    keys.setActive(true);
+    louder = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", 0) != i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", 0)) hush(); } };
+    IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+    if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(louder, f, RECEIVER_NOT_EXPORTED); else registerReceiver(louder, f);
+  }
+
+  private void deaf() {
+    if (keys != null) keys.release();
+    if (louder != null) unregisterReceiver(louder);
+    keys = null;
+    louder = null;
+  }
+
   private void stopSound() {
     if (player == null) return;
+    deaf();
     MediaPlayer m = player;
     player = null;
     m.release();
@@ -164,10 +201,11 @@ public class PrayerService extends Service {
 
   // The sound is over: the answers take the place of the Stop button.
   private void quieted() {
+    if (!sounding.equals("event")) MainActivity.say("call");
     sounding = "";
     JSONObject p = Plan.prayer(this, key);
     if (key.isEmpty()) { finish(); return; }
-    if (p != null && !Plan.done(this, p)) Notices.show(this, Notices.PRAYER, Notices.prayer(this, p, false));
+    if (p != null && !swept && !Plan.done(this, p)) Notices.show(this, Notices.PRAYER, Notices.prayer(this, p, false));
     if (page != null) tell(); else if (key.equals("try")) finish();
   }
 
@@ -180,7 +218,7 @@ public class PrayerService extends Service {
       if (Quiet.inCall(PrayerService.this) && player != null) stopSound();
       if (!mayLock(PrayerService.this, p)) { // only the notification: it stays when the sound is over, and the service goes
         unlock();
-        if (player == null) { stopForeground(STOP_FOREGROUND_DETACH); key = ""; stopSelf(); return; }
+        if (player == null) { stopForeground(swept ? STOP_FOREGROUND_REMOVE : STOP_FOREGROUND_DETACH); key = ""; stopSelf(); return; }
       } else if (failures < 3) {
         boolean away = t < awayUntil || Quiet.inCall(PrayerService.this) || watching();
         if (lock == null && !away) lock();
@@ -197,7 +235,7 @@ public class PrayerService extends Service {
   }
 
   private void lock() {
-    lock = new FrameLayout(this) { @Override public boolean dispatchKeyEvent(KeyEvent e) { return e.getKeyCode() == KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e); } };
+    lock = new FrameLayout(this) { @Override public boolean dispatchKeyEvent(KeyEvent e) { int k = e.getKeyCode(); if (calling() && (k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_MUTE)) { stopSound(); return true; } return k == KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e); } };
     page = Web.make(this, new Bridge(this), () -> hand.post(() -> { failures++; unlock(); })); // a page that cannot draw its buttons must never hold the phone
     lock.setBackgroundColor(0xFF0B1430); // covers at once, before the page is drawn
     lock.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -249,7 +287,8 @@ public class PrayerService extends Service {
     key = "";
     MediaPlayer m = player;
     player = null;
-    if (m != null) { m.release(); if (focus != null) getSystemService(AudioManager.class).abandonAudioFocusRequest(focus); }
+    deaf();
+    if (m != null) { m.release(); MainActivity.say("call"); if (focus != null) getSystemService(AudioManager.class).abandonAudioFocusRequest(focus); }
     unlock();
     stopForeground(STOP_FOREGROUND_REMOVE);
     stopSelf();
@@ -263,7 +302,6 @@ public class PrayerService extends Service {
     Bridge(PrayerService s) { super(s); this.s = s; }
     @JavascriptInterface public String edges() { return s.edges; }
     @JavascriptInterface public boolean sounding() { return s.player != null; }
-    @JavascriptInterface public void hushAdhan() { s.hand.post(s::stopSound); }
 
     /** until: when it comes back, or 0 when the prayer is settled. The page has already saved what happened. */
     @JavascriptInterface public void open(String name, String until) {

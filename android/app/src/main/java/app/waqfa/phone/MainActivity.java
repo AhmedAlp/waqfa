@@ -31,7 +31,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-  private static final int NOTIFY = 1, PLACE = 2, PICK = 3, SAVE = 4, MOST = 30 * 1024 * 1024;
+  private static final int NOTIFY = 1, PLACE = 2, PICK = 3, SAVE = 4, MIC = 5, MOST = 30 * 1024 * 1024;
   private static MainActivity me;
   private WebView page;
   private String tab = "", picking = "", writing = "";
@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
   private void open() {
     ready = false;
     page = Web.make(this, new Bridge(this), () -> runOnUiThread(this::recreate));
+    page.setWebChromeClient(new android.webkit.WebChromeClient() { @Override public void onPermissionRequest(android.webkit.PermissionRequest r) { runOnUiThread(() -> listen(r)); } });
     setContentView(page);
     page.setOnApplyWindowInsetsListener((v, in) -> { bars(in); return in; });
     page.loadUrl(Web.HOME + "home.html");
@@ -83,7 +84,7 @@ public class MainActivity extends Activity {
   private void come(Intent i) { String t = i == null ? null : i.getStringExtra("tab"); if (t != null) { tab = t; i.removeExtra("tab"); if (ready) tell("tab", take()); } }
   private String take() { String t = tab; tab = ""; return t; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); come(i); }
-  @Override protected void onStart() { super.onStart(); seen = true; Updates.opened(getApplicationContext()); }
+  @Override protected void onStart() { super.onStart(); seen = true; Watch.set(getApplicationContext()); Updates.opened(getApplicationContext()); }
   @Override protected void onStop() { super.onStop(); seen = false; Updates.left(getApplicationContext()); }
   @Override protected void onResume() { super.onResume(); page.onResume(); if (ready) tell("resume", ""); }
   @Override protected void onPause() { super.onPause(); if (ready) tell("pause", ""); } // the page is not stopped: a recitation goes on with the screen off
@@ -97,12 +98,24 @@ public class MainActivity extends Activity {
   @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
     super.onRequestPermissionsResult(code, p, r);
     boolean yes = r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED;
+    if (code == MIC) { android.webkit.PermissionRequest m = mic; mic = null; if (m != null) { if (yes) m.grant(new String[] {android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else m.deny(); } return; }
     if (code == PLACE) { if (yes) place(); else tell("place", ""); return; }
     if (code == NOTIFY && !yes && !shouldShowRequestPermissionRationale(p.length > 0 ? p[0] : "")) go(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
     tell("resume", "");
   }
 
   private void go(Intent i) { try { startActivity(i); } catch (android.content.ActivityNotFoundException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }
+
+  // The microphone, for the recitation test only and only while the person has it on. Android asks once.
+  private android.webkit.PermissionRequest mic;
+  private void listen(android.webkit.PermissionRequest r) {
+    String sound = android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE;
+    if (!Web.HOME.startsWith(r.getOrigin().toString()) || r.getResources().length != 1 || !sound.equals(r.getResources()[0])) { r.deny(); return; }
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[] {sound}); return; }
+    if (mic != null) mic.deny();
+    mic = r;
+    requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, MIC);
+  }
 
   // The place is asked once, rounded to about a kilometre, and stays on the phone.
   @SuppressWarnings({"deprecation", "MissingPermission"})
@@ -161,11 +174,18 @@ public class MainActivity extends Activity {
     @JavascriptInterface public String updates() { return Updates.state(); }
     @JavascriptInterface public void update() { Updates.press(c); }
 
+    @JavascriptInterface public String usage() { return Usage.report(c); }
+    /** Phone time behind a password: no picture of it in the list of open apps. */
+    @JavascriptInterface public void cover(boolean on) {
+      a.runOnUiThread(() -> { if (Build.VERSION.SDK_INT >= 33) a.setRecentsScreenshotEnabled(!on); else if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); });
+    }
+    @JavascriptInterface public void usageForget() { Usage.forget(c); }
+
     /** What the person has allowed so far. */
     @JavascriptInterface public String allowed() throws JSONException {
       return new JSONObject().put("notify", c.getSystemService(NotificationManager.class).areNotificationsEnabled()).put("overlay", Settings.canDrawOverlays(c))
           .put("exact", Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms()).put("battery", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
-          .put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
+          .put("usage", Usage.allowed(c)).put("sites", Sites.allowed(c)).put("silenced", Quiet.silenced(c)).put("version", BuildInfo.version(c)).toString();
     }
 
     @JavascriptInterface public void ask(String what) {
@@ -175,6 +195,9 @@ public class MainActivity extends Activity {
           case "notify": if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) a.requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFY); else a.go(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName())); break;
           case "overlay": a.go(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me)); break;
           case "exact": if (Build.VERSION.SDK_INT >= 31) a.go(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me)); break;
+          case "usage": a.go(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, me)); break;
+          case "sites": a.go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); break;
+          case "about": a.go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me)); break;
           case "battery": a.go(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); break;
           case "place": if (a.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) a.place(); else a.requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, PLACE); break;
           default: break;

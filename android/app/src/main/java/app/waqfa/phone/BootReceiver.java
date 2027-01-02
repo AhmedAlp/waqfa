@@ -11,5 +11,6 @@ public class BootReceiver extends BroadcastReceiver {
     Notices.countdown(c);
     TimesWidget.draw(c);
     PrayerService.resume(c);
+    Watch.set(c);
   }
 }

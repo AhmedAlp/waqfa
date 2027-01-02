@@ -13,6 +13,7 @@ async function tidy(kind, most) {
 }
 const sum = async (b) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map((x) => x.toString(16).padStart(2, '0')).join('');
 // Everything from outside goes through the app, which lets only a few addresses pass.
-async function get(url, ms = 60000, range) { const r = await fetch(`net?u=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(ms), headers: range ? { Range: range } : {} }); if (!r.ok) throw Error(`${url}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); }
+// A part of a file is asked for in the address: a Range header the web view would apply a second time, to the part itself.
+async function get(url, ms = 60000, range) { const r = await fetch(`net?u=${encodeURIComponent(url)}${range ? `&r=${encodeURIComponent(range)}` : ''}`, { signal: AbortSignal.timeout(ms) }); if (!r.ok) throw Error(`${url}: ${r.status}`); return Buffer.from(await r.arrayBuffer()); }
 const waiting = new Map(), once = (key, fn) => { if (!waiting.has(key)) waiting.set(key, fn().catch((e) => { console.warn(String(e?.message || e)); return null; }).finally(() => waiting.delete(key))); return waiting.get(key); };
 module.exports = { read, keep, names, tidy, sum, get, once };

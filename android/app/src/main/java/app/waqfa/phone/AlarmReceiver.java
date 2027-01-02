@@ -30,7 +30,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (e.has("voice") && Quiet.mayPlay(c, false)) PrayerService.begin(c, "event", id); else Notices.event(c, e);
         break;
       }
-      case "stop": PrayerService.begin(c, "stop", id); break;
+      case "quietapp": Watch.quiet(c, id); return;
+      case "stop": case "swept": PrayerService.begin(c, what, id); break;
       case "mosque": case "home": {
         Store.answer(c, what, id);
         Plan.answered(c, id);
@@ -49,6 +50,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     Notices.countdown(c);
     TimesWidget.draw(c);
     Alarms.set(c);
+    PendingResult r = goAsync();
+    if (r != null) new Thread(() -> { try { Usage.keep(c); } finally { r.finish(); } }).start();
   }
 
   static android.app.PendingIntent press(Context c, String what, String id) {
