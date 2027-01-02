@@ -10,7 +10,7 @@ const P = 'HKLM\\SOFTWARE\\Policies\\', shut = l.names[0], rare = l.names.slice(
 // Every address with what the browser did: '' when the page opened.
 async function chrome(channel) {
   const b = await chromium.launch({ channel, headless: true }), out = {};
-  const go = async (u) => { const page = await b.newPage(); try { const r = await page.goto(u, { timeout: 30000, waitUntil: 'domcontentloaded' }); return { ok: true, ip: (await r.serverAddr())?.ipAddress, text: await page.locator('body').innerText().catch(() => '') }; } catch (e) { return { ok: false, why: (/net::(\w+)/.exec(e.message) || [])[1] || e.message.slice(0, 120) }; } };
+  const go = async (u) => { const page = await b.newPage(); try { const r = await page.goto(u, { timeout: 30000, waitUntil: 'domcontentloaded' }); return { ok: true, ip: (await r.serverAddr())?.ipAddress, text: await page.locator('body').innerText().catch(() => '') }; } catch (e) { return { ok: false, why: (/net::(\w+)/.exec(e.message) || [])[1] || e.message.slice(0, 120) }; } finally { await page.close(); } }; // a busy page left open slows the next ones down
   for (const [k, u] of Object.entries(LOOK)) out[k] = await go(u); await b.close(); return out;
 }
 // The same with the extension in the browser: Waqfa's own page in place of the browser's, but not for what an employer blocked.

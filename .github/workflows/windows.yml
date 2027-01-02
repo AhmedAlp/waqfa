@@ -44,6 +44,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: waqfa-windows
           path: |
             dist/*.exe
@@ -74,6 +75,9 @@ jobs:
       - name: Keep the wallpaper moving in the background
         if: always()
         run: node scripts/desktop-motion.js
+      - name: Ask Windows which programs make sound
+        if: always()
+        run: node scripts/sound-check.js 3
       - name: Show cards over programs, and stay quiet in calls
         if: always()
         run: node scripts/desktop-card.js
@@ -110,6 +114,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: shield-shots
           path: shots/*.png
   blur:
@@ -131,6 +136,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 3
           name: blur-shots
           path: shots
   # A new version number on main is published once every test has passed.

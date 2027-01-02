@@ -154,6 +154,18 @@ test('reminders come after active time, and never idle, in extra time or just be
   const noon = e.windows(T).find((w) => w.key === '2026-12-22:dhuhr').start; assert.equal(run(mk(), noon - 5 * M), 0); assert.equal(run(mk(), noon), 0, 'locked');
   const x = mk(); x.tick(noon); x.snooze(noon); assert.equal(run(x, noon + M), 0, 'extra time');
 });
+test('azkar and care cards share one rhythm, so they never come close to each other', () => {
+  const T = at('2026-12-22T09:00'), day = (o, n = 180) => { const e = make({ breakEnabled: false, ...o }, { activeFrom: T }), got = []; for (let i = 1; i <= n; i++) for (const x of e.tick(T + i * M, { activeMs: M })) if (x.remind || x.care) got.push([i, x.remind ? 'dhikr' : 'care']); return got; };
+  for (const [remindEvery, careEvery, beat] of [[15, 30, 15], [30, 30, 30], [60, 30, 30], [15, 20, 15], [30, 45, 30]]) { const g = day({ remindEvery, careEvery }); for (let i = 1; i < g.length; i++) assert.ok(g[i][0] - g[i - 1][0] >= beat, `${remindEvery}/${careEvery}: ${g}`); for (const k of ['dhikr', 'care']) assert.ok(g.some((x) => x[1] === k), `${remindEvery}/${careEvery} has no ${k}`); }
+  assert.deepEqual(day({ remindEvery: 15, careEvery: 30 }, 90).map((x) => x[0]), [15, 30, 45, 60, 75, 90], 'exactly at the chosen time');
+  assert.deepEqual(day({ remindEvery: 30, eyes: false, water: false, stretch: false }, 90), [[30, 'dhikr'], [60, 'dhikr'], [90, 'dhikr']]);
+  const e = make({ breakEnabled: false }, { activeFrom: T, remindMs: 60 * M }); e.noticed(); let n = 0; while (!e.tick(T + ++n * M, { activeMs: M }).length); assert.equal(n, 10, 'some time after another notification');
+});
+test('a ping is not something being played, and a short silence does not end it', () => {
+  const { Listen } = require('../src/core/listen'), l = new Listen(), hear = (...x) => x.map(([t, s]) => l.hear(t * 1000, s));
+  assert.deepEqual(hear([1, true], [2, false], [3, false]), [false, false, false]); assert.deepEqual(hear([4, true], [5, true], [6, false], [19, false], [20, false]), [false, true, true, true, false]);
+  assert.deepEqual(hear([30, true], [31, true], [40, false], [41, true], [50, false], [57, false]), [false, true, true, true, true, false]);
+});
 test('every reminder has its text, translations and source', () => {
   for (const d of require('../src/content/reminders.json')) for (const k of ['ar', 'en', 'tr', 'ref', 'refAr', 'refTr']) assert.ok(d[k], d.en + ' ' + k);
 });
